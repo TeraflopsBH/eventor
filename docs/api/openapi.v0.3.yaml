@@ -11384,6 +11384,7 @@ components:
         proposedAudience: { type: string, enum: [accepted_tentative, all_active_invitees, all_previously_invited, custom] }
     EventChangeRequest:
       type: object
+      description: "Postponement may omit replacementSchedule when the date is unknown. Rescheduling requires a complete replacement. Submission does not execute the change or alter a linked booking."
       required: [changeKind, expectedEventRevision, reasonCode]
       properties:
         changeKind: { type: string, enum: [cancel, postpone, reschedule] }
@@ -11404,7 +11405,7 @@ components:
           additionalProperties: false
       allOf:
         - if:
-            properties: { changeKind: { enum: [postpone, reschedule] } }
+            properties: { changeKind: { const: reschedule } }
           then:
             required: [replacementSchedule]
         - if:

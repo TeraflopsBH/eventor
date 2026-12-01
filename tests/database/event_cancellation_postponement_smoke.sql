@@ -652,4 +652,62 @@ BEGIN
 END;
 $invitation_revision_append_only$;
 
+
+-- A second postponement with no replacement must close the PREVIOUS known
+-- replacement too, while preserving every recorded answer and schedule.
+SELECT set_config('app.actor_membership_id','bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb',true);
+INSERT INTO eogp.roles(id,organization_id,code,name,scope_kind)
+VALUES('93800000-0000-4000-8000-000000000001','22222222-2222-4222-8222-222222222222','CI_UNKNOWN_DATE','Synthetic unknown date','event');
+INSERT INTO eogp.role_permissions(organization_id,role_id,permission_code)
+VALUES('22222222-2222-4222-8222-222222222222','93800000-0000-4000-8000-000000000001','event.postponement.manage');
+INSERT INTO eogp.user_role_grants(organization_id,membership_id,role_id,scope_kind,scope_event_id,granted_by_membership_id)
+VALUES('22222222-2222-4222-8222-222222222222','bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb','93800000-0000-4000-8000-000000000001','event','90000000-0000-4000-8000-000000000002','bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb');
+DO $unknown_date$
+DECLARE
+ org constant uuid:='22222222-2222-4222-8222-222222222222';
+ ev constant uuid:='90000000-0000-4000-8000-000000000002';
+ actor constant uuid:='bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb';
+ req uuid;rev integer;answer_digest text;schedule_digest text;result jsonb;effective_schedule uuid;
+BEGIN
+ SELECT current_revision INTO rev FROM eogp.events WHERE organization_id=org AND id=ev;
+ -- A rejected future proposal remains history, never the effective original.
+ effective_schedule:=eogp.current_event_schedule_revision_id(org,ev);
+ req:=(eogp.submit_event_change_request(org,ev,actor,'reschedule',rev,'rejected_date',NULL,NULL,
+ '{"startsAt":"2099-04-11T08:00:00Z","endsAt":"2099-04-11T17:00:00Z","timezone":"Europe/Sarajevo"}'::jsonb)->>'changeRequestId')::uuid;
+ PERFORM eogp.decide_event_change_request(org,req,actor,'rejected','Do not adopt proposed date.');
+ SELECT md5(jsonb_agg(to_jsonb(r) ORDER BY id)::text) INTO answer_digest FROM eogp.rsvp_responses r WHERE organization_id=org AND event_id=ev;
+ SELECT md5(jsonb_agg(to_jsonb(r) ORDER BY id)::text) INTO schedule_digest FROM eogp.event_schedule_revisions r WHERE organization_id=org AND event_id=ev;
+ req:=(eogp.submit_event_change_request(org,ev,actor,'postpone',rev,'date_unknown',NULL,'Replacement date to be announced.',NULL)->>'changeRequestId')::uuid;
+ IF (SELECT replacement_schedule_revision_id FROM eogp.event_change_requests WHERE organization_id=org AND id=req) IS NOT NULL THEN RAISE EXCEPTION 'unknown-date submission invented a schedule';END IF;
+ IF (SELECT status FROM eogp.invitation_deliveries WHERE id='91000000-0000-4000-8000-000000000021')<>'queued' THEN RAISE EXCEPTION 'submission suppressed sends before execution';END IF;
+ PERFORM eogp.decide_event_change_request(org,req,actor,'approved','Review unknown-date postponement.');
+ result:=eogp.execute_event_change_request(org,req,actor,rev,NULL,false,ARRAY[]::uuid[]);
+ IF result->>'status'<>'postponed' OR (SELECT current_revision FROM eogp.events WHERE id=ev)<>rev+1 THEN RAISE EXCEPTION 'unknown-date execution did not advance exactly once';END IF;
+ IF (SELECT original_schedule_revision_id FROM eogp.event_decisions WHERE source_change_request_id=req) IS DISTINCT FROM effective_schedule THEN RAISE EXCEPTION 'decision captured a rejected proposal as original schedule';END IF;
+ IF (SELECT count(*) FROM eogp.event_decisions WHERE source_change_request_id=req AND replacement_schedule_revision_id IS NULL)<>1 THEN RAISE EXCEPTION 'missing null-replacement immutable decision';END IF;
+ IF (SELECT md5(jsonb_agg(to_jsonb(r) ORDER BY id)::text) FROM eogp.rsvp_responses r WHERE organization_id=org AND event_id=ev) IS DISTINCT FROM answer_digest
+ OR (SELECT md5(jsonb_agg(to_jsonb(r) ORDER BY id)::text) FROM eogp.event_schedule_revisions r WHERE organization_id=org AND event_id=ev) IS DISTINCT FROM schedule_digest THEN RAISE EXCEPTION 'unknown-date execution rewrote answers or schedules';END IF;
+ IF (SELECT status FROM eogp.invitation_deliveries WHERE id='91000000-0000-4000-8000-000000000021')<>'suppressed'
+ OR (SELECT revoked_at FROM eogp.invitation_links WHERE id='90900000-0000-4000-8000-000000000021') IS NULL THEN RAISE EXCEPTION 'previous replacement credential/send survived unknown-date postponement';END IF;
+ BEGIN
+  INSERT INTO eogp.rsvp_responses(organization_id,event_id,participation_id,schedule_revision_id,sequence_number,response,source_channel,respondent_kind,received_at,actor_membership_id)
+  VALUES(org,ev,'90400000-0000-4000-8000-000000000014','90100000-0000-4000-8000-000000000003',1,'accepted','staff_entry','staff',clock_timestamp()-interval '1 second',actor);
+  RAISE EXCEPTION 'older replacement schedule reopened RSVP';
+ EXCEPTION WHEN SQLSTATE '55000' THEN NULL;END;
+ BEGIN
+  UPDATE eogp.invitation_deliveries SET status='queued' WHERE id='91000000-0000-4000-8000-000000000021';
+  RAISE EXCEPTION 'unknown-date invitation resend allowed';
+ EXCEPTION WHEN SQLSTATE '55000' THEN NULL;END;
+ -- An actual late provider result can be retained without reopening sends.
+ UPDATE eogp.invitation_deliveries SET status='delivered',delivered_at=clock_timestamp() WHERE id='91000000-0000-4000-8000-000000000021';
+ -- Separate reviewed rescheduling establishes a new effective date; no booking
+ -- reservations are released or rewritten by either organizer command.
+ req:=(eogp.submit_event_change_request(org,ev,actor,'reschedule',rev+1,'date_established',NULL,NULL,
+ '{"startsAt":"2099-05-11T08:00:00Z","endsAt":"2099-05-11T17:00:00Z","timezone":"Europe/Sarajevo"}'::jsonb)->>'changeRequestId')::uuid;
+ PERFORM eogp.decide_event_change_request(org,req,actor,'approved','Review new date.');
+ PERFORM eogp.execute_event_change_request(org,req,actor,rev+1,NULL,false,ARRAY[]::uuid[]);
+ IF (SELECT status FROM eogp.events WHERE id=ev)<>'scheduled' THEN RAISE EXCEPTION 'separate reschedule did not resume event';END IF;
+END;
+$unknown_date$;
+
 ROLLBACK;
