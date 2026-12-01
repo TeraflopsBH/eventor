@@ -10,6 +10,7 @@ async function run(org,actor,operation,owner=false){const c=await begin(org,acto
 const source=op=>run(a,actorA,op),recipient=op=>run(b,actorB,op);
 const role=randomUUID(),linkGrant=randomUUID();
 await run(b,actorB,async c=>{await c.query("INSERT INTO eogp.roles(id,organization_id,code,name,scope_kind) VALUES($1,$2,$3,'Synthetic lifecycle race event manager','event')",[role,b,'CI-RACE-'+role]);await c.query("INSERT INTO eogp.role_permissions VALUES($1,$2,'event.manage')",[b,role]);},true);
+try{
 await source(c=>c.query("SELECT eogp.propose_booking_collaboration($1,$2,$3,$4,$5,'Synthetic independent lifecycle linking',clock_timestamp()-interval '1 hour',NULL)",[a,booking,actorA,linkGrant,b]));
 await recipient(c=>c.query("SELECT eogp.staff_collaboration_grant_action($1,$2,$3,'accept',NULL)",[b,actorB,linkGrant]));
 async function setup(expiry=null,publish=true){
@@ -52,4 +53,8 @@ await copy(six);await assertHistory(six,1);
 async function assertPublication(f,count){await run(a,actorA,async c=>{const rows=(await c.query('SELECT public_snapshot FROM eogp.booking_disruption_publications WHERE organization_id=$1 AND collaboration_grant_id=$2 AND source_notice_id=$3',[a,f.grant,f.notice])).rows;assert.equal(rows.length,count);if(count)assert.ok(!JSON.stringify(rows[0]).includes('PRIVATE-LIFECYCLE-CANARY'));assert.equal((await c.query("SELECT count(*)::int AS count FROM eogp.audit_events WHERE organization_id=$1 AND action='booking.disruption_notice.shared' AND safe_metadata->>'grantId'=$2 AND safe_metadata->>'sourceNoticeId'=$3",[a,f.grant,f.notice])).rows[0].count,count);},true);}
 const seven=await setup(null,false);const seventh=await race(a,actorA,c=>publishWith(c,seven),()=>source(c=>revokeWith(c,seven)));assert.ok(!seventh.contender.error);seven.publication=seventh.initial.publicationId;await assertPublication(seven,1);await assert.rejects(copy(seven),denied);await assertHistory(seven,0);
 const eight=await setup(null,false);const eighth=await race(a,actorA,c=>revokeWith(c,eight),()=>source(c=>publishWith(c,eight)));assert.ok(denied(eighth.contender.error));await assertPublication(eight,0);await assertHistory(eight,0);
+}finally{
+ // Restore only this fixture's temporary event authority, including assertion failures.
+ await run(b,actorB,c=>c.query("UPDATE eogp.user_role_grants SET revoked_at=clock_timestamp() WHERE organization_id=$1 AND membership_id=$2 AND role_id=$3 AND revoked_at IS NULL",[b,actorB,role]),true);
+}
 console.log('PASS real runtime publication/revoke, copy/revoke and copy/link-end lock orders; post-lock expiry and uncommitted publication deny; one immutable safe receipt/audit and no partial failed effects');
