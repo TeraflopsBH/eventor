@@ -6,7 +6,7 @@
 
 > **Consolidation approved — 2026-11-27:** [Technical Blueprint v1.3](../../blueprint/v1.3/README.md) is the approved consolidated design baseline. It preserves all twelve original review annexes and all 61 pinned repository documents, including this index's prior revision and all 24 accepted ADRs. This index and every individual approved specification remain detailed source references; original approval and checksum records are unchanged. The earlier no-consolidation wording records historical scope restrictions before separate owner approval. No new runtime or acceptance claim or change in implementation priority.
 
-**Status:** proposed detailed domain/API designs; successor migrations, API contract validation and implementation remain open.
+**Status:** approved domain scope and successor clarifications as recorded below; illustrative schema/API/library choices and remaining M0 decisions are proposals. Implementation and acceptance require their own evidence.
 
 This directory contains successor design addenda that refine the historical v0.2 design snapshot. They do not modify or replace the v0.2 SQL/OpenAPI artifacts.
 
@@ -19,7 +19,7 @@ This directory contains successor design addenda that refine the historical v0.2
 
 - [Template Design Studio v1.0](TEMPLATE_DESIGN_STUDIO_DESIGN_v1.0.md) — approved Phase 7 scope for rich-text WYSIWYG, responsive block email and graphical invitation/card design; implementation/library decisions deferred to #111. No change to current coding priorities.
 
-- [Platform Administration Center v1.0](PLATFORM_ADMINISTRATION_CENTER_DESIGN_v1.0.md) — approved owner/Superadmin control-plane scope; global governance, platform identity, support and host operations. Successor authority decisions and implementation remain pending; coordinates #104/#108/#111 and TDS, without changing current priorities.
+- [Platform Administration Center v1.0](PLATFORM_ADMINISTRATION_CENTER_DESIGN_v1.0.md) — approved owner/Superadmin control-plane scope; global governance, platform identity, support and host operations. Current cumulative successor: [PAC v1.1](PLATFORM_ADMINISTRATION_CENTER_DESIGN_v1.1.md), ADR 0025 and R1–R9; implementation activation remains pending. Coordinates #104/#108/#111 and TDS without changing priorities.
 
 - [Organization Administration Center v1.0](ORGANIZATION_ADMINISTRATION_CENTER_DESIGN_v1.0.md) — approved organization self-service, onboarding and administration scope.
 - [Eventor User Experience and Navigation v1.0](EVENTOR_USER_EXPERIENCE_AND_NAVIGATION_v1.0.md) — approved shared experience contract for PAC/OAC/EOC and specialist surfaces.
@@ -83,4 +83,4 @@ Primary issue ownership: AES #104 (cross-cutting UX/OAC), EPW and HPG #110, FRS 
 
 ## Coordinated consistency companion — 2026-11-27
 
-[Reconciliation](../../blueprint/v1.3/DESIGN_CONSISTENCY_RECONCILIATION_v1.0.md), [shared engineering registers](../../blueprint/v1.3/ENGINEERING_REGISTERS_v1.0.md) and [TDS/PAC source reconciliation](../../blueprint/v1.3/TDS_PAC_SOURCE_RECONCILIATION_v1.0.md) clarify source precedence, preserve original and integrated editions, and record pending material authority decisions. All prior approved requirements and original acceptance cases remain retained; nonidentical clauses are not automatically adjudicated. Historical source hashes and accepted ADRs unchanged. No change to implementation priorities.
+[Reconciliation](../../blueprint/v1.3/DESIGN_CONSISTENCY_RECONCILIATION_v1.0.md), [shared engineering registers](../../blueprint/v1.3/ENGINEERING_REGISTERS_v1.0.md) and [TDS/PAC source reconciliation](../../blueprint/v1.3/TDS_PAC_SOURCE_RECONCILIATION_v1.0.md) preserve original review and both editions. PR #239’s approval notice, ADR 0025, R1–R9 and v1.1 govern OD-01/02; implementation-specific gates remain open. All compatible approved requirements and original acceptance cases remain cumulative, without a formal sentence-level equivalence claim. Historical source hashes and accepted ADRs unchanged. No change to implementation priorities.

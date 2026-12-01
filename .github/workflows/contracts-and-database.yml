@@ -41,6 +41,9 @@ jobs:
       - name: Run Eventor contract checks
         run: python scripts/validate_openapi.py docs/api/openapi.v0.3.yaml
 
+      - name: Verify approved documentation archive and file navigation
+        run: python scripts/dev/docs-context.py check
+
       - name: Validate with pinned OpenAPI 3.1 validator
         run: python -m openapi_spec_validator docs/api/openapi.v0.3.yaml
 
