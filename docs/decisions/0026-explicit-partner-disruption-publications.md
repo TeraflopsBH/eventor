@@ -1,0 +1,19 @@
+# ADR 0026 — Explicit source-owned partner disruption publications
+
+- Status: accepted implementation boundary under #112; recipient consumption and HTTP/UI remain subsequent work.
+- Date: 2026-12-01.
+- Related: ADR 0006/0022/0023/0024/0025, Blueprint B13-BOOK-04, OAC-17, CID-18 and OLA-08/10.
+
+## Decision
+
+Recording a provider notice is distinct from deliberately sharing it. Keep the private `booking_disruption_notices` table and its operational fields behind the existing tenant boundary. Do not widen its RLS for partners. Add immutable source-owned `booking_disruption_publications` containing only the allowlisted version-1 public snapshot and necessary source/booking/recipient/grant identifiers. Actual publisher attribution stays in private source audit, rather than a partner projection.
+
+An independent exact-booking grant with the stable action `booking.disruption.read` and empty configuration authorizes future consumption of deliberately published public snapshots only. It does not authorize private source rows, event linking, commercial/guest data, email or event decisions. Migration 201's linking-only contract is unchanged. The new action is not a new global role permission, and no managed roles are expanded. Proposal requires both current organization collaboration management and organization/exact-booking management, with explicit recipient, purpose and finite validity or deliberate nullable expiry. Existing reviewed recipient acceptance, shared names and grant lifecycle remain authoritative.
+
+Source publication also requires both authorities and an accepted/current exact grant with exactly this action/configuration. Lock the grant before finding/creating the publication, and derive the snapshot from the specified owned booking notice, never caller-provided JSON. One grant/source-notice tuple produces one immutable publication and audit. Replay rechecks source authorities and current grant validity; revocation blocks reuse without deleting historical publication. No event, reservation, RSVP, attendance or delivery effect follows.
+
+## Staged implementation and verification
+
+Migration 202 supplies source proposal/publication commands and a source-only forced-RLS table. Runtime receives only command execution, no raw SELECT or writes. Recipient access is deliberately absent until the next narrow command/policy is implemented and tested. That work must require current recipient event authority and an active exact booking association, consume only explicitly published safe records under the separate accepted notice scope, and reuse the existing event-owned receipt. Historical copied receipts remain under event authority after source revocation. Acknowledgement remains receipt, not resolution. Do not broaden linking-only grants or couple independent scopes silently.
+
+SQL regression covers dual authority, scope/party/validity, unaccepted and linking-only denial, safe snapshot canary, immutable history, retry identity and revocation. Independent runtime connections must produce one publication/audit under concurrency and deny raw recipient access. Full HTTP/UI, cross-party receipt copying, publication/revocation race matrix and external delivery are not completed by this foundation. No production acceptance claim.
