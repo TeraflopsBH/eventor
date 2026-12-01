@@ -190,6 +190,8 @@ No tenant is required to activate external providers. Inability to obtain provid
 
 ## ER-08 — Outstanding decisions and work-package mapping
 
+**Current status — 2026-12-01:** OD-01 architectural direction is accepted in ADR 0025; OD-02 is resolved by R1–R9 and cumulative v1.1 requirements. The original pending descriptions in the table/reconciliation are review history. The scheduled gates now concern exact allowlist, effective-access inventory, owner/approval/recovery policy, migration/activation and other M0 choices, not renewed approval of the design direction. Current ADR 0015 runtime compatibility remains until activation. OD-03–06 and original engineering decisions remain open as qualified in their sources.
+
 | Gate / ownership | Existing decisions to review before affected slice | Constraint |
 |---|---|---|
 | Current #104/#112 | existing event/session/Registry/booking/collaboration work, AES minimal draft and readiness compatibility | no unrelated new closure gate; follow current implementation state |

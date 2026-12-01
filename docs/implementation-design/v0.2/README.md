@@ -20,7 +20,7 @@ The full technical product baseline is in [Blueprint v1.2](../../blueprint/v1.2/
 
 The consolidated `eogp_schema_v0.2.sql` contains **86 table definitions**: 64 core tables plus 22 booking/configuration tables.
 
-The original package also included `eogp_booking_schema_addendum_v0.2.sql`. All 22 table definitions in that addendum are already present in the consolidated file (22/22 overlap). Therefore, the separate addendum is intentionally not copied here as an executable companion: applying it after the consolidated schema would fail on duplicate table names. Its original SHA-256 is recorded in [the reconciliation report](../../../DESIGN_RECONCILIATION_v0.2.md).
+The original package also included `eogp_booking_schema_addendum_v0.2.sql`. All 22 table definitions in that addendum are already present in the consolidated file (22/22 overlap). Therefore, the separate addendum is intentionally not copied here as an executable companion: applying it after the consolidated schema would fail on duplicate table names. Its original SHA-256 is recorded in [the reconciliation report](../../DESIGN_RECONCILIATION_v0.2.md).
 
 The consolidated schema file header still labels the starter as v0.1 and describes the booking extension in a second transaction. This historical labeling will be corrected in a reviewed schema revision; the imported source is not silently modified.
 

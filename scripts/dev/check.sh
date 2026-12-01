@@ -34,6 +34,10 @@ contract_checks() {
 
 mode="${1:-quick}"
 case "$mode" in
+  docs)
+    run_logged "Documentation integrity and navigation" documentation \
+      "$PYTHON" "$ROOT_DIR/scripts/dev/docs-context.py" check
+    ;;
   quick)
     contract_checks
     run_logged "API type check" api-typecheck npm --prefix "$ROOT_DIR/apps/api" run typecheck
@@ -70,7 +74,7 @@ case "$mode" in
     run_logged "Staff regression tests" staff-tests npm --prefix "$ROOT_DIR/apps/staff-web" test
     ;;
   *)
-    printf 'Usage: %s {quick|api [PATTERN]|web|db ROLE SQL_FILE|full}\n' "$0" >&2
+    printf 'Usage: %s {docs|quick|api [PATTERN]|web|db ROLE SQL_FILE|full}\n' "$0" >&2
     exit 2
     ;;
 esac

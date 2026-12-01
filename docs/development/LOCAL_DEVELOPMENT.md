@@ -23,6 +23,15 @@ current PR SHA and its CI results. Historical receipts remain in the linked
 state archive and need reading only when a particular decision or evidence
 is missing. Keep new status updates in the short current handoff.
 
+After documentation updates, use `./scripts/dev/check.sh docs` to verify the
+approved archive and its 61 pinned sources/12 original annexes, plus Markdown
+file destinations. It uses only Python's standard library, without network or
+Git history. `python3 scripts/dev/docs-context.py topic booking` prints a compact
+source map (also accepts `registry`, `governance`, `admission`, and other manifest
+topics). Read the authority register and relevant current source clauses;
+duplicate archival copies need no repeat reading. These checks do not validate
+link fragments/external URLs, semantic equivalence, runtime or release acceptance.
+
 Use focused checks for the changed behavior and full checks before submitting
 application changes. Logs under `.eventor-dev/logs/` retain diagnostics between
 runs. After a new login or Docker group change, the doctor verifies access from
