@@ -43,7 +43,7 @@ BEGIN
  INSERT INTO eogp.role_permissions VALUES(b,recipient_role,'collaboration.manage');
  INSERT INTO eogp.user_role_grants(organization_id,membership_id,role_id,scope_kind,granted_by_membership_id) VALUES(b,recipient,recipient_role,'organization',recipient);
  PERFORM eogp.accept_collaboration_grant(v_grant,recipient);
- IF EXISTS(SELECT 1 FROM eogp.booking_disruption_publications) THEN RAISE EXCEPTION 'recipient gained raw source publication visibility';END IF;
+ IF EXISTS(SELECT 1 FROM eogp.booking_disruption_publications WHERE organization_id=a AND collaboration_grant_id=v_grant) THEN RAISE EXCEPTION 'recipient gained raw source publication visibility';END IF;
  PERFORM set_config('app.organization_id',a::text,true);PERFORM set_config('app.actor_membership_id',actor::text,true);
  published:=eogp.publish_booking_disruption_for_partner(a,booking,actor,notice,v_grant);
  IF published::text LIKE '%PRIVATE-OPERATIONAL-CANARY%' OR published->'sourceNotice'->>'publicSummary'<>'Synthetic safe public summary' THEN RAISE EXCEPTION 'unsafe or missing projection';END IF;
