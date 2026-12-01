@@ -503,6 +503,9 @@ jobs:
         run: node apps/api/scripts/event-booking-link-ending-concurrency-smoke.mjs
       - name: Event disruption inbox concurrency and API authority
         run: node apps/api/scripts/event-disruption-inbox-concurrency-smoke.mjs
+      - name: Organizer response plan concurrency and post-lock authority
+        run: node apps/api/scripts/event-disruption-response-plan-concurrency-smoke.mjs
+
       - name: Verify concurrent Registry relationship merge boundaries
         env:
           DATABASE_URL_RUNTIME: ${{ env.RUNTIME_URL }}
@@ -557,6 +560,11 @@ jobs:
         env:
           EVENTOR_NOTICE_TRANSFER_BROWSER_BASE_URL: http://localhost:4173
         run: bash scripts/dev/run-browser-smoke.sh partner-notice-transfer
+
+      - name: Verify reviewed organizer response planning and independent acknowledgement
+        env:
+          EVENTOR_RESPONSE_PLAN_BROWSER_BASE_URL: http://localhost:4173
+        run: bash scripts/dev/run-browser-smoke.sh disruption-response-plan
 
       - name: Stop the staff web preview
         if: always()

@@ -1,6 +1,6 @@
 # Architectural decision status and supersession index
 
-**Date:** 2026-12-01. All 27 decisions are accepted as design records. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
+**Date:** 2026-12-01. All 28 decisions are accepted as design records. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
 
 | ADR | Design status | Relationship / implementation caveat |
 |---|---|---|
@@ -32,6 +32,8 @@
 | [0026 — explicit partner disruption publications](0026-explicit-partner-disruption-publications.md) | Accepted | Explicit source publication, event-owned safe receipt and reviewed staff controls; acknowledgement remains separate from resolution. |
 
 | [0027 — unknown-date event postponement](0027-unknown-date-event-postponement.md) | Accepted | Optional replacement for postponement; reschedule remains explicit. Historical answers/schedules and independent booking authority retained. |
+
+| [0028 — organizer disruption response plans](0028-organizer-disruption-response-plans.md) | Accepted | Reviewed intentions and immutable revisions; acknowledgement and effective event/booking decisions remain separate. |
 
 ## Explicit transition — ADR 0015 → ADR 0025
 

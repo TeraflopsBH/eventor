@@ -883,6 +883,35 @@ export default {
         "booking": "Rezervacija"
     }
 },
+  disruptionResponse: {
+    "title": "Plan odgovora organizatora",
+    "help": "Zabilježite namjeravani odgovor. Promjene događaja i rezervacije provedite kroz njihove zasebne postupke odobravanja.",
+    "previous": "Prethodno zabilježen odgovor: {kind}",
+    "current": "Trenutni plan: {kind} (revizija {revision})",
+    "open": "Pregled odgovora i historije",
+    "choose": "Namjeravani odgovor",
+    "revision": "Pregledana revizija plana",
+    "review": "Pregled plana odgovora",
+    "reviewHelp": "Spremanje dodaje reviziju plana. Potvrda prijema, provođenje promjena i slanje poruka zasebne su radnje.",
+    "confirm": "Zabilježi plan odgovora",
+    "saved": "Plan odgovora je zabilježen. Konačne odluke o događaju i rezervaciji ostaju zasebne.",
+    "stale": "Odgovor je promijenjen ili se više ne može uređivati. Ponovo učitajte historiju i pregledajte ga.",
+    "retry": "Ponovi isti plan odgovora",
+    "uncertain": "Ishod je neizvjestan. Ponovite isti pregledani plan.",
+    "failed": "Historija odgovora se nije mogla učitati. Pokušajte ponovo.",
+    "terminal": "Ova obavijest je zaključena. Historija odgovora ostaje dostupna.",
+    "empty": "Plan odgovora još nije zabilježen.",
+    "history": "Historija plana odgovora",
+    "entry": "Revizija {revision}: {kind} · {at}",
+    "reload": "Ponovo učitaj historiju odgovora",
+    "kinds": {
+        "unresolved": "Odgovor još nije odlučen",
+        "relocate": "Plan premještanja",
+        "amend_booking": "Plan izmjene rezervacije",
+        "postpone": "Plan odgađanja",
+        "cancel_event": "Plan otkazivanja događaja"
+    }
+},
   eventDisruptionInbox: {
     "open": "Obavijesti o promjenama",
     "openNamed": "Obavijesti o promjenama za {event}",
