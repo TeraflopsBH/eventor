@@ -533,12 +533,13 @@ jobs:
         run: bash scripts/dev/run-browser-smoke.sh event-disruption-inbox
       - name: Seed scoped collaboration grant browser managers
         run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/collaboration_grant_browser_fixture.sql
-      - name: Verify concurrent explicit public notice publication
+      - name: Verify explicit partner notices and receipt lifecycle
         run: |
           psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/booking_disruption_publication_smoke.sql
           node apps/api/scripts/booking-disruption-publication-concurrency.mjs
           node apps/api/scripts/booking-disruption-publication-api-smoke.mjs
           node apps/api/scripts/partner-disruption-receipt-concurrency.mjs
+          node apps/api/scripts/partner-disruption-receipt-lifecycle-races.mjs
 
       - name: Verify partner access review and lifecycle controls
         env:

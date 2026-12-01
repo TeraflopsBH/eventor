@@ -43,3 +43,9 @@ Every new copy and cached-copy guard requires current event authority, an active
 ## Staff proposal scope choice
 
 Settings Partner access distinguishes booking linking from public-notice sharing through two fixed proposal routes. The selected kind is captured with the immutable review/body/key and cannot change during a pending retry. Review text states what the partner may receive and that acceptance, deliberate source publication and event receipt creation are separate. Shared action labels are bilingual. This introduces no new authority or directory, and does not yet provide source-publication or recipient-copy staff controls.
+
+## Core contention regression
+
+Independent runtime transactions hold actual grant/event locks while a second command is observed waiting. Publication/withdrawal, receipt-copy/withdrawal and receipt-copy/association-ending are tested in both orders. Success preserves one immutable safe publication/receipt/audit; withdrawal or association ending first prevents partial receipt effects. A blocked copy rechecks wall-clock grant expiry after acquiring its lock. An uncommitted source publication is unavailable, and becomes consumable only after deliberate commit. Historical safe provenance survives subsequent withdrawal/ending. Test observers clear cached PostgreSQL activity snapshots before polling new backend connections; fixtures revoke their temporary event-role bindings in a finally block so subsequent browser workspace selection is unchanged. This instrumentation does not weaken application guards.
+
+These are core lifecycle concurrency regressions, not completion of staff publication/copy controls, external delivery, all cross-module lifecycle scenarios or production acceptance.
