@@ -605,3 +605,11 @@ The proposal wrapper requires both organization collaboration management and org
 ## Source-owned public disruption publications — migration 202
 
 `booking_disruption_publications` retains an immutable deliberately published v1 safe snapshot, owned booking/source notice, accepted recipient/grant, timestamp and stable ID. Unique owner/grant/source notice prevents duplicate publications. Composite source/party FKs, forced source-only RLS, append-only guard and no raw runtime grants retain boundaries. `propose_booking_disruption_sharing` fixes the independent action to `booking.disruption.read`; `publish_booking_disruption_for_partner` checks dual source authority and exact current accepted scope before deriving the public-only snapshot. Source actors are audited privately. Recipient reads, HTTP/UI and event receipt consumption remain open; see [ADR 0026](../decisions/0026-explicit-partner-disruption-publications.md). Private notice RLS and linking-only migration 201 remain unchanged.
+
+### Migration 203 — source publication HTTP replay authorization
+
+`assert_booking_disruption_publication(org, booking, actor, notice, grant)` extracts migration 202's current dual source authority, accepted exact notice-sharing grant/window/configuration lock and owned-notice check. The source publication function and HTTP idempotency replay both use this guard; runtime receives execution only, without raw table access. Existing immutable publication history and ACLs are preserved. No new tables, recipient RLS or managed role permissions are added. Migration 202 remains unchanged.
+
+### Migration 204 — grant expiry after a publication lock wait
+
+The existing publication guard compares validity with `clock_timestamp()` after obtaining the grant lock, rather than the statement-start timestamp. Waiting across expiry therefore denies new publication and cached HTTP responses. Existing rows, snapshots, provenance and ACLs are unchanged. Independent lock-wait API regression verifies denial with zero publication rows.
