@@ -19,7 +19,10 @@ for(const engine of [chromium,firefox]){
   const sender=await session('ci-collaboration-a@example.invalid');const senderPage=await sender.context.newPage();senderPage.setDefaultTimeout(12000);await senderPage.goto(base);await senderPage.getByRole('button',{name:'Partner access',exact:true}).click();const senderPanel=senderPage.locator('.collaboration-grants'),senderReview=senderPanel.locator('.grant-review');
   assert.equal(await senderPanel.getByLabel('Your organization’s partner reference',{exact:true}).inputValue(),a);
   const proposal=senderPanel.locator('.booking-proposal');
-  await proposal.getByRole('button',{name:'Prepare booking-link proposal',exact:true}).click();
+  const noticeProposal=engine===firefox,proposalPath=noticeProposal?'disruption-sharing-grants':'collaboration-grants';
+  if(noticeProposal)await proposal.getByLabel('Permission to offer',{exact:true}).selectOption('notice');
+  const prepareLabel=noticeProposal?'Prepare public-notice sharing proposal':'Prepare booking-link proposal',reviewLabel=noticeProposal?'Review public-notice sharing proposal':'Review booking-link proposal';
+  await proposal.getByRole('button',{name:prepareLabel,exact:true}).click();
   await proposal.getByLabel('Booking',{exact:true}).selectOption('f0000000-0000-0000-0000-00000000000a');
   await proposal.getByLabel('Recipient partner reference',{exact:true}).fill(a);
   const newPurpose=`CI booking proposal UI ${engine.name()} ${randomUUID()} <b>literal</b>`;
@@ -27,23 +30,24 @@ for(const engine of [chromium,firefox]){
   await proposal.getByLabel('Valid from (UTC)',{exact:true}).fill(new Date(Date.now()-3600000).toISOString().slice(0,16));
   if(engine===chromium)await proposal.getByLabel('Explicitly allow no expiry',{exact:true}).check();
   else await proposal.getByLabel('Valid until (UTC)',{exact:true}).fill(new Date(Date.now()+86400000).toISOString().slice(0,16));
-  await proposal.getByRole('button',{name:'Review booking-link proposal',exact:true}).click();
+  await proposal.getByRole('button',{name:reviewLabel,exact:true}).click();
   await proposal.getByRole('alert').waitFor();assert.equal(await proposal.locator('.proposal-review').count(),0,'self-recipient accepted');
   await proposal.getByLabel('Recipient partner reference',{exact:true}).fill(b.toUpperCase());
-  await proposal.getByRole('button',{name:'Review booking-link proposal',exact:true}).click();
+  await proposal.getByRole('button',{name:reviewLabel,exact:true}).click();
   await proposal.locator('.proposal-review').waitFor();assert.equal(await proposal.locator('.proposal-review h5').evaluate(e=>e===document.activeElement),true);
   assert.equal(await proposal.locator('b').count(),0,'purpose was interpreted as HTML');
   assert.equal((await sender.get(`/organizations/${a}/collaboration-grants`)).grants.filter(g=>g.purpose===newPurpose).length,0,'review created a grant');
   const requests=[];let committed;
-  await senderPage.route('**/api/bookings/f0000000-0000-0000-0000-00000000000a/collaboration-grants',async route=>{
+  await senderPage.route(`**/api/bookings/f0000000-0000-0000-0000-00000000000a/${proposalPath}`,async route=>{
    requests.push({key:route.request().headers()['idempotency-key'],body:route.request().postDataJSON()});
    if(requests.length===1){const response=await route.fetch();assert.equal(response.status(),201,await response.text());committed=(await response.json()).data;await route.abort('failed');}
    else await route.continue();
   });
   await proposal.getByRole('button',{name:'Record proposal for partner review',exact:true}).click();await proposal.getByRole('alert').waitFor();
   assert.equal(await proposal.getByRole('button',{name:'Edit',exact:true}).count(),0,'uncertain request allowed changed retry');
-  const retrying=senderPage.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('/collaboration-grants'));
+  const retrying=senderPage.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('/'+proposalPath));
   await proposal.getByRole('button',{name:'Retry the same proposal',exact:true}).click();const retried=await retrying;assert.equal(retried.status(),201);assert.equal((await retried.json()).data.grantId,committed.grantId);
+  assert.deepEqual(committed.allowedActions,[noticeProposal?'booking.disruption.read':'booking.event.link']);
   assert.equal(requests.length,2);assert.ok(requests[0].key);assert.deepEqual(requests[0],requests[1]);assert.equal(requests[0].body.granteeOrganizationId,b);assert.equal(requests[0].body.validUntil===null,engine===chromium);
   assert.equal((await sender.get(`/organizations/${a}/collaboration-grants`)).grants.filter(g=>g.purpose===newPurpose).length,1,'lost response duplicated proposal');
   await proposal.getByRole('status').waitFor();await senderReview.getByRole('heading',{name:`Grant review: ${newPurpose}`,exact:true}).waitFor();
@@ -69,6 +73,6 @@ for(const engine of [chromium,firefox]){
   await page.setViewportSize({width:375,height:812});const box=await panel.boundingBox();assert.ok(box&&box.x>=0&&box.x+box.width<=375);assert.equal(await panel.evaluate(element=>element.scrollWidth<=element.clientWidth),true,'partner grant panel overflowed mobile width');
   const unprivileged=await session('ci-event-inbox@example.invalid');assert.equal((await unprivileged.get('/me/workspaces')).capabilities.manageCollaboration,false);const restrictedPage=await unprivileged.context.newPage();restrictedPage.setDefaultTimeout(12000);await restrictedPage.goto(base);await restrictedPage.getByRole('button',{name:'Settings',exact:true}).click();assert.equal(await restrictedPage.getByRole('button',{name:'Partner access',exact:true}).count(),0);assert.equal((await unprivileged.context.request.get(base+`/api/organizations/${a}/collaboration-grants`)).status(),403);assert.equal(await restrictedPage.getByRole('alert').count(),0);
   await page.route(`**/api/organizations/${b}/collaboration-grants*`,route=>route.fulfill({status:403,contentType:'application/json',body:JSON.stringify({code:'FORBIDDEN',message:'Synthetic revoked collaboration scope'})}));await panel.getByRole('button',{name:'Ponovo učitaj pristup partnera',exact:true}).click();await panel.getByRole('alert').waitFor();assert.equal(await panel.locator('.grant-card,.grant-review').count(),0);
-  await recipient.context.close();await sender.context.close();await unprivileged.context.close();console.log(`PASS ${engine.name()} reviewed booking proposal, explicit expiry, committed lost-response retry, recipient acceptance, named partner review, escaped configuration, cancelled/stale/refreshed acceptance, grantor revocation, never-accepted revocation, no source access, Bosnian dates, mobile and permission cleanup`);
+  await recipient.context.close();await sender.context.close();await unprivileged.context.close();console.log(`PASS ${engine.name()} reviewed link/public-notice proposal, explicit expiry, committed lost-response retry, recipient acceptance, named partner review, escaped configuration, cancelled/stale/refreshed acceptance, grantor revocation, never-accepted revocation, no source access, Bosnian dates, mobile and permission cleanup`);
  }finally{await browser.close();}
 }

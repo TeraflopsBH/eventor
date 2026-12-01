@@ -780,6 +780,13 @@ export default {
     active: "Sesija aktivna",
   },
   bookingProposal: {
+    "permission": "Ovlaštenje koje nudite",
+    "noticeTitle": "Ponudite dijeljenje javnih obavijesti o poremećajima",
+    "noticeHelp": "Odaberite rezervaciju kojom upravljate i ponudite partneru pristup sigurnim obavijestima koje kasnije izričito objavite. Prihvatanje partnera i objava su odvojene radnje.",
+    "noticeStart": "Pripremi prijedlog dijeljenja javnih obavijesti",
+    "noticeReview": "Pregled prijedloga dijeljenja javnih obavijesti",
+    "noticeReviewHelp": "Ovim nudite samo pristup izričito objavljenim javnim obavijestima za ovu rezervaciju. Dijele se naziv vaše organizacije i ova svrha. Ne daje se pristup privatnim podacima rezervacije, komercijalnim podacima ili gostima, niti se kreira zapis u sandučiću događaja ili šalju poruke. Partner mora prihvatiti prije objave.",
+
     "title": "Ponudite ovlasti za povezivanje rezervacije",
     "help": "Odaberite rezervaciju kojom upravljate i ponudite partneru ovlasti da je poveže sa svojim događajima. Partner mora pregledati i prihvatiti ponudu prije korištenja.",
     "start": "Pripremi ponudu za povezivanje rezervacije",
@@ -802,6 +809,7 @@ export default {
     "uncertain": "Ishod ponude nije potvrđen. Ovdje ponovite isti zahtjev. Ako napustite stranicu, prije nove ponude ponovo učitajte pristup partnera i pregledajte postojeće ponude."
 },
   collaborationGrants: {
+    "bookingNoticeAction": "Čitanje izričito objavljenih javnih obavijesti o poremećajima",
     "title": "Pristup partnera",
     "help": "Pregledajte pristup ponuđen između vaše organizacije i partnera. Prihvatite pristigle ovlasti ili opozovite ovlasti koje je izdala vaša organizacija. Svaka radnja ostaje ograničena odobrenim opsegom; odluke o rezervacijama i događajima imaju zasebne postupke.",
     "reload": "Ponovo učitaj pristup partnera",
