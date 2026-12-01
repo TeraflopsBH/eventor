@@ -63,6 +63,26 @@ try{
  });
  assert.equal((await publish()).statusCode,403,'cached publication ignored revoked collaboration authority');assert.equal((await propose()).statusCode,403);
  await transaction(a,actorA,()=>owner.query("INSERT INTO eogp.role_permissions VALUES($1,$2,'collaboration.manage')",[a,roleA]));
+ // An operation queued behind a grant lock must check the time after the lock is acquired.
+ const expiryAt=Date.now()+2500;
+ const expiring=await call(`${path}/disruption-sharing-grants`,{...proposalBody,validUntil:new Date(expiryAt).toISOString()});assert.equal(expiring.statusCode,201,expiring.body);await accept(expiring.json().data.grantId);
+ let queued;
+ await owner.query('BEGIN');
+ try{
+  await owner.query("SELECT set_config('app.organization_id',$1,true),set_config('app.actor_membership_id',$2,true)",[a,actorA]);
+  await owner.query('SELECT id FROM eogp.collaboration_grants WHERE organization_id=$1 AND id=$2 FOR UPDATE',[a,expiring.json().data.grantId]);
+  const blocker=(await owner.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+  queued=call(`${path}/disruption-publications`,{...body,grantId:expiring.json().data.grantId});
+  let blocked=false;
+  for(let attempt=0;attempt<100;attempt++){
+   blocked=(await owner.query('SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE $1=ANY(pg_blocking_pids(pid))) AS blocked',[blocker])).rows[0].blocked;
+   if(blocked)break;await new Promise(resolve=>setTimeout(resolve,25));
+  }
+  assert.ok(blocked,'publication did not wait behind the grant lock');
+  await new Promise(resolve=>setTimeout(resolve,Math.max(0,expiryAt-Date.now()+50)));
+ }finally{await owner.query('COMMIT');}
+ const expired=await queued;assert.equal(expired.statusCode,403,`grant expired during lock wait: ${expired.body}`);
+ await transaction(a,actorA,async()=>{assert.equal((await owner.query('SELECT count(*)::int AS count FROM eogp.booking_disruption_publications WHERE organization_id=$1 AND collaboration_grant_id=$2',[a,expiring.json().data.grantId])).rows[0].count,0);});
  const revoked=await call(`/collaboration-grants/${grant.grantId}/revoke`,{reason:'Synthetic explicit withdrawal'});assert.equal(revoked.statusCode,200,revoked.body);
  assert.equal((await publish()).statusCode,403,'cached publication ignored grant revocation');
  await transaction(a,actorA,async()=>{
@@ -70,5 +90,5 @@ try{
   assert.equal((await owner.query("SELECT count(*)::int AS count FROM eogp.audit_events WHERE organization_id=$1 AND aggregate_id=$2 AND action='booking.disruption_notice.shared'",[a,publication.publicationId])).rows[0].count,1);
   assert.deepEqual((await owner.query('SELECT to_jsonb(record) AS data FROM eogp.booking_records record WHERE organization_id=$1 AND id=$2',[a,booking])).rows[0].data,before);
  });
- console.log('PASS real runtime source-sharing API: concurrent canonical retries, reviewed acceptance, safe publication, unchanged booking, link-only and recipient denial, revoked source/booking/grant cache denial');
+ console.log('PASS real runtime source-sharing API: concurrent canonical retries, reviewed acceptance, safe publication, unchanged booking, link-only and recipient denial, revoked source/booking/grant cache denial and expiry while waiting behind an independent grant lock');
 }finally{if(api)await api.close();if(pool)await pool.end();await owner.end();}

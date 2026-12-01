@@ -18,8 +18,10 @@ Migration 202 supplies source proposal/publication commands and a source-only fo
 
 SQL regression covers dual authority, scope/party/validity, unaccepted and linking-only denial, safe snapshot canary, immutable history, retry identity and revocation. Independent runtime connections must produce one publication/audit under concurrency and deny raw recipient access. Full HTTP/UI, cross-party receipt copying, publication/revocation race matrix and external delivery are not completed by this foundation. No production acceptance claim.
 
-## Source API extension — migration 203
+## Source API extension — migrations 203–204
 
 Dedicated commands propose `booking.disruption.read` at `POST /bookings/{bookingId}/disruption-sharing-grants` and deliberately publish an owned notice at `POST /bookings/{bookingId}/disruption-publications`. Linking proposals remain unchanged. Requests accept only fixed-scope identifiers, purpose and explicit validity; no caller snapshot/action/configuration is used. Shared generated OpenAPI types describe both requests and the safe immutable receipt.
 
 Migration 203 extracts the existing source/notice/current-grant authorization into a runtime-executable guard, retaining the same grant lock and pinned security-definer boundary. Both publication and cached HTTP replies use it. Canonical UUIDs, trimmed purpose and UTC validity keep equivalent retries stable. Idempotency key conflicts reject changed meaning; even a different key returns the original publication, without another audit. Private no-store responses do not imply event receipt delivery or guest communications. Recipient consumption, staff UI and the cross-party copy/revocation matrix remain subsequent work.
+
+Migration 204 corrects the inherited statement-start time comparison: after acquiring a contended grant row lock, publication/replay authorization checks wall-clock validity. A grant that expires while the command waits no longer permits publication. Published migrations 202/203 remain unchanged. A real runtime API regression holds the grant lock in an independent connection, observes the waiting command, lets the grant expire, then verifies denial and zero publication rows after release. This is source-side expiry coverage; it does not complete the recipient-copy race matrix.
