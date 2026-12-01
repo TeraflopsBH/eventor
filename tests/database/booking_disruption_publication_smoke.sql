@@ -45,6 +45,7 @@ BEGIN
  PERFORM eogp.accept_collaboration_grant(v_grant,recipient);
  IF EXISTS(SELECT 1 FROM eogp.booking_disruption_publications WHERE organization_id=a AND collaboration_grant_id=v_grant) THEN RAISE EXCEPTION 'recipient gained raw source publication visibility';END IF;
  PERFORM set_config('app.organization_id',a::text,true);PERFORM set_config('app.actor_membership_id',actor::text,true);
+ PERFORM eogp.assert_booking_disruption_publication(a,booking,actor,notice,v_grant);
  published:=eogp.publish_booking_disruption_for_partner(a,booking,actor,notice,v_grant);
  IF published::text LIKE '%PRIVATE-OPERATIONAL-CANARY%' OR published->'sourceNotice'->>'publicSummary'<>'Synthetic safe public summary' THEN RAISE EXCEPTION 'unsafe or missing projection';END IF;
  IF eogp.publish_booking_disruption_for_partner(a,booking,actor,notice,v_grant) IS DISTINCT FROM published
@@ -67,8 +68,12 @@ BEGIN
  EXCEPTION WHEN no_data_found THEN NULL;END;
  PERFORM eogp.revoke_collaboration_grant(v_grant,actor,'Synthetic withdrawal');
  BEGIN
+  PERFORM eogp.assert_booking_disruption_publication(a,booking,actor,notice,v_grant);RAISE EXCEPTION 'revoked cached publication authorized';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;END;
+ BEGIN
   PERFORM eogp.publish_booking_disruption_for_partner(a,booking,actor,notice,v_grant);RAISE EXCEPTION 'revoked grant replayed';
  EXCEPTION WHEN insufficient_privilege THEN NULL;END;
+ IF has_function_privilege('eventor_auth','eogp.assert_booking_disruption_publication(uuid,uuid,uuid,uuid,uuid)','EXECUTE') OR has_function_privilege('eventor_worker','eogp.assert_booking_disruption_publication(uuid,uuid,uuid,uuid,uuid)','EXECUTE') THEN RAISE EXCEPTION 'publication replay guard exposed to foreign role';END IF;
  IF has_table_privilege('eventor_runtime','eogp.booking_disruption_publications','SELECT') OR has_table_privilege('eventor_runtime','eogp.booking_disruption_publications','INSERT') THEN RAISE EXCEPTION 'raw runtime publication access';END IF;
  DELETE FROM eogp.role_permissions WHERE organization_id=a AND role_id=v_role AND permission_code='collaboration.manage';
  BEGIN
