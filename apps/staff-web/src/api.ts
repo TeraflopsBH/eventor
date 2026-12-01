@@ -1283,8 +1283,10 @@ export interface EventDisruptionNotice {
   noticeId:string;eventId:string;sourceProviderOrganizationId:string;sourceBookingNoticeId:string;
   status:"received"|"acknowledged"|"in_progress"|"resolved"|"dismissed";
   resolutionKind:"relocate"|"amend_booking"|"postpone"|"cancel_event"|"unresolved";
-  createdAt:string;acknowledgedAt:string|null;sourceNotice:Omit<BookingDisruptionNotice,"noticeId">|null;
+  responsePlanRevision:number;createdAt:string;acknowledgedAt:string|null;sourceNotice:Omit<BookingDisruptionNotice,"noticeId">|null;
 }
+export interface DisruptionResponsePlan {revision:number;resolutionKind:EventDisruptionNotice["resolutionKind"];previousStatus:EventDisruptionNotice["status"];previousResolutionKind:EventDisruptionNotice["resolutionKind"];createdAt:string}
+export interface DisruptionResponseHistory {receipt:EventDisruptionNotice;plans:DisruptionResponsePlan[];nextOffset:number|null}
 export type PublicDisruptionSnapshot = Omit<BookingDisruptionNotice,"noticeId"> & {snapshotVersion:1};
 export interface PartnerNoticePublication {publicationId:string;bookingId:string;sourceNoticeId:string;granteeOrganizationId:string;grantId:string;sourceNotice:PublicDisruptionSnapshot;createdAt:string}
 export interface PartnerNoticeChoice {publicationId:string;providerName:string|null;sourceNotice:PublicDisruptionSnapshot;createdAt:string}
@@ -1682,6 +1684,8 @@ export const api = {
   searchBookingReferences:(organizationId:string,query:string,offset=0)=>request<Envelope<{bookings:DisruptionBooking[];nextOffset:number|null}>>(`/organizations/${encodeURIComponent(organizationId)}/booking-references/search`,{method:"POST",body:{query,offset}}),
   listEventDisruptionNotices:(eventId:string,offset=0)=>request<Envelope<{notices:EventDisruptionNotice[];nextOffset:number|null}>>(`/events/${encodeURIComponent(eventId)}/disruption-notices?offset=${offset}`),
   publishLocalEventDisruption:(eventId:string,body:{bookingId:string;sourceBookingNoticeId:string})=>request<Envelope<EventDisruptionNotice>>(`/events/${encodeURIComponent(eventId)}/disruption-notices`,{method:"POST",idempotent:true,body}),
+  listDisruptionResponsePlans:(eventId:string,noticeId:string,offset=0)=>request<Envelope<DisruptionResponseHistory>>(`/events/${encodeURIComponent(eventId)}/disruption-notices/${encodeURIComponent(noticeId)}/response-plans?offset=${offset}`),
+  recordDisruptionResponsePlan:(eventId:string,noticeId:string,body:{expectedRevision:number;resolutionKind:EventDisruptionNotice["resolutionKind"]},idempotencyKey:string)=>request<Envelope<EventDisruptionNotice>>(`/events/${encodeURIComponent(eventId)}/disruption-notices/${encodeURIComponent(noticeId)}/response-plans`,{method:"POST",idempotent:true,idempotencyKey,body}),
   acknowledgeEventDisruption:(noticeId:string)=>request<Envelope<EventDisruptionNotice>>(`/event-disruption-notices/${encodeURIComponent(noticeId)}/acknowledge`,{method:"POST",idempotent:true,body:{}}),
   endEventBookingLink:(eventId:string,linkId:string)=>request<Envelope<EventBookingLink>>(`/events/${encodeURIComponent(eventId)}/booking-links/${encodeURIComponent(linkId)}/end`,{method:"POST",idempotent:true,body:{}}),
   listPartnerBookingOptions:(eventId:string,offset=0)=>request<Envelope<{options:PartnerBookingOption[];nextOffset:number|null}>>(`/events/${encodeURIComponent(eventId)}/partner-booking-options?offset=${offset}`),

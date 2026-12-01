@@ -4742,6 +4742,23 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
       return (result.rows[0]?.result??{}) as Record<string,unknown>;
     },async client=>{await client.query("SELECT eogp.assert_partner_disruption_receipt($1::uuid,$2::uuid,$3::uuid,$4::uuid)",scope);},201);
   });
+  const disruptionResponseParams={type:"object",additionalProperties:false,required:["eventId","noticeId"],properties:{eventId:{type:"string",pattern:uuidPattern},noticeId:{type:"string",pattern:uuidPattern}}} as const;
+  server.get<{Params:{eventId:string;noticeId:string};Querystring:{offset?:number}}>("/events/:eventId/disruption-notices/:noticeId/response-plans",{
+    schema:{params:disruptionResponseParams,querystring:{type:"object",additionalProperties:false,properties:{offset:{type:"integer",minimum:0,maximum:100000}}}},
+  },(request,reply)=>withRegistryRead(reply,registryPrincipal(request),
+    "SELECT eogp.list_event_disruption_response_plans($1::uuid,$3::uuid,$2::uuid,$4::uuid,$5::integer) AS result",[request.params.eventId,request.params.noticeId,request.query.offset??0]));
+  type DisruptionResponseBody=JsonRequestBody<"/events/{eventId}/disruption-notices/{noticeId}/response-plans","post">;
+  server.post<{Params:{eventId:string;noticeId:string};Body:DisruptionResponseBody}>("/events/:eventId/disruption-notices/:noticeId/response-plans",{
+    schema:{params:disruptionResponseParams,headers:idempotencyHeaders,body:{type:"object",additionalProperties:false,required:["expectedRevision","resolutionKind"],properties:{expectedRevision:{type:"integer",minimum:0,maximum:2147483646},resolutionKind:{type:"string",enum:["relocate","amend_booking","postpone","cancel_event","unresolved"]}}}},
+  },(request,reply)=>{
+    const principal=registryPrincipal(request);const input={eventId:request.params.eventId.toLowerCase(),noticeId:request.params.noticeId.toLowerCase(),body:request.body};
+    const scope=[principal.organizationId,input.eventId,principal.membershipId,input.noticeId];
+    return withCommand(request,reply.header("cache-control","no-store, private"),"event.disruption_response.plan",input,async client=>{
+      const result=await client.query<ResultRow>("SELECT eogp.record_event_disruption_response_plan($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::integer,$6::text) AS result",[...scope,input.body.expectedRevision,input.body.resolutionKind]);
+      return (result.rows[0]?.result??{}) as Record<string,unknown>;
+    },async client=>{await client.query("SELECT eogp.assert_event_disruption_response_permission($1::uuid,$2::uuid,$3::uuid,$4::uuid)",scope);},201);
+  });
+
   server.post<{Params:{noticeId:string};Body:Record<string,never>}>("/event-disruption-notices/:noticeId/acknowledge",{
     schema:{params:{type:"object",additionalProperties:false,required:["noticeId"],properties:{noticeId:{type:"string",pattern:uuidPattern}}},headers:idempotencyHeaders,body:{type:"object",additionalProperties:false}},
   },(request,reply)=>{

@@ -18,6 +18,10 @@ case "${1:-}" in
     script='collaboration-grant-browser-smoke.mjs'
     base_url_env='EVENTOR_COLLABORATION_BROWSER_BASE_URL'
     ;;
+  disruption-response-plan)
+    script='disruption-response-plan-browser-smoke.mjs'
+    base_url_env='EVENTOR_RESPONSE_PLAN_BROWSER_BASE_URL'
+    ;;
   event-disruption-inbox)
     script='event-disruption-inbox-browser-smoke.mjs'
     base_url_env='EVENTOR_EVENT_INBOX_BROWSER_BASE_URL'
@@ -95,7 +99,7 @@ case "${1:-}" in
     base_url_env='EVENTOR_RESTORATION_BROWSER_BASE_URL'
     ;;
   *)
-    printf 'Usage: bash scripts/dev/run-browser-smoke.sh {partner-notice-transfer|event-partner-booking|collaboration-grants|event-disruption-inbox|event-booking-links|registry-label-filter|registry-relationship-merge|registry-label-merge|event-guest-bulk-name-reset|event-rsvp-settings|workspace-access|registry-labels|staff-shell|session|guest-invitation|organization-access|booking-disruption|public-booking-cancellation|registry-contact-merge|registry-reference-merge|registry-restoration|event-guest-bulk-groups}\n' >&2
+    printf 'Usage: bash scripts/dev/run-browser-smoke.sh {disruption-response-plan|partner-notice-transfer|event-partner-booking|collaboration-grants|event-disruption-inbox|event-booking-links|registry-label-filter|registry-relationship-merge|registry-label-merge|event-guest-bulk-name-reset|event-rsvp-settings|workspace-access|registry-labels|staff-shell|session|guest-invitation|organization-access|booking-disruption|public-booking-cancellation|registry-contact-merge|registry-reference-merge|registry-restoration|event-guest-bulk-groups}\n' >&2
     exit 2
     ;;
 esac

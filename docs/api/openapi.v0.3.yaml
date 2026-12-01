@@ -2814,6 +2814,57 @@ paths:
         '422': { $ref: '#/components/responses/UnprocessableEntity' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '500': { $ref: '#/components/responses/InternalServerError' }
+  "/events/{eventId}/disruption-notices/{noticeId}/response-plans":
+    get:
+      tags: ["Event Disruption"]
+      operationId: listEventDisruptionResponsePlans
+      summary: "Read organizer response-plan history"
+      description: "Requires current exact event.manage before receipt lookup. Returns event-owned safe context and immutable intended-response history, including after source withdrawal. No private provider facts or internal resolution notes."
+      security: [{ StaffSession: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PEventId'
+        - $ref: '#/components/parameters/PNoticeId'
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, maximum: 100000, default: 0 }
+      responses:
+        '200':
+          description: "Private bounded response history; reading does not change intent or acknowledge receipt."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DisruptionResponseHistoryEnvelope' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: ["Event Disruption"]
+      operationId: recordEventDisruptionResponsePlan
+      summary: "Record a reviewed intended response to a disruption"
+      description: "Requires current exact event.manage before receipt lookup and on cached retries. Appends an immutable revision and sets planning progress; does not acknowledge, resolve, execute cancellation/postponement, amend a booking, release reservations, send messages or change RSVP/attendance. A stale expectedRevision requires a new review. Terminal receipts cannot be reopened."
+      security: [{ StaffSession: [], StaffCsrf: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PEventId'
+        - $ref: '#/components/parameters/PNoticeId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DisruptionResponsePlanRequest' }
+      responses:
+        '201':
+          description: "Original planned response; cached creation preserves its response. Read the inbox for current state."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EventDisruptionNoticeEnvelope' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
   "/event-disruption-notices/{noticeId}/resolve":
     post:
       tags: ["Event Disruption"]
@@ -10253,13 +10304,14 @@ components:
     EventDisruptionNotice:
       type: object
       additionalProperties: false
-      required: [noticeId, eventId, sourceProviderOrganizationId, sourceBookingNoticeId, status, resolutionKind, createdAt, acknowledgedAt, sourceNotice]
+      required: [noticeId, eventId, sourceProviderOrganizationId, sourceBookingNoticeId, status, resolutionKind, createdAt, acknowledgedAt, sourceNotice, responsePlanRevision]
       properties:
         noticeId: { type: string, format: uuid }
         eventId: { type: string, format: uuid }
         sourceProviderOrganizationId: { type: string, format: uuid }
         sourceBookingNoticeId: { type: string, format: uuid }
         status: { type: string, enum: [received, acknowledged, in_progress, resolved, dismissed] }
+        responsePlanRevision: { type: integer, minimum: 0, description: "Version of the intended response, independent of first acknowledgement." }
         resolutionKind: { type: string, enum: [relocate, amend_booking, postpone, cancel_event, unresolved] }
         createdAt: { type: string, format: date-time }
         acknowledgedAt: { type: [string, 'null'], format: date-time }
@@ -10317,6 +10369,38 @@ components:
         bookingId: { type: string, format: uuid }
         relationshipKind: { type: string, enum: [venue_for_event, service_for_event, other] }
         collaborationGrantId: { type: [string, 'null'], format: uuid }
+    DisruptionResponsePlanRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedRevision, resolutionKind]
+      properties:
+        expectedRevision: { type: integer, minimum: 0, maximum: 2147483646 }
+        resolutionKind: { type: string, enum: [relocate, amend_booking, postpone, cancel_event, unresolved] }
+    DisruptionResponsePlan:
+      type: object
+      additionalProperties: false
+      required: [revision, resolutionKind, previousStatus, previousResolutionKind, createdAt]
+      properties:
+        revision: { type: integer, minimum: 1 }
+        resolutionKind: { type: string, enum: [relocate, amend_booking, postpone, cancel_event, unresolved] }
+        previousStatus: { type: string, enum: [received, acknowledged, in_progress] }
+        previousResolutionKind: { type: string, enum: [relocate, amend_booking, postpone, cancel_event, unresolved] }
+        createdAt: { type: string, format: date-time }
+    DisruptionResponseHistoryEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [receipt, plans, nextOffset]
+          properties:
+            receipt: { $ref: '#/components/schemas/EventDisruptionNotice' }
+            plans:
+              type: array
+              maxItems: 50
+              items: { $ref: '#/components/schemas/DisruptionResponsePlan' }
+            nextOffset: { type: [integer, 'null'], minimum: 0, maximum: 100000 }
     DisruptionResolutionRequest:
       type: object
       required: [resolutionKind]

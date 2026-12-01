@@ -883,6 +883,35 @@ export default {
         "booking": "Booking"
     }
 },
+  disruptionResponse: {
+    "title": "Organizer response plan",
+    "help": "Record the intended response. Carry out event and booking changes through their separate approval workflows.",
+    "previous": "Previously recorded response: {kind}",
+    "current": "Current plan: {kind} (revision {revision})",
+    "open": "Review response and history",
+    "choose": "Intended response",
+    "revision": "Reviewed plan revision",
+    "review": "Review response plan",
+    "reviewHelp": "Saving adds a planning revision. Receipt acknowledgement, effective changes and messages are separate actions.",
+    "confirm": "Record response plan",
+    "saved": "Response plan recorded. Effective event and booking decisions remain separate.",
+    "stale": "The response changed or is no longer editable. Reload its history and review it again.",
+    "retry": "Retry the same response plan",
+    "uncertain": "The result is uncertain. Retry this same reviewed plan.",
+    "failed": "The response history could not be loaded. Try again.",
+    "terminal": "This receipt is closed. Its response history remains available.",
+    "empty": "No response plan has been recorded.",
+    "history": "Response plan history",
+    "entry": "Revision {revision}: {kind} · {at}",
+    "reload": "Reload response history",
+    "kinds": {
+        "unresolved": "Response undecided",
+        "relocate": "Plan to relocate",
+        "amend_booking": "Plan a booking amendment",
+        "postpone": "Plan to postpone",
+        "cancel_event": "Plan to cancel the event"
+    }
+},
   eventDisruptionInbox: {
     "open": "Disruption inbox",
     "openNamed": "Disruption inbox for {event}",
