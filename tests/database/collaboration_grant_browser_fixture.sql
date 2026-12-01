@@ -23,6 +23,12 @@ INSERT INTO eogp.user_role_grants(id,organization_id,membership_id,role_id,scope
  VALUES('79f20000-0000-4000-8000-000000000008','10000000-0000-0000-0000-00000000000b','79f20000-0000-4000-8000-000000000004','79f20000-0000-4000-8000-000000000006','organization','30000000-0000-0000-0000-00000000000b') ON CONFLICT DO NOTHING;
 SELECT set_config('app.organization_id','10000000-0000-0000-0000-00000000000a',true);
 SELECT set_config('app.actor_membership_id','79f20000-0000-4000-8000-000000000003',true);
+-- Source managers receive only this booking, independently of collaboration management.
+INSERT INTO eogp.roles(id,organization_id,code,name,scope_kind)
+ VALUES('79f20000-0000-4000-8000-000000000009','10000000-0000-0000-0000-00000000000a','CI-COLLAB-BOOKING','Synthetic scoped booking manager','booking') ON CONFLICT DO NOTHING;
+INSERT INTO eogp.role_permissions VALUES('10000000-0000-0000-0000-00000000000a','79f20000-0000-4000-8000-000000000009','booking.manage') ON CONFLICT DO NOTHING;
+INSERT INTO eogp.user_role_grants(id,organization_id,membership_id,role_id,scope_kind,scope_booking_id,granted_by_membership_id)
+ VALUES('79f20000-0000-4000-8000-00000000000a','10000000-0000-0000-0000-00000000000a','79f20000-0000-4000-8000-000000000003','79f20000-0000-4000-8000-000000000009','booking','f0000000-0000-0000-0000-00000000000a','30000000-0000-0000-0000-00000000000a') ON CONFLICT DO NOTHING;
 DO $fixture$
 DECLARE engine text;
 BEGIN

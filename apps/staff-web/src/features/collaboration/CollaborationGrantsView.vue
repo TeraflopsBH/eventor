@@ -4,10 +4,12 @@ import {useI18n} from "vue-i18n";
 import {api,ApiError,type StaffCollaborationGrant} from "../../api";
 import {formatApiError} from "../../i18n/api-errors";
 import {formatDateTime} from "../../i18n/format";
+import BookingCollaborationProposal from "./BookingCollaborationProposal.vue";
 type Review=StaffCollaborationGrant & {projection:Record<string,unknown>;reviewFingerprint:string};
 const props=defineProps<{organizationId:string}>();
 const {t,locale}=useI18n();
 const heading=ref<HTMLElement|null>(null),reviewHeading=ref<HTMLElement|null>(null);
+const referenceInput=ref<HTMLInputElement|null>(null);
 const grants=ref<StaffCollaborationGrant[]|null>(null),review=ref<Review|null>(null);
 const offset=ref(0),next=ref<number|null>(null),busy=ref(false),error=ref(""),notice=ref(""),reason=ref("");
 const incoming=(grant:StaffCollaborationGrant)=>grant.granteeOrganizationId===props.organizationId;
@@ -37,6 +39,12 @@ function accept(){
  if(!selected?.canAccept || !selected.reviewFingerprint || busy.value || !window.confirm(t("collaborationGrants.acceptConfirm",{partner:partner(selected)})))return;
  void run(async()=>{await api.acceptCollaborationGrant(selected.grantId,selected.reviewFingerprint);await refreshAfterAction(selected.grantId);notice.value=t("collaborationGrants.accepted");});
 }
+function proposed(grantId:string){
+ void run(async()=>{await loadList(0);review.value=(await api.readCollaborationGrant(grantId)).data;});
+}
+function proposalDenied(failure:ApiError){
+ grants.value=null;review.value=null;reason.value="";error.value=formatApiError(failure,t);
+}
 function revoke(){
  const selected=review.value;
  if(!selected?.canRevoke || reason.value.trim().length<3 || busy.value || !window.confirm(t("collaborationGrants.revokeConfirm",{partner:partner(selected)})))return;
@@ -52,6 +60,9 @@ onMounted(()=>{heading.value?.focus();reload();});
   <p v-if="error" role="alert" class="form-error">{{error}}</p><p v-if="notice" role="status">{{notice}}</p>
   <button type="button" class="button button-secondary" :disabled="busy" @click="reload()">{{t("collaborationGrants.reload")}}</button>
   <template v-if="grants">
+   <label>{{t("bookingProposal.ownReference")}}<input ref="referenceInput" :value="organizationId" readonly @focus="referenceInput?.select()"></label>
+   <p class="fine-print">{{t("bookingProposal.shareReferenceHelp")}}</p>
+   <BookingCollaborationProposal :organization-id="organizationId" @created="proposed" @denied="proposalDenied" />
    <p v-if="!grants.length">{{t("collaborationGrants.empty")}}</p>
    <ul v-else class="grant-list" :aria-label="t('collaborationGrants.list')">
     <li v-for="grant in grants" :key="grant.grantId" :data-grant-id="grant.grantId" class="grant-card">

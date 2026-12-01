@@ -205,3 +205,7 @@ No tenant is required to activate external providers. Inability to obtain provid
 | Phase 9 | OD-06 final tenant facts, exact candidate, actual target/device/provider evidence and owner signoff | no earlier VM, skipped ≠ passed |
 
 Use [reconciliation §4](DESIGN_CONSISTENCY_RECONCILIATION_v1.0.md) for OD-01–06 and every original source decision register for full detail. These registers must be maintained by additive reviewed changes; do not change accepted ADRs, canonical API/migrations or source bytes in place. Future exact state/permission/API/data definitions must carry source IDs, decision reference and tests. No new issue or implementation authorization here.
+
+### Reference erratum — 2026-12-01 review
+
+[EPW §11, EPW-AC-18](../../implementation-design/v0.3/EVENT_PLANNING_PRODUCTION_AND_OPERATIONAL_WORKFLOWS_DESIGN_v1.0.md) tests a changed approved subject and stale execution receipt. Its related `OAC-AC-05` reference points to provider-only setup, not stale approval. Use EPW-09 and EPW-AC-18's own exact expected result (conflict, zero domain change) for that test; this reference error does not replace or waive either criterion. Original source text remains intact; no new business rule or acceptance result.
