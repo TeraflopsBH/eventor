@@ -2543,7 +2543,7 @@ test("event reschedule without a replacement schedule is rejected before databas
   assert.equal(mock.changeCalls, 0);
 });
 
-test("postponement without a replacement schedule is rejected before database access", async (t) => {
+test("postponement without a replacement schedule submits without inventing dates", async (t) => {
   const mock = makePool();
   const app = makeApi(mock.pool);
   t.after(async () => app.close());
@@ -2557,8 +2557,9 @@ test("postponement without a replacement schedule is rejected before database ac
       reasonCode: "venue_disruption",
     },
   });
-  assert.equal(response.statusCode, 422);
-  assert.equal(mock.changeCalls, 0);
+  assert.equal(response.statusCode, 201, response.body);
+  assert.equal(mock.changeCalls, 1);
+  assert.equal(mock.commandCalls[0]?.values[8], null);
 });
 
 test("custom notification audience requires explicit participation IDs", async (t) => {
