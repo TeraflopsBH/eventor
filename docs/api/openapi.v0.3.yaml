@@ -3457,6 +3457,59 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+  "/events/{eventId}/partner-disruption-publications":
+    get:
+      tags: ["Collaboration"]
+      operationId: listEventPartnerDisruptionPublications
+      summary: "Select explicitly published partner notices for this event"
+      description: "Requires exact event.manage, active exact booking associations and accepted effective public-notice sharing. Lists only safe publications and captured provider names. Deduplicates source notices and excludes existing event receipts before pagination. No private source records, organization directory or resolution notes are read. Copy independently rechecks current authority."
+      security: [{ StaffSession: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PEventId'
+        - in: query
+          name: offset
+          schema: { type: integer, minimum: 0, maximum: 100000, default: 0 }
+      responses:
+        '200':
+          description: "Private safe partner publication choices."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PartnerDisruptionPublicationsEnvelope' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  "/events/{eventId}/partner-disruption-receipts":
+    post:
+      tags: ["Collaboration"]
+      operationId: receivePartnerDisruption
+      summary: "Explicitly copy a published partner notice into this event inbox"
+      description: "Requires current exact event.manage, an active exact booking association and accepted effective booking.disruption.read scope with empty projection. Rechecks all authority on cached retries. Retains the original safe event-owned receipt and grant provenance on duplicates, including a different publication of the same source notice. Source revocation or link ending blocks new use; existing copied history remains readable and acknowledgeable under event authority. Cached creation retains its original response; read the event inbox for current acknowledgement or resolution state. Does not acknowledge, resolve, notify, cancel or otherwise change event/booking facts."
+      security: [{ StaffSession: [], StaffCsrf: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PEventId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [publicationId]
+              properties:
+                publicationId: { type: string, format: uuid }
+      responses:
+        '201':
+          description: "Event-owned receipt retaining its original provenance."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EventDisruptionNoticeEnvelope' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   "/events/{eventId}/partner-booking-options":
     get:
       tags: ["Collaboration"]
@@ -10148,6 +10201,28 @@ components:
         status: { type: string, enum: [not_started, in_progress, blocked, completed, cancelled, waived] }
         dueAt: { type: string, format: date-time }
         permittedProjection: { type: object, additionalProperties: true }
+    PartnerDisruptionPublicationsEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [options, nextOffset]
+          properties:
+            nextOffset: { type: [integer, 'null'], minimum: 0 }
+            options:
+              type: array
+              maxItems: 50
+              items:
+                type: object
+                additionalProperties: false
+                required: [publicationId, providerName, sourceNotice, createdAt]
+                properties:
+                  publicationId: { type: string, format: uuid }
+                  providerName: { type: [string, 'null'] }
+                  createdAt: { type: string, format: date-time }
+                  sourceNotice: { $ref: '#/components/schemas/BookingDisruptionPublicationEnvelope/properties/data/properties/sourceNotice' }
     BookingDisruptionPublicationEnvelope:
       type: object
       required: [data]
