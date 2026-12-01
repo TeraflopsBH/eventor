@@ -319,4 +319,57 @@ BEGIN
 END;
 $assertions$;
 
+
+-- Public-only staff review context is distinct from owning action authority.
+DO $review$
+DECLARE
+ org constant uuid:='22222222-2222-4222-8222-222222222222';
+ actor constant uuid:='bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb';
+ ev constant uuid:='93000000-0000-4000-8000-000000000002';
+ v_role constant uuid:='93900000-0000-4000-8000-000000000001';
+ req uuid;data jsonb;decisions jsonb;before_event jsonb;
+BEGIN
+ BEGIN
+  PERFORM eogp.list_event_change_requests(org,ev,actor,0);
+  RAISE EXCEPTION 'action permission silently granted generic event review';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;END;
+ INSERT INTO eogp.role_permissions VALUES(org,v_role,'event.manage');
+ SELECT to_jsonb(e) INTO before_event FROM eogp.events e WHERE organization_id=org AND id=ev;
+ data:=eogp.list_event_change_requests(org,ev,actor,0);
+ IF data->>'eventRevision'<>'2' OR data->>'canSubmitPostponement'<>'true' OR data#>>'{requests,0,status}'<>'executed' THEN RAISE EXCEPTION 'event review context or submission hint incorrect';END IF;
+ req:=(eogp.submit_event_change_request(org,ev,actor,'reschedule',2,'synthetic_review',decode('455631'||repeat('00',28),'hex')||convert_to('PRIVATE-EVENT-CHANGE-CANARY','UTF8'),'Synthetic public proposal',
+ '{"startsAt":"2099-06-01T08:00:00Z","endsAt":"2099-06-01T10:00:00Z","timezone":"Europe/Sarajevo","venueSummary":{"private":"PRIVATE-EVENT-CHANGE-CANARY"}}'::jsonb)->>'changeRequestId')::uuid;
+ data:=eogp.list_event_change_requests(org,ev,actor,0);decisions:=eogp.list_event_change_decisions(org,ev,actor,0);
+ IF data->>'canSubmitPostponement'<>'false' OR data#>>'{requests,0,changeRequestId}'<>req::text OR data#>>'{requests,0,canApprove}'<>'true' OR data#>>'{requests,0,canExecute}'<>'false'
+ OR data#>>'{requests,0,replacementSchedule,timezoneName}'<>'Europe/Sarajevo' OR strpos(data::text,'PRIVATE-EVENT-CHANGE-CANARY')>0 OR strpos(data::text,'reasonInternal')>0 OR strpos(data::text,'venueSummary')>0 THEN RAISE EXCEPTION 'pending review hints or public projection failed';END IF;
+ IF jsonb_array_length(decisions->'decisions')<>1 OR decisions#>>'{decisions,0,decisionKind}'<>'postponed' OR decisions#>>'{decisions,0,replacementSchedule,timezoneName}'<>'Europe/Sarajevo' THEN RAISE EXCEPTION 'pending proposal was treated as an executed decision';END IF;
+ PERFORM eogp.decide_event_change_request(org,req,actor,'rejected','Synthetic rejection for history bounds.');
+ FOR n IN 1..51 LOOP
+  req:=(eogp.submit_event_change_request(org,ev,actor,'postpone',2,'synthetic_history',NULL,NULL,NULL)->>'changeRequestId')::uuid;
+  IF n<51 THEN PERFORM eogp.decide_event_change_request(org,req,actor,'rejected','Synthetic history rejection.');END IF;
+ END LOOP;
+ data:=eogp.list_event_change_requests(org,ev,actor,0);
+ IF jsonb_array_length(data->'requests')<>50 OR data->>'nextOffset'<>'50' THEN RAISE EXCEPTION 'event request page not bounded';END IF;
+ data:=eogp.list_event_change_requests(org,ev,actor,50);
+ IF jsonb_array_length(data->'requests')<>3 OR data->>'nextOffset' IS NOT NULL THEN RAISE EXCEPTION 'event request history page omitted records';END IF;
+ -- Read authority remains useful without granting approval/execution.
+ DELETE FROM eogp.role_permissions rp WHERE rp.organization_id=org AND rp.role_id=v_role AND rp.permission_code<>'event.manage';
+ data:=eogp.list_event_change_requests(org,ev,actor,0);
+ IF data#>>'{requests,0,canApprove}'<>'false' OR data#>>'{requests,0,canExecute}'<>'false' OR data->>'canSubmitCancellation'<>'false' THEN RAISE EXCEPTION 'event review expanded command authority';END IF;
+ BEGIN
+  PERFORM eogp.decide_event_change_request(org,req,actor,'approved','Synthetic forbidden approval.');
+  RAISE EXCEPTION 'event read authority approved a request';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;END;
+ BEGIN
+  PERFORM eogp.list_event_change_requests(org,gen_random_uuid(),actor,0);
+  RAISE EXCEPTION 'out-of-scope request lookup authorized';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;END;
+ BEGIN
+  PERFORM eogp.list_event_change_decisions(org,gen_random_uuid(),actor,0);
+  RAISE EXCEPTION 'out-of-scope decision lookup authorized';
+ EXCEPTION WHEN insufficient_privilege THEN NULL;END;
+ IF (SELECT to_jsonb(e) FROM eogp.events e WHERE organization_id=org AND id=ev) IS DISTINCT FROM before_event THEN RAISE EXCEPTION 'review or proposal changed effective event';END IF;
+END;
+$review$;
+
 ROLLBACK;

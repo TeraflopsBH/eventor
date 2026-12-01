@@ -505,6 +505,8 @@ jobs:
         run: node apps/api/scripts/event-disruption-inbox-concurrency-smoke.mjs
       - name: Organizer response plan concurrency and post-lock authority
         run: node apps/api/scripts/event-disruption-response-plan-concurrency-smoke.mjs
+      - name: Event change review scope and post-lock authority
+        run: node apps/api/scripts/event-change-review-concurrency-smoke.mjs
 
       - name: Verify concurrent Registry relationship merge boundaries
         env:
