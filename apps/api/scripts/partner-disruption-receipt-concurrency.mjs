@@ -39,6 +39,16 @@ await scoped(migrator,b,actorB,async c=>{
  const rows=(await c.query('SELECT * FROM eogp.event_disruption_resolutions WHERE organization_id=$1 AND id=$2',[b,receipts[0].noticeId])).rows;assert.equal(rows.length,1);assert.equal(rows[0].collaboration_grant_id,grant);assert.equal(rows[0].source_provider_organization_id,a);
  assert.equal((await c.query("SELECT count(*)::int AS count FROM eogp.audit_events WHERE organization_id=$1 AND aggregate_id=$2 AND action='event.disruption_notice.received'",[b,receipts[0].noticeId])).rows[0].count,1);
 },true);
+// A different deliberately accepted scope for this source notice cannot rewrite original receipt provenance.
+const anotherGrant=randomUUID();
+await run(a,actorA,c=>c.query("SELECT eogp.propose_booking_disruption_sharing($1,$2,$3,$4,$5,'Synthetic independent replacement sharing',clock_timestamp()-interval '1 hour',NULL)",[a,booking,actorA,anotherGrant,b]));
+await run(b,actorB,c=>c.query("SELECT eogp.staff_collaboration_grant_action($1,$2,$3,'accept',NULL)",[b,actorB,anotherGrant]));
+const anotherPublication=await run(a,actorA,async c=>(await c.query('SELECT eogp.publish_booking_disruption_for_partner($1,$2,$3,$4,$5) AS result',[a,booking,actorA,notice,anotherGrant])).rows[0].result);
+const original=await run(b,actorB,async c=>(await c.query('SELECT eogp.receive_partner_disruption($1,$2,$3,$4) AS result',[b,event,actorB,anotherPublication.publicationId])).rows[0].result);assert.deepEqual(original,receipts[0]);
+await scoped(migrator,b,actorB,async c=>{
+ assert.equal((await c.query('SELECT collaboration_grant_id FROM eogp.event_disruption_resolutions WHERE organization_id=$1 AND id=$2',[b,original.noticeId])).rows[0].collaboration_grant_id,grant);
+ assert.equal((await c.query("SELECT count(*)::int AS count FROM eogp.audit_events WHERE organization_id=$1 AND aggregate_id=$2 AND action='event.disruption_notice.received'",[b,original.noticeId])).rows[0].count,1);
+},true);
 // An independently scoped event manager needs no collaboration or source-booking management.
 const eventActor=randomUUID(),eventUser=randomUUID();
 await scoped(migrator,b,actorB,async c=>{
