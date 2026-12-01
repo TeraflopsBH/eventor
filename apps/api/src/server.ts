@@ -4727,6 +4727,21 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
       return (result.rows[0]?.result??{}) as Record<string,unknown>;
     },async client=>{await client.query("SELECT eogp.assert_local_disruption_publication($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid)",scope);},201);
   });
+  server.get<{Params:{eventId:string};Querystring:{offset?:number}}>("/events/:eventId/partner-disruption-publications",{
+    schema:{params:eventParams,querystring:{type:"object",additionalProperties:false,properties:{offset:{type:"integer",minimum:0,maximum:100000}}}},
+  },(request,reply)=>withRegistryRead(reply,registryPrincipal(request),
+    "SELECT eogp.list_event_partner_disruption_publications($1::uuid,$3::uuid,$2::uuid,$4::integer) AS result",[request.params.eventId,request.query.offset??0]));
+  type ReceivePartnerDisruptionBody=JsonRequestBody<"/events/{eventId}/partner-disruption-receipts","post">;
+  server.post<{Params:{eventId:string};Body:ReceivePartnerDisruptionBody}>("/events/:eventId/partner-disruption-receipts",{
+    schema:{params:eventParams,headers:idempotencyHeaders,body:{type:"object",additionalProperties:false,required:["publicationId"],properties:{publicationId:{type:"string",pattern:uuidPattern}}}},
+  },(request,reply)=>{
+    const principal=registryPrincipal(request);const input={eventId:request.params.eventId.toLowerCase(),publicationId:request.body.publicationId.toLowerCase()};
+    const scope=[principal.organizationId,input.eventId,principal.membershipId,input.publicationId];
+    return withCommand(request,reply.header("cache-control","no-store, private"),"event.disruption_notice.receive",input,async client=>{
+      const result=await client.query<ResultRow>("SELECT eogp.receive_partner_disruption($1::uuid,$2::uuid,$3::uuid,$4::uuid) AS result",scope);
+      return (result.rows[0]?.result??{}) as Record<string,unknown>;
+    },async client=>{await client.query("SELECT eogp.assert_partner_disruption_receipt($1::uuid,$2::uuid,$3::uuid,$4::uuid)",scope);},201);
+  });
   server.post<{Params:{noticeId:string};Body:Record<string,never>}>("/event-disruption-notices/:noticeId/acknowledge",{
     schema:{params:{type:"object",additionalProperties:false,required:["noticeId"],properties:{noticeId:{type:"string",pattern:uuidPattern}}},headers:idempotencyHeaders,body:{type:"object",additionalProperties:false}},
   },(request,reply)=>{
