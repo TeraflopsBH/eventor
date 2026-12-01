@@ -613,3 +613,7 @@ The proposal wrapper requires both organization collaboration management and org
 ### Migration 204 — grant expiry after a publication lock wait
 
 The existing publication guard compares validity with `clock_timestamp()` after obtaining the grant lock, rather than the statement-start timestamp. Waiting across expiry therefore denies new publication and cached HTTP responses. Existing rows, snapshots, provenance and ACLs are unchanged. Independent lock-wait API regression verifies denial with zero publication rows.
+
+### Migration 205 — safe partner publication consumption
+
+Adds a recipient SELECT policy only to safe `booking_disruption_publications`, requiring current accepted/effective exact notice authority and an active recipient booking association. Raw application-role table privileges remain revoked. `assert_partner_disruption_receipt` validates actor context/current exact event management, locks the event then the exact notice grant and active association, and checks post-lock wall-clock validity. `receive_partner_disruption` retains one immutable event/provider/source-notice receipt with the original safe snapshot and grant provenance, and one private recipient audit. Existing event receipt reads/acknowledgement continue after withdrawal/link ending; current event authority is still required. No private-source RLS changes, new tables or managed-role expansion. HTTP/UI and full cross-party contention acceptance remain subsequent work.

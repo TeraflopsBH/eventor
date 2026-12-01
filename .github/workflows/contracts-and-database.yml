@@ -538,6 +538,7 @@ jobs:
           psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/booking_disruption_publication_smoke.sql
           node apps/api/scripts/booking-disruption-publication-concurrency.mjs
           node apps/api/scripts/booking-disruption-publication-api-smoke.mjs
+          node apps/api/scripts/partner-disruption-receipt-concurrency.mjs
 
       - name: Verify partner access review and lifecycle controls
         env:
