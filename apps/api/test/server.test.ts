@@ -3249,6 +3249,7 @@ test("booking cancellation request detail projection is permission-scoped and om
 
 
 test("external booking cancellation capability issuance is idempotent and returns the bearer token once", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-11-16T12:00:00.000Z") });
   const mock = makePool();
   const app = makeApi(mock.pool);
   t.after(async () => app.close());
@@ -3287,6 +3288,29 @@ test("external booking cancellation capability issuance is idempotent and return
   assert.equal(replay.statusCode, 201);
   assert.equal(replay.json().data.token, firstData.token);
   assert.equal(mock.externalBookingCapabilityIssueCalls, 1);
+});
+
+test("external booking capability expiry rejects elapsed and excessive validity before issuing", async (t) => {
+  const now = new Date("2026-11-16T12:00:00.000Z");
+  t.mock.timers.enable({ apis: ["Date"], now });
+  const mock = makePool();
+  const app = makeApi(mock.pool);
+  t.after(async () => app.close());
+  for (const offset of [-1, 0, 180 * 24 * 60 * 60 * 1000 + 1]) {
+    const response = await app.inject({
+      method: "POST",
+      url: "/bookings/17171717-1717-4171-8171-171717171717/external-action-capabilities",
+      headers: { "idempotency-key": `invalid-expiry-${offset}` },
+      payload: {
+        bookingContactId: "23232323-2323-4323-8323-232323232323",
+        action: "booking_cancellation_request",
+        expiresAt: new Date(now.getTime() + offset).toISOString(),
+      },
+    });
+    assert.equal(response.statusCode, 422);
+    assert.equal(response.json().code, "EXTERNAL_CAPABILITY_EXPIRY_INVALID");
+  }
+  assert.equal(mock.externalBookingCapabilityIssueCalls, 0);
 });
 
 test("staff can revoke an external booking action capability with a reason", async (t) => {
