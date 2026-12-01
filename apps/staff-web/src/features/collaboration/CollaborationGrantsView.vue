@@ -90,7 +90,7 @@ onMounted(()=>{heading.value?.focus();reload();});
     <template v-if="review.revokedAt"><dt>{{t("collaborationGrants.revokedAt")}}</dt><dd>{{formatDateTime(review.revokedAt,locale)}}</dd></template>
    </dl>
    <h5>{{t("collaborationGrants.actionsTitle")}}</h5>
-   <ul><li v-for="action in review.allowedActions" :key="action">{{action==='booking.event.link'?t("collaborationGrants.bookingLinkAction"):action}}</li></ul>
+   <ul><li v-for="action in review.allowedActions" :key="action">{{action==='booking.event.link'?t("collaborationGrants.bookingLinkAction"):action==='booking.disruption.read'?t("collaborationGrants.bookingNoticeAction"):action}}</li></ul>
    <details open><summary>{{t("collaborationGrants.configuration")}}</summary><pre>{{JSON.stringify(review.projection,null,2)}}</pre></details>
    <p class="fine-print">{{t("collaborationGrants.namesHelp")}}</p>
    <button v-if="review.canAccept && review.reviewFingerprint" type="button" class="button button-primary" :disabled="busy" @click="accept">{{t("collaborationGrants.accept")}}</button>

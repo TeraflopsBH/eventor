@@ -780,6 +780,13 @@ export default {
     active: "Session active",
   },
   bookingProposal: {
+    "permission": "Permission to offer",
+    "noticeTitle": "Offer public disruption-notice sharing",
+    "noticeHelp": "Choose a booking you manage and offer its partner access to safe notices that you deliberately publish later. Recipient acceptance and publication are separate actions.",
+    "noticeStart": "Prepare public-notice sharing proposal",
+    "noticeReview": "Review public-notice sharing proposal",
+    "noticeReviewHelp": "This offers only access to deliberately published public notices for this booking. Your organization name and this purpose are shared. It grants no private booking, commercial or guest access, and does not create an event receipt or send messages. The partner must accept before you publish.",
+
     "title": "Offer booking-link access",
     "help": "Choose a booking you manage and offer its partner permission to link it to their events. The partner must review and accept before using it.",
     "start": "Prepare booking-link proposal",
@@ -802,6 +809,7 @@ export default {
     "uncertain": "The proposal outcome could not be confirmed. Retry this same request here. Before starting another proposal after leaving this page, reload Partner access and inspect existing proposals."
 },
   collaborationGrants: {
+    "bookingNoticeAction": "Read deliberately published public disruption notices",
     "title": "Partner access",
     "help": "Review access offered between your organization and partners. Accept incoming grants or revoke grants your organization issued. Each shared action remains limited to the grant scope; booking and event decisions use separate workflows.",
     "reload": "Reload partner access",

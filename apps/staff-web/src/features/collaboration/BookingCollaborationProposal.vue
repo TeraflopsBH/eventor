@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, reactive, ref } from "vue";
+import { computed, nextTick, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { api, ApiError, type DisruptionBooking } from "../../api";
 import { formatApiError } from "../../i18n/api-errors";
@@ -10,12 +10,14 @@ const props = defineProps<{ organizationId: string }>();
 const emit = defineEmits<{ created: [grantId: string]; denied: [failure: ApiError] }>();
 const { t, locale } = useI18n();
 type Input = Parameters<typeof api.proposeBookingCollaboration>[1];
-type Review = { bookingId: string; bookingCode: string; body: Input; key: string };
+type Review = { kind: "link" | "notice"; bookingId: string; bookingCode: string; body: Input; key: string };
+const kind = ref<"link" | "notice">("link");
 const opened = ref(false), busy = ref(false), attempted = ref(false);
 const error = ref(""), notice = ref(""), query = ref(""), appliedQuery = ref("");
 const bookings = ref<DisruptionBooking[]>([]), bookingId = ref("");
 const offset = ref(0), next = ref<number | null>(null), review = ref<Review | null>(null);
 const reviewHeading = ref<HTMLElement | null>(null);
+const noticeMode = computed(() => (review.value?.kind ?? kind.value) === "notice");
 const draft = reactive({ recipient: "", purpose: "", from: "", until: "", noExpiry: false });
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 
@@ -41,7 +43,7 @@ async function prepare() {
     const validFrom = zonedLocalDateTimeToIso(draft.from, "UTC");
     const validUntil = draft.noExpiry ? null : zonedLocalDateTimeToIso(draft.until, "UTC");
     if (validUntil !== null && Date.parse(validUntil) <= Date.parse(validFrom)) throw new Error("invalid");
-    review.value = { bookingId: booking.bookingId, bookingCode: booking.bookingCode,
+    review.value = { kind: kind.value, bookingId: booking.bookingId, bookingCode: booking.bookingCode,
       body: { granteeOrganizationId: recipient, purpose, validFrom, validUntil }, key: crypto.randomUUID() };
     attempted.value = false; await nextTick(); reviewHeading.value?.focus();
   } catch { error.value = t("bookingProposal.invalid"); }
@@ -51,8 +53,9 @@ async function submit() {
   if (!selected || busy.value) return;
   busy.value = true; attempted.value = true; error.value = "";
   try {
-    const { data } = await api.proposeBookingCollaboration(selected.bookingId, selected.body, selected.key);
-    review.value = null; attempted.value = false; opened.value = false;
+    const propose = selected.kind === "notice" ? api.proposeBookingDisruptionSharing : api.proposeBookingCollaboration;
+    const { data } = await propose(selected.bookingId, selected.body, selected.key);
+    review.value = null; attempted.value = false; opened.value = false; kind.value = "link";
     Object.assign(draft, { recipient: "", purpose: "", from: "", until: "", noExpiry: false });
     bookings.value = []; bookingId.value = ""; query.value = "";
     notice.value = t("bookingProposal.created"); emit("created", data.grantId);
@@ -73,11 +76,16 @@ async function submit() {
 
 <template>
   <section class="booking-proposal" :aria-busy="busy" aria-labelledby="booking-proposal-heading">
-    <h4 id="booking-proposal-heading">{{ t("bookingProposal.title") }}</h4>
-    <p>{{ t("bookingProposal.help") }}</p>
+    <h4 id="booking-proposal-heading">{{ t(noticeMode ? "bookingProposal.noticeTitle" : "bookingProposal.title") }}</h4>
+    <p>{{ t(noticeMode ? "bookingProposal.noticeHelp" : "bookingProposal.help") }}</p>
+    <label for="proposal-kind">{{ t("bookingProposal.permission") }}</label>
+    <select id="proposal-kind" v-model="kind" :disabled="busy || !!review">
+      <option value="link">{{ t("collaborationGrants.bookingLinkAction") }}</option>
+      <option value="notice">{{ t("collaborationGrants.bookingNoticeAction") }}</option>
+    </select>
     <p v-if="error" role="alert" class="form-error">{{ error }}</p>
     <p v-if="notice" role="status">{{ notice }}</p>
-    <button v-if="!opened" type="button" class="button button-secondary" :disabled="busy" @click="start">{{ t("bookingProposal.start") }}</button>
+    <button v-if="!opened" type="button" class="button button-secondary" :disabled="busy" @click="start">{{ t(noticeMode ? "bookingProposal.noticeStart" : "bookingProposal.start") }}</button>
     <template v-else-if="!review">
       <form class="toolbar" @submit.prevent="filter">
         <label>{{ t("bookingDisruption.bookingSearch") }}<input v-model="query" type="search" maxlength="80" :disabled="busy"></label>
@@ -100,21 +108,21 @@ async function submit() {
         <label>{{ t("bookingProposal.fromUtc") }}<input v-model="draft.from" type="datetime-local" required :disabled="busy"></label>
         <label class="expiry-choice"><input v-model="draft.noExpiry" type="checkbox" :disabled="busy"> {{ t("bookingProposal.noExpiry") }}</label>
         <label v-if="!draft.noExpiry">{{ t("bookingProposal.untilUtc") }}<input v-model="draft.until" type="datetime-local" required :disabled="busy"></label>
-        <button type="submit" class="button button-primary" :disabled="busy">{{ t("bookingProposal.review") }}</button>
+        <button type="submit" class="button button-primary" :disabled="busy">{{ t(noticeMode ? "bookingProposal.noticeReview" : "bookingProposal.review") }}</button>
       </form>
       <button type="button" class="button button-secondary" :disabled="busy" @click="opened = false">{{ t("common.cancel") }}</button>
     </template>
     <section v-else class="proposal-review" aria-labelledby="booking-proposal-review-heading">
-      <h5 id="booking-proposal-review-heading" ref="reviewHeading" tabindex="-1">{{ t("bookingProposal.review") }}</h5>
+      <h5 id="booking-proposal-review-heading" ref="reviewHeading" tabindex="-1">{{ t(noticeMode ? "bookingProposal.noticeReview" : "bookingProposal.review") }}</h5>
       <dl>
         <dt>{{ t("bookingDisruption.booking") }}</dt><dd>{{ review.bookingCode }}</dd>
         <dt>{{ t("bookingProposal.recipient") }}</dt><dd><code>{{ review.body.granteeOrganizationId }}</code></dd>
         <dt>{{ t("bookingProposal.purpose") }}</dt><dd>{{ review.body.purpose }}</dd>
-        <dt>{{ t("collaborationGrants.actionsTitle") }}</dt><dd>{{ t("collaborationGrants.bookingLinkAction") }}</dd>
+        <dt>{{ t("collaborationGrants.actionsTitle") }}</dt><dd>{{ t(noticeMode ? "collaborationGrants.bookingNoticeAction" : "collaborationGrants.bookingLinkAction") }}</dd>
         <dt>{{ t("bookingProposal.fromUtc") }}</dt><dd>{{ formatDateTime(review.body.validFrom, locale, "UTC") }}</dd>
         <dt>{{ t("bookingProposal.untilUtc") }}</dt><dd>{{ review.body.validUntil ? formatDateTime(review.body.validUntil, locale, "UTC") : t("collaborationGrants.noExpiry") }}</dd>
       </dl>
-      <p>{{ t("bookingProposal.reviewHelp") }}</p>
+      <p>{{ t(noticeMode ? "bookingProposal.noticeReviewHelp" : "bookingProposal.reviewHelp") }}</p>
       <div class="toolbar">
         <button type="button" class="button button-primary" :disabled="busy" @click="submit">{{ t(attempted ? "bookingProposal.retry" : "bookingProposal.submit") }}</button>
         <button v-if="!attempted" type="button" class="button button-secondary" :disabled="busy" @click="review = null">{{ t("common.edit") }}</button>
