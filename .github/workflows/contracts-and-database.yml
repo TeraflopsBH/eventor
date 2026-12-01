@@ -551,6 +551,13 @@ jobs:
         env:
           EVENTOR_PARTNER_BOOKING_BROWSER_BASE_URL: http://localhost:4173
         run: bash scripts/dev/run-browser-smoke.sh event-partner-booking
+      - name: Seed isolated event-only partner notice controls
+        run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/partner_notice_transfer_browser_fixture.sql
+      - name: Verify reviewed partner notice publication and event receipt controls
+        env:
+          EVENTOR_NOTICE_TRANSFER_BROWSER_BASE_URL: http://localhost:4173
+        run: bash scripts/dev/run-browser-smoke.sh partner-notice-transfer
+
       - name: Stop the staff web preview
         if: always()
         run: |
