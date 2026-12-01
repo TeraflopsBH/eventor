@@ -342,6 +342,9 @@ BEGIN
  data:=eogp.list_event_change_requests(org,ev,actor,0);decisions:=eogp.list_event_change_decisions(org,ev,actor,0);
  IF data->>'canSubmitPostponement'<>'false' OR data#>>'{requests,0,changeRequestId}'<>req::text OR data#>>'{requests,0,canApprove}'<>'true' OR data#>>'{requests,0,canExecute}'<>'false'
  OR data#>>'{requests,0,replacementSchedule,timezoneName}'<>'Europe/Sarajevo' OR strpos(data::text,'PRIVATE-EVENT-CHANGE-CANARY')>0 OR strpos(data::text,'reasonInternal')>0 OR strpos(data::text,'venueSummary')>0 THEN RAISE EXCEPTION 'pending review hints or public projection failed';END IF;
+ IF (data#>'{requests,0}')-ARRAY['changeRequestId','changeKind','expectedEventRevision','reasonCode','publicMessage','status','submittedAt','resolvedAt','replacementSchedule','canApprove','canExecute']::text[]<>'{}'::jsonb
+ OR (data#>'{requests,0,replacementSchedule}')-ARRAY['scheduleRevisionId','revisionNumber','startsAt','endsAt','timezoneName']::text[]<>'{}'::jsonb
+ OR (decisions#>'{decisions,0}')-ARRAY['decisionId','changeRequestId','decisionKind','reasonCode','publicMessage','effectiveAt','originalSchedule','replacementSchedule']::text[]<>'{}'::jsonb THEN RAISE EXCEPTION 'event review exceeded its explicit field allowlist';END IF;
  IF jsonb_array_length(decisions->'decisions')<>1 OR decisions#>>'{decisions,0,decisionKind}'<>'postponed' OR decisions#>>'{decisions,0,replacementSchedule,timezoneName}'<>'Europe/Sarajevo' THEN RAISE EXCEPTION 'pending proposal was treated as an executed decision';END IF;
  PERFORM eogp.decide_event_change_request(org,req,actor,'rejected','Synthetic rejection for history bounds.');
  FOR n IN 1..51 LOOP
