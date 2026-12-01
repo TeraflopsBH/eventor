@@ -98,7 +98,7 @@ async function submit() {
         <p id="booking-proposal-recipient-help" class="fine-print">{{ t("bookingProposal.recipientHelp") }}</p>
         <label>{{ t("bookingProposal.purpose") }}<input v-model="draft.purpose" required maxlength="1000" :disabled="busy"></label>
         <label>{{ t("bookingProposal.fromUtc") }}<input v-model="draft.from" type="datetime-local" required :disabled="busy"></label>
-        <label><input v-model="draft.noExpiry" type="checkbox" :disabled="busy"> {{ t("bookingProposal.noExpiry") }}</label>
+        <label class="expiry-choice"><input v-model="draft.noExpiry" type="checkbox" :disabled="busy"> {{ t("bookingProposal.noExpiry") }}</label>
         <label v-if="!draft.noExpiry">{{ t("bookingProposal.untilUtc") }}<input v-model="draft.until" type="datetime-local" required :disabled="busy"></label>
         <button type="submit" class="button button-primary" :disabled="busy">{{ t("bookingProposal.review") }}</button>
       </form>
@@ -129,6 +129,8 @@ async function submit() {
 .toolbar { display:flex;flex-wrap:wrap;gap:.6rem; }
 dl { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:.6rem;margin:0; }
 dd { margin:0;min-width:0; }dt { color:var(--muted); }
+.expiry-choice { display:flex;align-items:center;gap:.6rem; }
+.expiry-choice input { width:auto;flex:none;margin:0; }
 h5:focus { outline:2px solid var(--accent);outline-offset:3px; }
 @media(max-width:600px){dl { grid-template-columns:minmax(0,1fr); }dd { margin-bottom:.5rem; }}
 </style>
