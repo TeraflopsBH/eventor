@@ -1,6 +1,6 @@
 # Architectural decision status and supersession index
 
-**Date:** 2026-11-27. All 26 decisions are accepted as design records. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
+**Date:** 2026-12-01. All 26 decisions are accepted as design records. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
 
 | ADR | Design status | Relationship / implementation caveat |
 |---|---|---|
@@ -29,8 +29,7 @@
 | [0023 — permissioned collaboration grant lifecycle](0023-permissioned-collaboration-grant-lifecycle.md) | Accepted | Permissioned collaboration grant lifecycle; related 0024. |
 | [0024 — shared party names and reviewed grant acceptance](0024-shared-party-names-and-reviewed-grant-acceptance.md) | Accepted | Shared party names and reviewed grant acceptance; compatible with 0023. |
 | [0025 — platform governance tenant authority](0025-platform-governance-tenant-authority.md) | Accepted successor; activation pending | Accepted future least-privilege governance; exact allowlist, effective-access inventory, owner/recovery policy, migration and activation at PAC M0/M1 remain separately reviewed. |
-
-[0026 — explicit partner disruption publications](0026-explicit-partner-disruption-publications.md) records the source-side publication boundary; recipient consumption/HTTP/UI remain open.
+| [0026 — explicit partner disruption publications](0026-explicit-partner-disruption-publications.md) | Accepted | Source-owned public publication only; recipient consumption/HTTP/UI remain open. |
 
 ## Explicit transition — ADR 0015 → ADR 0025
 
