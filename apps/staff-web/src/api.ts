@@ -1274,7 +1274,7 @@ export interface GuestRegistryDirectory {
 }
 
 export interface StaffCollaborationGrant {
-  grantId:string;grantorOrganizationId:string;granteeOrganizationId:string;grantorDisplayName?:string|null;granteeDisplayName?:string|null;canAccept?:boolean;canRevoke?:boolean;scopeKind:"venue"|"space"|"booking";
+  grantId:string;grantorOrganizationId:string;granteeOrganizationId:string;grantorDisplayName?:string|null;granteeDisplayName?:string|null;canAccept?:boolean;canRevoke?:boolean;canPublishBookingNotice?:boolean;scopeKind:"venue"|"space"|"booking";
   venueId:string|null;spaceId:string|null;bookingId:string|null;purpose:string;allowedActions:string[];
   status:"proposed"|"active"|"expired"|"revoked"|"declined";validFrom:string;validUntil:string|null;effective:boolean;
   acceptedAt:string|null;revokedAt:string|null;createdAt:string;projection?:Record<string,unknown>;
@@ -1285,6 +1285,9 @@ export interface EventDisruptionNotice {
   resolutionKind:"relocate"|"amend_booking"|"postpone"|"cancel_event"|"unresolved";
   createdAt:string;acknowledgedAt:string|null;sourceNotice:Omit<BookingDisruptionNotice,"noticeId">|null;
 }
+export type PublicDisruptionSnapshot = Omit<BookingDisruptionNotice,"noticeId"> & {snapshotVersion:1};
+export interface PartnerNoticePublication {publicationId:string;bookingId:string;sourceNoticeId:string;granteeOrganizationId:string;grantId:string;sourceNotice:PublicDisruptionSnapshot;createdAt:string}
+export interface PartnerNoticeChoice {publicationId:string;providerName:string|null;sourceNotice:PublicDisruptionSnapshot;createdAt:string}
 export interface PartnerBookingOption {grantId:string;bookingOwnerOrganizationId:string;bookingId:string;providerName:string|null;purpose:string}
 export interface EventBookingLink {
   bookingCode?:string|null;
@@ -1669,6 +1672,9 @@ export interface RegistryPersonLabels {revision:number;canManage:boolean;labels:
 export const api = {
   proposeBookingCollaboration:(bookingId:string,body:{granteeOrganizationId:string;purpose:string;validFrom:string;validUntil:string|null},idempotencyKey?:string)=>request<Envelope<StaffCollaborationGrant>>(`/bookings/${encodeURIComponent(bookingId)}/collaboration-grants`,{method:"POST",idempotent:true,idempotencyKey,body}),
   proposeBookingDisruptionSharing:(bookingId:string,body:{granteeOrganizationId:string;purpose:string;validFrom:string;validUntil:string|null},idempotencyKey?:string)=>request<Envelope<StaffCollaborationGrant>>(`/bookings/${encodeURIComponent(bookingId)}/disruption-sharing-grants`,{method:"POST",idempotent:true,idempotencyKey,body}),
+  publishPartnerBookingNotice:(bookingId:string,body:{sourceNoticeId:string;grantId:string},idempotencyKey:string)=>request<Envelope<PartnerNoticePublication>>(`/bookings/${encodeURIComponent(bookingId)}/disruption-publications`,{method:"POST",idempotent:true,idempotencyKey,body}),
+  listPartnerNoticeChoices:(eventId:string,offset=0)=>request<Envelope<{options:PartnerNoticeChoice[];nextOffset:number|null}>>(`/events/${encodeURIComponent(eventId)}/partner-disruption-publications?offset=${offset}`),
+  receivePartnerNotice:(eventId:string,body:{publicationId:string},idempotencyKey:string)=>request<Envelope<EventDisruptionNotice>>(`/events/${encodeURIComponent(eventId)}/partner-disruption-receipts`,{method:"POST",idempotent:true,idempotencyKey,body}),
   listCollaborationGrants:(organizationId:string,offset=0)=>request<Envelope<{grants:StaffCollaborationGrant[];nextOffset:number|null}>>(`/organizations/${encodeURIComponent(organizationId)}/collaboration-grants?offset=${offset}`),
   readCollaborationGrant:(grantId:string)=>request<Envelope<StaffCollaborationGrant & {projection:Record<string,unknown>;reviewFingerprint:string}>>(`/collaboration-grants/${encodeURIComponent(grantId)}`),
   acceptCollaborationGrant:(grantId:string,expectedReviewFingerprint?:string)=>request<Envelope<StaffCollaborationGrant>>(`/collaboration-grants/${encodeURIComponent(grantId)}/accept`,{method:"POST",idempotent:true,body:expectedReviewFingerprint?{expectedReviewFingerprint}:{}}),

@@ -10335,6 +10335,7 @@ components:
         granteeDisplayName: { type: [string, 'null'], description: "Name published at acceptance; null before acceptance or for uncaptured legacy grants." }
         canAccept: { type: boolean, description: "Current party/state/window hint; the command rechecks authority." }
         canRevoke: { type: boolean, description: "Current grantor/state hint; the command rechecks authority." }
+        canPublishBookingNotice: { type: boolean, description: "Detail-only source publication hint requiring both current source authorities and an effective exact public-notice grant; the command independently rechecks. No source records are read to compute this hint." }
         reviewFingerprint: { type: string, pattern: '^[a-f0-9]{64}$', description: "Detail-only fingerprint of reviewed scope/configuration; not a credential." }
         scopeKind: { type: string, enum: [venue, space, booking] }
         venueId: { type: [string, 'null'], format: uuid }

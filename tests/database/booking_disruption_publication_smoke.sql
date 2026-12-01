@@ -20,6 +20,7 @@ BEGIN
  result:=eogp.propose_booking_disruption_sharing(a,booking,actor,v_grant,b,' Synthetic public notice sharing ',clock_timestamp()-interval '1 hour',NULL);
  IF result->>'status'<>'proposed' OR result->>'bookingId' IS DISTINCT FROM booking::text OR result->>'granteeOrganizationId' IS DISTINCT FROM b::text
  OR result->'allowedActions' IS DISTINCT FROM '["booking.disruption.read"]'::jsonb OR result->'acceptedAt' IS DISTINCT FROM 'null'::jsonb OR result->'validUntil' IS DISTINCT FROM 'null'::jsonb THEN RAISE EXCEPTION 'proposal projection/state invalid';END IF;
+ IF (eogp.read_staff_collaboration_grant(a,actor,v_grant)->>'canPublishBookingNotice')::boolean IS DISTINCT FROM false THEN RAISE EXCEPTION 'proposal exposed publication hint before acceptance';END IF;
  IF NOT EXISTS(SELECT 1 FROM eogp.collaboration_grants WHERE organization_id=a AND id=v_grant AND scope_kind='booking' AND projection='{}'::jsonb AND purpose='Synthetic public notice sharing' AND accepted_by_membership_id IS NULL)
  OR (SELECT count(*) FROM eogp.collaboration_grant_revisions WHERE organization_id=a AND grant_id=v_grant)<>1 THEN RAISE EXCEPTION 'proposal widened shared scope or lost initial revision';END IF;
  BEGIN
@@ -47,6 +48,14 @@ BEGIN
  PERFORM set_config('app.organization_id',a::text,true);PERFORM set_config('app.actor_membership_id',actor::text,true);
  PERFORM eogp.assert_booking_disruption_publication(a,booking,actor,notice,v_grant);
  published:=eogp.publish_booking_disruption_for_partner(a,booking,actor,notice,v_grant);
+ IF (eogp.read_staff_collaboration_grant(a,actor,v_grant)->>'canPublishBookingNotice')::boolean IS DISTINCT FROM true THEN RAISE EXCEPTION 'authorized source publication hint missing';END IF;
+ PERFORM set_config('app.organization_id',b::text,true);PERFORM set_config('app.actor_membership_id',recipient::text,true);
+ IF (eogp.read_staff_collaboration_grant(b,recipient,v_grant)->>'canPublishBookingNotice')::boolean IS DISTINCT FROM false THEN RAISE EXCEPTION 'recipient gained source publication hint';END IF;
+ PERFORM set_config('app.organization_id',a::text,true);PERFORM set_config('app.actor_membership_id',actor::text,true);
+ DELETE FROM eogp.role_permissions WHERE organization_id=a AND role_id=booking_role AND permission_code='booking.manage';
+ IF (eogp.read_staff_collaboration_grant(a,actor,v_grant)->>'canPublishBookingNotice')::boolean IS DISTINCT FROM false THEN RAISE EXCEPTION 'collaboration-only actor gained source publication hint';END IF;
+ INSERT INTO eogp.role_permissions VALUES(a,booking_role,'booking.manage');
+
  IF published::text LIKE '%PRIVATE-OPERATIONAL-CANARY%' OR published->'sourceNotice'->>'publicSummary'<>'Synthetic safe public summary' THEN RAISE EXCEPTION 'unsafe or missing projection';END IF;
  IF eogp.publish_booking_disruption_for_partner(a,booking,actor,notice,v_grant) IS DISTINCT FROM published
  OR (SELECT count(*) FROM eogp.booking_disruption_publications WHERE organization_id=a AND collaboration_grant_id=v_grant)<>1
@@ -60,6 +69,7 @@ BEGIN
  PERFORM set_config('app.organization_id',b::text,true);PERFORM set_config('app.actor_membership_id',recipient::text,true);
  PERFORM eogp.accept_collaboration_grant(linking,recipient);
  PERFORM set_config('app.organization_id',a::text,true);PERFORM set_config('app.actor_membership_id',actor::text,true);
+ IF (eogp.read_staff_collaboration_grant(a,actor,linking)->>'canPublishBookingNotice')::boolean IS DISTINCT FROM false THEN RAISE EXCEPTION 'link-only grant exposed publication hint';END IF;
  BEGIN
   PERFORM eogp.publish_booking_disruption_for_partner(a,booking,actor,notice,linking);RAISE EXCEPTION 'linking-only grant shared a notice';
  EXCEPTION WHEN insufficient_privilege THEN NULL;END;
@@ -67,6 +77,7 @@ BEGIN
   PERFORM eogp.publish_booking_disruption_for_partner(a,booking,actor,gen_random_uuid(),v_grant);RAISE EXCEPTION 'unknown source notice published';
  EXCEPTION WHEN no_data_found THEN NULL;END;
  PERFORM eogp.revoke_collaboration_grant(v_grant,actor,'Synthetic withdrawal');
+ IF (eogp.read_staff_collaboration_grant(a,actor,v_grant)->>'canPublishBookingNotice')::boolean IS DISTINCT FROM false THEN RAISE EXCEPTION 'revoked source retained publication hint';END IF;
  BEGIN
   PERFORM eogp.assert_booking_disruption_publication(a,booking,actor,notice,v_grant);RAISE EXCEPTION 'revoked cached publication authorized';
  EXCEPTION WHEN insufficient_privilege THEN NULL;END;

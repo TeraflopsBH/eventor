@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ReceivePartnerNotice from "./ReceivePartnerNotice.vue";
 import {computed,onMounted,ref} from "vue";
 import {useI18n} from "vue-i18n";
 import {api,ApiError,type BookingDisruptionNotice,type EventBookingLink,type EventDisruptionNotice} from "../../api";
@@ -40,6 +41,8 @@ function publish(){
   await loadReceipts();notice.value=t("eventDisruptionInbox.published");
  });
 }
+function partnerDenied(failure:ApiError){receipts.value=null;links.value=[];selectedBooking.value="";clearSource();error.value=formatApiError(failure,t);}
+function partnerReceived(){void run(()=>loadReceipts());}
 function acknowledge(receipt:EventDisruptionNotice){void run(async()=>{
  await api.acknowledgeEventDisruption(receipt.noticeId);await loadReceipts(receiptOffset.value);notice.value=t("eventDisruptionInbox.acknowledged");
 });}
@@ -69,6 +72,7 @@ onMounted(()=>{heading.value?.focus();reload();});
     <button type="button" class="button button-secondary" :disabled="busy || receiptOffset===0" @click="run(()=>loadReceipts(Math.max(0,receiptOffset-50)))">{{t("registry.previous")}}</button>
     <button type="button" class="button button-secondary" :disabled="busy || nextReceipts===null" @click="run(()=>loadReceipts(nextReceipts??0))">{{t("registry.next")}}</button>
    </div>
+   <ReceivePartnerNotice :key="eventId" :event-id="eventId" :event-title="eventTitle" :disabled="busy" @busy="busy=$event" @received="partnerReceived" @denied="partnerDenied" />
    <h4>{{t("eventDisruptionInbox.publishTitle")}}</h4><p>{{t("eventDisruptionInbox.publishHelp")}}</p>
    <p v-if="!choices.length">{{t("eventDisruptionInbox.noBookings")}}</p>
    <template v-else>

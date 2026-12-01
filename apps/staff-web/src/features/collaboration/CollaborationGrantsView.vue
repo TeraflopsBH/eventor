@@ -4,6 +4,7 @@ import {useI18n} from "vue-i18n";
 import {api,ApiError,type StaffCollaborationGrant} from "../../api";
 import {formatApiError} from "../../i18n/api-errors";
 import {formatDateTime} from "../../i18n/format";
+import PublishPartnerNotice from "./PublishPartnerNotice.vue";
 import BookingCollaborationProposal from "./BookingCollaborationProposal.vue";
 type Review=StaffCollaborationGrant & {projection:Record<string,unknown>;reviewFingerprint:string};
 const props=defineProps<{organizationId:string}>();
@@ -62,7 +63,7 @@ onMounted(()=>{heading.value?.focus();reload();});
   <template v-if="grants">
    <label>{{t("bookingProposal.ownReference")}}<input ref="referenceInput" :value="organizationId" readonly @focus="referenceInput?.select()"></label>
    <p class="fine-print">{{t("bookingProposal.shareReferenceHelp")}}</p>
-   <BookingCollaborationProposal :organization-id="organizationId" @created="proposed" @denied="proposalDenied" />
+   <fieldset :disabled="busy" class="proposal-controls"><BookingCollaborationProposal :organization-id="organizationId" @created="proposed" @denied="proposalDenied" /></fieldset>
    <p v-if="!grants.length">{{t("collaborationGrants.empty")}}</p>
    <ul v-else class="grant-list" :aria-label="t('collaborationGrants.list')">
     <li v-for="grant in grants" :key="grant.grantId" :data-grant-id="grant.grantId" class="grant-card">
@@ -94,6 +95,7 @@ onMounted(()=>{heading.value?.focus();reload();});
    <details open><summary>{{t("collaborationGrants.configuration")}}</summary><pre>{{JSON.stringify(review.projection,null,2)}}</pre></details>
    <p class="fine-print">{{t("collaborationGrants.namesHelp")}}</p>
    <button v-if="review.canAccept && review.reviewFingerprint" type="button" class="button button-primary" :disabled="busy" @click="accept">{{t("collaborationGrants.accept")}}</button>
+   <PublishPartnerNotice v-if="review.canPublishBookingNotice" :key="review.grantId" :grant="review" :disabled="busy" @busy="busy=$event" @denied="proposalDenied" />
    <form v-if="review.canRevoke" @submit.prevent="revoke">
     <label for="grant-revocation-reason">{{t("collaborationGrants.reason")}}</label><input type="text" id="grant-revocation-reason" v-model="reason" required minlength="3" maxlength="2000" :disabled="busy" />
     <button type="submit" class="button button-secondary" :disabled="busy || reason.trim().length<3">{{t("collaborationGrants.revoke")}}</button>
@@ -103,6 +105,7 @@ onMounted(()=>{heading.value?.focus();reload();});
 </template>
 <style scoped>
 .collaboration-grants {display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem;min-width:0;overflow-wrap:anywhere;}
+.proposal-controls {border:0;padding:0;margin:0;min-width:0;}
 .grant-list {list-style:none;margin:0;padding:0;display:grid;gap:.75rem;}
 .grant-card,.grant-review {padding:1rem;border:1px solid var(--border);border-radius:9px;min-width:0;}
 .grant-review {display:grid;gap:.75rem;}
