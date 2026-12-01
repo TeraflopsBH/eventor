@@ -7633,6 +7633,15 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
     },
   );
 
+  for(const [path,query] of [
+    ["change-requests","SELECT eogp.list_event_change_requests($1::uuid,$3::uuid,$2::uuid,$4::integer) AS result"],
+    ["change-decisions","SELECT eogp.list_event_change_decisions($1::uuid,$3::uuid,$2::uuid,$4::integer) AS result"],
+  ] as const){
+    server.get<{Params:{eventId:string};Querystring:{offset?:number}}>(`/events/:eventId/${path}`,{
+      schema:{params:eventParams,querystring:{type:"object",additionalProperties:false,properties:{offset:{type:"integer",minimum:0,maximum:100000}}}},
+    },(request,reply)=>withRegistryRead(reply,registryPrincipal(request),query,[request.params.eventId,request.query.offset??0]));
+  }
+
   server.post<{ Params: { eventId: string }; Body: EventChangeBody }>(
     "/events/:eventId/change-requests",
     { schema: { params: eventParams, headers: idempotencyHeaders, body: eventChangeBody } },

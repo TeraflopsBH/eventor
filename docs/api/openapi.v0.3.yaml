@@ -3748,7 +3748,50 @@ paths:
         '422': { $ref: '#/components/responses/UnprocessableEntity' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '500': { $ref: '#/components/responses/InternalServerError' }
+  "/events/{eventId}/change-decisions":
+    get:
+      tags: ["Event Cancellation"]
+      operationId: listEventChangeDecisions
+      summary: "Read safe executed event-change decisions"
+      description: "Requires current exact event.manage before lookup and after the event lock. Only immutable executed decisions and allowlisted original/replacement schedule facts are returned; no private reasons, generic venue JSON or member data. Reading does not resolve a disruption or change a booking."
+      security: [{ StaffSession: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PEventId'
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, maximum: 100000, default: 0 }
+      responses:
+        '200':
+          description: "Private bounded decision history."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EventChangeDecisionsEnvelope' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   "/events/{eventId}/change-requests":
+    get:
+      tags: ["Event Cancellation"]
+      operationId: listEventChangeRequests
+      summary: "Read safe event-change review context"
+      description: "Requires current exact event.manage before lookup and after the event lock. Returns public request text, bounded history and advisory action hints from existing permissions. Pending replacement schedules remain proposals, not effective schedules. Internal reason ciphertext/plaintext, decision explanations, generic schedule/venue JSON and member data are excluded. Commands retain their separate authority, revision and lifecycle guards."
+      security: [{ StaffSession: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PEventId'
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, maximum: 100000, default: 0 }
+      responses:
+        '200':
+          description: "Private review context; reading creates no request, approval or effective decision."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EventChangeReviewEnvelope' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
     post:
       tags: ["Event Cancellation"]
       operationId: createEventChangeRequest
@@ -11466,6 +11509,87 @@ components:
       properties:
         expectedEventRevision: { type: integer, minimum: 1 }
         proposedAudience: { type: string, enum: [accepted_tentative, all_active_invitees, all_previously_invited, custom] }
+    EventChangeSchedule:
+      type: object
+      additionalProperties: false
+      required: [scheduleRevisionId, revisionNumber, startsAt, endsAt, timezoneName]
+      properties:
+        scheduleRevisionId: { type: string, format: uuid }
+        revisionNumber: { type: integer, minimum: 1 }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        timezoneName: { type: string }
+    EventChangeReviewRequest:
+      type: object
+      additionalProperties: false
+      required: [changeRequestId, changeKind, expectedEventRevision, reasonCode, publicMessage, status, submittedAt, resolvedAt, replacementSchedule, canApprove, canExecute]
+      properties:
+        changeRequestId: { type: string, format: uuid }
+        changeKind: { type: string, enum: [cancel, postpone, reschedule] }
+        expectedEventRevision: { type: integer, minimum: 1 }
+        reasonCode: { type: string }
+        publicMessage: { type: [string, 'null'] }
+        status: { type: string, enum: [submitted, under_review, approved, rejected, withdrawn, executed] }
+        submittedAt: { type: string, format: date-time }
+        resolvedAt: { type: [string, 'null'], format: date-time }
+        replacementSchedule:
+          oneOf:
+            - $ref: '#/components/schemas/EventChangeSchedule'
+            - type: 'null'
+        canApprove: { type: boolean }
+        canExecute: { type: boolean }
+    EventChangeReviewEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [eventId, eventRevision, eventStatus, canSubmitCancellation, canSubmitPostponement, requests, nextOffset]
+          properties:
+            eventId: { type: string, format: uuid }
+            eventRevision: { type: integer, minimum: 1 }
+            eventStatus: { type: string, enum: [draft, planned, ready_for_approval, approved, scheduled, active, completed, cancelled, postponed, archived] }
+            canSubmitCancellation: { type: boolean }
+            canSubmitPostponement: { type: boolean }
+            requests:
+              type: array
+              maxItems: 50
+              items: { $ref: '#/components/schemas/EventChangeReviewRequest' }
+            nextOffset: { type: [integer, 'null'], minimum: 0, maximum: 100000 }
+    ExecutedEventChangeDecision:
+      type: object
+      additionalProperties: false
+      required: [decisionId, changeRequestId, decisionKind, reasonCode, publicMessage, effectiveAt, originalSchedule, replacementSchedule]
+      properties:
+        decisionId: { type: string, format: uuid }
+        changeRequestId: { type: string, format: uuid }
+        decisionKind: { type: string, enum: [cancelled, postponed, rescheduled] }
+        reasonCode: { type: string }
+        publicMessage: { type: [string, 'null'] }
+        effectiveAt: { type: string, format: date-time }
+        originalSchedule:
+          oneOf:
+            - $ref: '#/components/schemas/EventChangeSchedule'
+            - type: 'null'
+        replacementSchedule:
+          oneOf:
+            - $ref: '#/components/schemas/EventChangeSchedule'
+            - type: 'null'
+    EventChangeDecisionsEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [decisions, nextOffset]
+          properties:
+            decisions:
+              type: array
+              maxItems: 50
+              items: { $ref: '#/components/schemas/ExecutedEventChangeDecision' }
+            nextOffset: { type: [integer, 'null'], minimum: 0, maximum: 100000 }
     EventChangeRequest:
       type: object
       description: "Postponement may omit replacementSchedule when the date is unknown. Rescheduling requires a complete replacement. Submission does not execute the change or alter a linked booking."

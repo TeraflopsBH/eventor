@@ -1279,6 +1279,10 @@ export interface StaffCollaborationGrant {
   status:"proposed"|"active"|"expired"|"revoked"|"declined";validFrom:string;validUntil:string|null;effective:boolean;
   acceptedAt:string|null;revokedAt:string|null;createdAt:string;projection?:Record<string,unknown>;
 }
+export interface EventChangeSchedule {scheduleRevisionId:string;revisionNumber:number;startsAt:string;endsAt:string;timezoneName:string}
+export interface EventChangeReviewRequest {changeRequestId:string;changeKind:"cancel"|"postpone"|"reschedule";expectedEventRevision:number;reasonCode:string;publicMessage:string|null;status:"submitted"|"under_review"|"approved"|"rejected"|"withdrawn"|"executed";submittedAt:string;resolvedAt:string|null;replacementSchedule:EventChangeSchedule|null;canApprove:boolean;canExecute:boolean}
+export interface EventChangeReview {eventId:string;eventRevision:number;eventStatus:OrganizerEvent["status"];canSubmitCancellation:boolean;canSubmitPostponement:boolean;requests:EventChangeReviewRequest[];nextOffset:number|null}
+export interface ExecutedEventChangeDecision {decisionId:string;changeRequestId:string;decisionKind:"cancelled"|"postponed"|"rescheduled";reasonCode:string;publicMessage:string|null;effectiveAt:string;originalSchedule:EventChangeSchedule|null;replacementSchedule:EventChangeSchedule|null}
 export interface EventDisruptionNotice {
   noticeId:string;eventId:string;sourceProviderOrganizationId:string;sourceBookingNoticeId:string;
   status:"received"|"acknowledged"|"in_progress"|"resolved"|"dismissed";
@@ -1682,6 +1686,8 @@ export const api = {
   acceptCollaborationGrant:(grantId:string,expectedReviewFingerprint?:string)=>request<Envelope<StaffCollaborationGrant>>(`/collaboration-grants/${encodeURIComponent(grantId)}/accept`,{method:"POST",idempotent:true,body:expectedReviewFingerprint?{expectedReviewFingerprint}:{}}),
   revokeCollaborationGrant:(grantId:string,reason:string)=>request<Envelope<StaffCollaborationGrant>>(`/collaboration-grants/${encodeURIComponent(grantId)}/revoke`,{method:"POST",idempotent:true,body:{reason}}),
   searchBookingReferences:(organizationId:string,query:string,offset=0)=>request<Envelope<{bookings:DisruptionBooking[];nextOffset:number|null}>>(`/organizations/${encodeURIComponent(organizationId)}/booking-references/search`,{method:"POST",body:{query,offset}}),
+  listEventChangeRequests:(eventId:string,offset=0)=>request<Envelope<EventChangeReview>>(`/events/${encodeURIComponent(eventId)}/change-requests?offset=${offset}`),
+  listEventChangeDecisions:(eventId:string,offset=0)=>request<Envelope<{decisions:ExecutedEventChangeDecision[];nextOffset:number|null}>>(`/events/${encodeURIComponent(eventId)}/change-decisions?offset=${offset}`),
   listEventDisruptionNotices:(eventId:string,offset=0)=>request<Envelope<{notices:EventDisruptionNotice[];nextOffset:number|null}>>(`/events/${encodeURIComponent(eventId)}/disruption-notices?offset=${offset}`),
   publishLocalEventDisruption:(eventId:string,body:{bookingId:string;sourceBookingNoticeId:string})=>request<Envelope<EventDisruptionNotice>>(`/events/${encodeURIComponent(eventId)}/disruption-notices`,{method:"POST",idempotent:true,body}),
   listDisruptionResponsePlans:(eventId:string,noticeId:string,offset=0)=>request<Envelope<DisruptionResponseHistory>>(`/events/${encodeURIComponent(eventId)}/disruption-notices/${encodeURIComponent(noticeId)}/response-plans?offset=${offset}`),
