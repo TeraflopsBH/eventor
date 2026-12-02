@@ -689,6 +689,9 @@ jobs:
       - name: Verify commercial confirmation authority after contended locks
         run: node apps/api/scripts/booking-commercial-authority-concurrency-smoke.mjs
 
+      - name: Verify reviewed provider notice delivery, fake SMTP and current authority
+        run: node apps/api/scripts/booking-disruption-email-runtime-smoke.mjs
+
       - name: Verify append-only history against owner-level mutation
         run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/append_only_smoke.sql
 

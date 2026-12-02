@@ -1,4 +1,5 @@
 import type { Pool, PoolClient, QueryResultRow } from "pg";
+import { processPendingBookingDisruptionEmails } from "./booking-disruption-email-worker.js";
 import { decryptContactValue } from "./contact-crypto.js";
 import { decryptDeliveryCredentials } from "./delivery-credentials-crypto.js";
 import {
@@ -105,6 +106,11 @@ export interface NotificationWorkerTotals {
   readonly bookingOfferEmailFailed: number;
   readonly bookingOfferEmailUncertain: number;
   readonly bookingOfferEmailRetriesScheduled: number;
+  readonly bookingDisruptionEmailAttempts: number;
+  readonly bookingDisruptionEmailSubmitted: number;
+  readonly bookingDisruptionEmailFailed: number;
+  readonly bookingDisruptionEmailUncertain: number;
+  readonly bookingDisruptionEmailRetriesScheduled: number;
   readonly guestInvitationEmailAttempts: number;
   readonly guestInvitationEmailSent: number;
   readonly guestInvitationEmailFailed: number;
@@ -142,6 +148,11 @@ function emptyTotals(): NotificationWorkerTotals {
     bookingOfferEmailFailed: 0,
     bookingOfferEmailUncertain: 0,
     bookingOfferEmailRetriesScheduled: 0,
+    bookingDisruptionEmailAttempts: 0,
+    bookingDisruptionEmailSubmitted: 0,
+    bookingDisruptionEmailFailed: 0,
+    bookingDisruptionEmailUncertain: 0,
+    bookingDisruptionEmailRetriesScheduled: 0,
     guestInvitationEmailAttempts: 0,
     guestInvitationEmailSent: 0,
     guestInvitationEmailFailed: 0,
@@ -730,6 +741,9 @@ export async function runEventNotificationWorker(
               batchSize, maxTenantsPerPoll, options.smtpTransportFactory,
             )
           : { ...emptyTotals() };
+        const noticeEmails = await processPendingBookingDisruptionEmails(
+          pool,contactKey,deliveryKey,batchSize,maxTenantsPerPoll,options.smtpTransportFactory,()=>stopping,
+        );
         const guestInvitationEmails = options.publicAppBaseUrl
           ? await processPendingGuestInvitationEmailDeliveries(
               pool, contactKey, deliveryKey, options.publicAppBaseUrl,
@@ -738,7 +752,7 @@ export async function runEventNotificationWorker(
           : { ...emptyTotals() };
         const expiries = await processExpiredBookingOffers(pool, 100, maxTenantsPerPoll);
         const totals: NotificationWorkerTotals = {
-          tenantsVisited: previews.tenantsVisited + deliveries.tenantsVisited + expiries.tenantsVisited,
+          tenantsVisited: previews.tenantsVisited + deliveries.tenantsVisited + expiries.tenantsVisited + noticeEmails.tenantsVisited,
           processed: previews.processed,
           campaignPreviewsPrepared: previews.campaignPreviewsPrepared,
           deferred: previews.deferred,
@@ -754,14 +768,19 @@ export async function runEventNotificationWorker(
           bookingOfferEmailFailed: offerEmails.bookingOfferEmailFailed,
           bookingOfferEmailUncertain: offerEmails.bookingOfferEmailUncertain,
           bookingOfferEmailRetriesScheduled: offerEmails.bookingOfferEmailRetriesScheduled,
+          bookingDisruptionEmailAttempts: noticeEmails.attempts,
+          bookingDisruptionEmailSubmitted: noticeEmails.submitted,
+          bookingDisruptionEmailFailed: noticeEmails.failed,
+          bookingDisruptionEmailUncertain: noticeEmails.uncertain,
+          bookingDisruptionEmailRetriesScheduled: noticeEmails.retriesScheduled,
           guestInvitationEmailAttempts: guestInvitationEmails.guestInvitationEmailAttempts,
           guestInvitationEmailSent: guestInvitationEmails.guestInvitationEmailSent,
           guestInvitationEmailFailed: guestInvitationEmails.guestInvitationEmailFailed,
           guestInvitationEmailUncertain: guestInvitationEmails.guestInvitationEmailUncertain,
           guestInvitationEmailRetriesScheduled: guestInvitationEmails.guestInvitationEmailRetriesScheduled,
         };
-        if (totals.processed > 0 || totals.emailAttempts > 0 || totals.bookingOffersExpired > 0 || totals.bookingOfferEmailAttempts > 0 || totals.guestInvitationEmailAttempts > 0) options.onBatch?.(totals);
-        if (totals.processed === 0 && totals.emailAttempts === 0 && totals.bookingOffersExpired === 0 && totals.bookingOfferEmailAttempts === 0 && totals.guestInvitationEmailAttempts === 0) await waitBeforeNextPoll(idlePollMs);
+        if (totals.processed > 0 || totals.emailAttempts > 0 || totals.bookingOffersExpired > 0 || totals.bookingOfferEmailAttempts > 0 || totals.guestInvitationEmailAttempts > 0 || totals.bookingDisruptionEmailAttempts > 0) options.onBatch?.(totals);
+        if (totals.processed === 0 && totals.emailAttempts === 0 && totals.bookingOffersExpired === 0 && totals.bookingOfferEmailAttempts === 0 && totals.guestInvitationEmailAttempts === 0 && totals.bookingDisruptionEmailAttempts === 0) await waitBeforeNextPoll(idlePollMs);
       } catch (error) {
         options.onError?.(error);
         await waitBeforeNextPoll(errorPollMs);

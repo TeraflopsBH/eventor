@@ -1299,6 +1299,17 @@ export interface DisruptionResponsePlan {revision:number;resolutionKind:EventDis
 export interface DisruptionResponseHistory {receipt:EventDisruptionNotice;plans:DisruptionResponsePlan[];nextOffset:number|null}
 export interface DisruptionCompletionCandidate {decision:ExecutedEventChangeDecision;resolutionKind:"postpone"|"cancel_event";reviewFingerprint:string}
 export interface DisruptionCompletionEvidence {completionId:string;recordedAt:string;reviewedPlanRevision:number;previousStatus:"received"|"acknowledged"|"in_progress";previousResolutionKind:EventDisruptionNotice["resolutionKind"];resolutionKind:"postpone"|"cancel_event";decision:ExecutedEventChangeDecision}
+export type BookingNoticeEmailStatus="queued"|"sending"|"sent"|"failed"|"uncertain";
+export type BookingContactRole="requester"|"organizer"|"contracting_party"|"payer"|"billing_contact"|"authorized_booking_contact";
+export interface BookingNoticeEmailContact {contactId:string;partyRole:BookingContactRole;displayName:string|null;email:string|null;isPrimary:boolean;usable:boolean}
+export interface BookingNoticeEmailMessage {subject:string;text:string}
+export interface BookingNoticeEmailReceipt {deliveryId:string;noticeId:string;contactId:string;status:BookingNoticeEmailStatus;attemptCount:number;deliveryRevision:number;createdAt:string;updatedAt:string;submissionRecordedAt:string|null;failureCode:string|null;supersedesDeliveryId:string|null}
+export interface BookingNoticeEmailPreview {bookingId:string;bookingCode:string;contactId:string;partyRole:BookingContactRole;contactName:string|null;recipientEmail:string|null;locale:"en"|"bs-BA";sender:{name:string|null;email:string|null;replyTo:string|null};supported:boolean;canQueue:boolean;message:BookingNoticeEmailMessage|null;existingDelivery:BookingNoticeEmailReceipt|null;reviewFingerprint:string}
+export interface QueueBookingNoticeEmailInput {contactId:string;locale:"en"|"bs-BA";reviewFingerprint:string}
+export interface BookingNoticeEmailAttempt {attemptId:string;attemptNumber:number;claimedAt:string;leaseExpiresAt:string;outcome:"sent"|"failed"|"uncertain"|null;failureCode:string|null;providerMessageReference:string|null;recordedAt:string|null}
+export interface BookingNoticeEmailReconciliation {reconciliationId:string;outcome:"confirmed_sent"|"confirmed_not_sent";recordedAt:string;recordedByMembershipId:string;reason:string;providerMessageReference:string|null}
+export interface BookingNoticeEmailDetail {delivery:BookingNoticeEmailReceipt;partyRole:BookingContactRole;contactName:string|null;recipientEmail:string|null;requestedByMembershipId:string;providerMessageReference:string|null;message:BookingNoticeEmailMessage|null;attempts:BookingNoticeEmailAttempt[];reconciliation:BookingNoticeEmailReconciliation|null;canReconcile:boolean;reviewFingerprint:string}
+export interface ReconcileBookingNoticeEmailInput {outcome:"confirmed_sent"|"confirmed_not_sent";reviewFingerprint:string;reason:string;providerMessageReference:string|null}
 export interface BookingDateBlock {sourceKind:"space"|"resource";label:string;timezoneName:string;quantity:number|null;originalStartsAt:string;originalEndsAt:string;proposedStartsAt?:string|null;proposedEndsAt?:string|null;available?:boolean|null}
 export interface BookingDateResult {requestId:string;bookingId:string;status:"recorded";recordedAt:string;sourceReferenceStartsAt:string;proposedReferenceStartsAt:string;blockCount:number}
 export interface BookingDateHistory extends Omit<BookingDateResult,"bookingId"> {sourceBookingRevision:number;sourceChanged:boolean}
@@ -2385,6 +2396,12 @@ export const api = {
       { method: "POST", body: {}, idempotent: true },
     ),
 
+  getBookingNoticeEmailContacts:(bookingId:string,offset=0)=>request<Envelope<{contacts:BookingNoticeEmailContact[];nextOffset:number|null}>>(`/bookings/${encodeURIComponent(bookingId)}/notice-email-contacts?offset=${offset}`),
+  previewBookingNoticeEmail:(bookingId:string,noticeId:string,contactId:string,locale:"en"|"bs-BA")=>request<Envelope<BookingNoticeEmailPreview>>(`/bookings/${encodeURIComponent(bookingId)}/disruption-notices/${encodeURIComponent(noticeId)}/email-deliveries/preview`,{method:"POST",body:{contactId,locale}}),
+  getBookingNoticeEmailHistory:(bookingId:string,noticeId:string,offset=0)=>request<Envelope<{deliveries:BookingNoticeEmailReceipt[];nextOffset:number|null}>>(`/bookings/${encodeURIComponent(bookingId)}/disruption-notices/${encodeURIComponent(noticeId)}/email-deliveries?offset=${offset}`),
+  queueBookingNoticeEmail:(bookingId:string,noticeId:string,body:QueueBookingNoticeEmailInput,idempotencyKey:string)=>request<Envelope<BookingNoticeEmailReceipt>>(`/bookings/${encodeURIComponent(bookingId)}/disruption-notices/${encodeURIComponent(noticeId)}/email-deliveries`,{method:"POST",body,idempotent:true,idempotencyKey}),
+  getBookingNoticeEmailDetail:(bookingId:string,deliveryId:string)=>request<Envelope<BookingNoticeEmailDetail>>(`/bookings/${encodeURIComponent(bookingId)}/notice-email-deliveries/${encodeURIComponent(deliveryId)}`),
+  reconcileBookingNoticeEmail:(bookingId:string,deliveryId:string,body:ReconcileBookingNoticeEmailInput,idempotencyKey:string)=>request<Envelope<BookingNoticeEmailReceipt>>(`/bookings/${encodeURIComponent(bookingId)}/notice-email-deliveries/${encodeURIComponent(deliveryId)}/reconcile`,{method:"POST",body,idempotent:true,idempotencyKey}),
   readBookingDateContext:(bookingId:string,offset=0)=>request<Envelope<BookingDateContext>>(`/bookings/${encodeURIComponent(bookingId)}/date-change-requests?offset=${offset}`),
   previewBookingDate:(bookingId:string,proposedReferenceStartsAt:string)=>request<Envelope<BookingDatePreview>>(`/bookings/${encodeURIComponent(bookingId)}/date-change-requests/preview`,{method:"POST",body:{proposedReferenceStartsAt}}),
   recordBookingDate:(bookingId:string,body:BookingDateInput,idempotencyKey:string)=>request<Envelope<BookingDateResult>>(`/bookings/${encodeURIComponent(bookingId)}/date-change-requests`,{method:"POST",body,idempotent:true,idempotencyKey}),
