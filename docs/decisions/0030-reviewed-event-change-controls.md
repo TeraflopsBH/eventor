@@ -1,0 +1,29 @@
+# ADR 0030 — Reviewed event changes and recoverable request withdrawal
+
+- Status: accepted implementation clarification under #112; withdrawal authority follows the owner's selected requester/current-approver model.
+- Date: 2026-12-02.
+- Related: ADR 0004/0006/0027/0029; Cancellation and Event Disruption Design v0.3 sections 5–7, 9.3–11.
+
+## Context
+
+The existing request, approval and execution commands remain separate. Safe history from migration 210 supports staff review, but abandoned or stale approved proposals lack a recovery action. An execution confirmation must bind the effects actually reviewed, including session timing, rather than merely a current event revision. Internal explanations need purpose-specific access rather than inclusion in general history.
+
+## Decision
+
+Migration 211 introduces explicit withdrawal of a submitted, under-review or approved request, including one whose event revision is stale. The original requester must retain the current kind-specific initiation permission; alternatively a current kind-specific approver may withdraw. Event management or execution alone does not grant withdrawal. Postponement/rescheduling retain their existing `event.postponement.manage` owner. Require a reason, explicit confirmation and the reviewed request status. Preserve prior approval records and capture previous status/resolution time, actor, optional display-name snapshot and withdrawal time in an append-only tenant/event/request record. Encrypt the explanation with the existing EV1 private-text envelope. Executed/rejected/withdrawn requests cannot be withdrawn, and withdrawal never changes an event or booking.
+
+Separate event/request/kind-scoped reads expose internal request explanations only to the original requester with current initiation rights or a current owning approver/executor. Withdrawal explanations use withdrawal authority. Generic event management does not authorize these reads. Check scope before lookup and current authority again after request locking. Audit successful reads; decryption failure rolls back the read audit. The API builds an explicit safe response and does not return ciphertext or incidental database fields. No email or directory access follows from captured attribution.
+
+Reviewed execution requires current event management plus existing cancellation preview and execution rights, or postponement management. A preview-only cancellation operator can inspect the safe effect review but cannot execute. Lock the request before the event, matching the existing command order, and recheck authority after waits. Derive an actor-bound fingerprint from current event/request/schedule facts, private request ciphertext, all session rows and the time-dependent eligible cancellation session IDs. The private snapshot/helper has no runtime execution grant; only allowlisted event facts, public reasons, schedule times/timezone/policy, eligible session count, outcome and fingerprint leave the database. Guest identities, arbitrary venue JSON and private reasons do not appear in general review.
+
+The reviewed execution wrapper recomputes this fingerprint under update locks, then calls the existing execution command. Verify the actual cancellation count and each reviewed session outcome afterward. A session crossing its start boundary during execution raises a stale-review error and rolls back the entire command, including decision, audit and outbox effects. Current authority is checked again before return. Withdrawal and execution serialize on the same request; neither can undo the other. Stable HTTP idempotency retries reauthorize current scope even after a successful terminal transition.
+
+The staff controls support cancellation, postponement with unknown replacement date, and date-only rescheduling. Known-date proposals retain the event's current venue information and existing material-change/reconfirmation defaults. Reviewed execution refuses a replacement with changed venue JSON or an ambiguous legacy current-schedule fallback. Those require their owning location/recovery workflow; do not fabricate an original schedule. Existing lower-level API/SQL execution remains compatible and does not acquire this new fingerprint requirement.
+
+Every staff action captures its body and key before confirmation. No command runs merely to review. Uncertain outcomes retain that exact review for retry; stale outcomes require reloading; authorization denial clears protected data; late replies after teardown are ignored. Execution requires an explicit choice between preparing a campaign for separate review and handling communications separately. Preparation queues existing work; it is not confirmation, delivery evidence or a claim that the full audience/template preview requirement is complete. Broader audience selection and pre-execution campaign preview remain follow-up acceptance under the governing design.
+
+## Boundaries and verification
+
+No new permission code, preset/managed grant, PAC activation, provider booking/reservation change, receipt resolution, RSVP answer or attendance record is introduced. Historical migrations remain unchanged. Safe history adds explicit policy metadata and action hints; hints do not authorize commands.
+
+Verify encrypted/private projections, wrong scope, immutable history, requester-versus-approver authority, stale status/effect rejection, clock-boundary rollback, both withdrawal/execution contention orders and post-lock expiry. Exercise real database/API cached retries and revoked authority, full/fresh migrations and populated upgrade preservation. Browser checks cover separate review/commit, unknown-date postponement, lost-reply retry, authorization and bilingual accessible controls. This is incremental implementation, not complete #112 or Phase 9 acceptance.

@@ -507,6 +507,10 @@ jobs:
         run: node apps/api/scripts/event-disruption-response-plan-concurrency-smoke.mjs
       - name: Event change review scope and post-lock authority
         run: node apps/api/scripts/event-change-review-concurrency-smoke.mjs
+      - name: Reviewed event change contention and post-lock authority
+        env:
+          DATABASE_URL_RUNTIME: ${{ env.RUNTIME_URL }}
+        run: node apps/api/scripts/reviewed-event-change-concurrency-smoke.mjs
 
       - name: Verify concurrent Registry relationship merge boundaries
         env:
@@ -567,6 +571,13 @@ jobs:
         env:
           EVENTOR_RESPONSE_PLAN_BROWSER_BASE_URL: http://localhost:4173
         run: bash scripts/dev/run-browser-smoke.sh disruption-response-plan
+
+      - name: Seed reviewed event change browser authority
+        run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/reviewed_event_change_browser_fixture.sql
+      - name: Verify reviewed event change controls
+        env:
+          EVENTOR_REVIEWED_CHANGE_BROWSER_BASE_URL: http://localhost:4173
+        run: bash scripts/dev/run-browser-smoke.sh reviewed-event-change
 
       - name: Stop the staff web preview
         if: always()

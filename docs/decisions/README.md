@@ -36,6 +36,7 @@
 | [0028 — organizer disruption response plans](0028-organizer-disruption-response-plans.md) | Accepted | Reviewed intentions and immutable revisions; acknowledgement and effective event/booking decisions remain separate. |
 
 | [0029 — event-change review foundation](0029-event-change-review-foundation.md) | Accepted | Safe event-owned request/decision history; existing action authority is rechecked after event locks. |
+| [0030 — reviewed event-change controls](0030-reviewed-event-change-controls.md) | Accepted | Scoped private explanations, immutable requester/approver withdrawal and fingerprinted execution; legacy commands and separate booking/communications authority retained. |
 
 ## Explicit transition — ADR 0015 → ADR 0025
 
