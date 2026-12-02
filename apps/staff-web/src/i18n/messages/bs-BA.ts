@@ -2272,6 +2272,11 @@ export default {
     "revision": "VERZIJA",
   },
   "apiErrors": {
+    "bookingNoticeContactUnavailable": "Podaci kontakta rezervacije trenutno se ne mogu sigurno pročitati. Zatražite pomoć ovlaštenog administratora.",
+    "bookingNoticeEmailUnavailable": "Obavijest, kontakt ili postavke e-pošte zahtijevaju novi pregled. Ponovo učitajte prije novog pokušaja.",
+    "bookingNoticeProjectionInvalid": "Dokazi e-pošte za rezervaciju nisu pročitani. Ponovo učitajte ili kontaktirajte administratora.",
+    "bookingNoticeReasonInvalid": "Sačuvano obrazloženje provjere trenutno se ne može sigurno pročitati. Kontaktirajte administratora.",
+
     "authenticationNotConfigured": "Prijava osoblja nije podešena. Obratite se administratoru sistema.",
     "bookingActionCapabilityInvalid": "Link za korisničku radnju nije važeći ili je istekao.",
     "bookingActionCapabilityRequired": "Potreban je važeći link za korisničku radnju.",
@@ -2299,7 +2304,7 @@ export default {
     "notFound": "Traženi resurs nije pronađen.",
     "offerDecisionResultMissing": "Nije moguće dovršiti odluku korisnika. Pokušajte ponovo.",
     "offerNotFound": "Ponuda za rezervaciju nije pronađena.",
-    "privateFieldEncryptionUnavailable": "Zaštita privatnog razloga događaja nije podešena. Obratite se administratoru sistema.",
+    "privateFieldEncryptionUnavailable": "Zaštita privatnog obrazloženja nije podešena. Obratite se administratoru sistema.",
     "publicApiUrlNotConfigured": "URL javnog API-ja nije podešen. Obratite se administratoru sistema.",
     "publicBookingFormInvalid": "Nije moguće učitati objavljeni obrazac za rezervaciju.",
     "publicFormAnswersInvalid": "Poslani odgovori ne odgovaraju objavljenom obrascu. Pregledajte unesene podatke.",

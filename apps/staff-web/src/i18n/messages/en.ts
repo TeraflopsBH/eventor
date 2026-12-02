@@ -2271,6 +2271,11 @@ export default {
     "revision": "REVISION",
   },
   "apiErrors": {
+    "bookingNoticeContactUnavailable": "Booking contact details cannot currently be read securely. Ask an authorized administrator for help.",
+    "bookingNoticeEmailUnavailable": "The notice, contact or email configuration needs a new review. Reload before trying again.",
+    "bookingNoticeProjectionInvalid": "The booking email evidence could not be read. Reload or contact the administrator.",
+    "bookingNoticeReasonInvalid": "The stored verification explanation cannot currently be read securely. Contact the administrator.",
+
     "authenticationNotConfigured": "Staff authentication is not configured. Contact the system administrator.",
     "bookingActionCapabilityInvalid": "The customer action link is invalid or has expired.",
     "bookingActionCapabilityRequired": "A valid customer action link is required.",
@@ -2298,7 +2303,7 @@ export default {
     "notFound": "The requested resource could not be found.",
     "offerDecisionResultMissing": "The customer decision could not be completed. Please try again.",
     "offerNotFound": "The booking offer could not be found.",
-    "privateFieldEncryptionUnavailable": "Private event-reason protection is not configured. Contact the system administrator.",
+    "privateFieldEncryptionUnavailable": "Private explanation protection is not configured. Contact the system administrator.",
     "publicApiUrlNotConfigured": "The public API URL is not configured. Contact the system administrator.",
     "publicBookingFormInvalid": "The published booking form could not be loaded.",
     "publicFormAnswersInvalid": "The submitted answers do not match the published booking form. Review your entries.",
