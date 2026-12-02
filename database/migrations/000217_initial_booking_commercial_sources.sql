@@ -95,11 +95,13 @@ REVOKE ALL ON FUNCTION eogp.initialize_booking_commercial_source(uuid,uuid,uuid)
  FROM PUBLIC,eventor_runtime,eventor_auth,eventor_worker;
 
 -- Force-owner RLS also applies during data migration. Iterate only through the
--- private owner context and restore it; no tenant directory is exposed.
+-- private owner context and restore it. The existing owner-only organization
+-- index (187) enumerates tenants without bypassing their forced RLS or
+-- publishing a directory; organizations itself is context-filtered.
 DO $backfill$
 DECLARE v_org uuid;s record;v_previous text:=current_setting('app.organization_id',true);
 BEGIN
- FOR v_org IN SELECT id FROM eogp.organizations ORDER BY id LOOP
+ FOR v_org IN SELECT organization_id FROM eogp.platform_admin_organizations ORDER BY organization_id LOOP
   PERFORM set_config('app.organization_id',v_org::text,true);
   FOR s IN SELECT booking_id,id FROM eogp.booking_confirmed_snapshots WHERE organization_id=v_org ORDER BY booking_id,id LOOP
    PERFORM eogp.initialize_booking_commercial_source(v_org,s.booking_id,s.id);

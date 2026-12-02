@@ -1,6 +1,6 @@
 # ADR 0035 — Reviewed provider booking-notice email delivery
 
-- Status: accepted bounded implementation clarification under #112; backend integrated, staff controls under verification.
+- Status: accepted bounded implementation clarification under #112; backend and staff controls integrated.
 - Date: 2026-12-02.
 - Related: ADR 0006/0026/0033/0034; Cancellation and Event Disruption Design v0.3 sections 3.3–3.4, 5.4, 8, 11 and 16; existing SMTP delivery/reconciliation contracts.
 

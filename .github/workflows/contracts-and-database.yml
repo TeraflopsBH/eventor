@@ -689,6 +689,12 @@ jobs:
       - name: Verify commercial confirmation authority after contended locks
         run: node apps/api/scripts/booking-commercial-authority-concurrency-smoke.mjs
 
+      - name: Verify complete initial commercial source coverage
+        run: psql "$MIGRATOR_URL" -v ON_ERROR_STOP=1 -f tests/database/booking_commercial_source_backfill.sql
+
+      - name: Verify initial commercial source binding and current read authority
+        run: node apps/api/scripts/booking-commercial-source-runtime-smoke.mjs
+
       - name: Verify reviewed provider notice delivery, fake SMTP and current authority
         run: node apps/api/scripts/booking-disruption-email-runtime-smoke.mjs
 

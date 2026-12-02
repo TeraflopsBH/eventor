@@ -37,6 +37,17 @@ try{
   await owner.query("INSERT INTO eogp.booking_records(id,organization_id,booking_code,source_offer_revision_id,status) VALUES($1,$2,$3,$4,'confirmed')",[legacy,source.org,`CI-LEGACY-${legacy}`,source.offerRevision]);
   const result=(await owner.query('SELECT eogp.read_booking_commercial_source($1,$2,$3) data',[source.org,legacy,actor])).rows[0].data;assert.equal(result.currentSource,null);assert.ok(!JSON.stringify(result).includes('priceSummary'));
  }finally{await owner.query('ROLLBACK');}
+ // A head cannot borrow a version from another booking, even under the owner.
+ // The existing legacy rehearsal above deliberately creates no source evidence.
+ const headConstraint=(await owner.query("SELECT conname FROM pg_constraint WHERE conrelid='eogp.booking_commercial_source_heads'::regclass AND confrelid='eogp.booking_commercial_source_versions'::regclass")).rows[0].conname;
+ await owner.query('BEGIN');try{await context(owner);const legacy=randomUUID();
+  await owner.query("INSERT INTO eogp.booking_records(id,organization_id,booking_code,source_offer_revision_id,status) VALUES($1,$2,$3,$4,'confirmed')",[legacy,source.org,`CI-LEGACY-FK-${legacy}`,source.offerRevision]);
+  await owner.query('SAVEPOINT bad_head');
+  await assert.rejects(owner.query('INSERT INTO eogp.booking_commercial_source_heads(organization_id,booking_id,current_version_id) VALUES($1,$2,$3)',[source.org,legacy,randomUUID()]),error=>error.code==='23503'&&error.constraint===headConstraint);
+  await owner.query('ROLLBACK TO SAVEPOINT bad_head');
+  assert.equal((await owner.query('SELECT eogp.initialize_booking_commercial_source($1,$2,$3) id',[source.org,legacy,randomUUID()])).rows[0].id,null);
+  assert.equal((await owner.query('SELECT count(*)::integer n FROM eogp.booking_commercial_source_versions WHERE organization_id=$1 AND booking_id=$2',[source.org,legacy])).rows[0].n,0);
+ }finally{await owner.query('ROLLBACK');}
  const command="SELECT eogp.confirm_booking_from_offer($1,$2,$3,'Synthetic initial source verification') result",args=[source.org,source.draftRevision,actor];
  const snapshot=async()=>(await owner.query(`WITH bookings AS(SELECT id FROM eogp.booking_records WHERE organization_id=$1 AND source_offer_revision_id=$2)
  SELECT jsonb_build_object(
@@ -77,6 +88,13 @@ try{
   "DELETE FROM eogp.booking_commercial_source_heads WHERE organization_id=$1 AND booking_id=$2",
  ])await assert.rejects(own(()=>owner.query(query,[source.org,source.booking])),error=>error.code==='55000');
  await assert.rejects(own(()=>owner.query("INSERT INTO eogp.booking_commercial_source_versions(organization_id,booking_id,initial_snapshot_id,offer_revision_id,version_number) VALUES($1,$2,$3,$4,2)",[source.org,source.booking,evidence.id,source.offerRevision])),error=>error.code==='23514');
+ await assert.rejects(own(()=>owner.query("INSERT INTO eogp.booking_commercial_source_versions(organization_id,booking_id,initial_snapshot_id,offer_revision_id,source_kind) VALUES($1,$2,$3,$4,'future')",[source.org,source.booking,evidence.id,source.offerRevision])),error=>error.code==='23514');
+ await assert.rejects(own(()=>owner.query('INSERT INTO eogp.booking_commercial_source_versions(organization_id,booking_id,initial_snapshot_id,offer_revision_id) VALUES($1,$2,$3,$4)',[source.org,source.booking,randomUUID(),source.offerRevision])),error=>error.code==='23514');
+ await own(async()=>{
+  await owner.query("SELECT set_config('app.organization_id',$1,true)",[randomUUID()]);
+  for(const table of ['booking_commercial_source_versions','booking_commercial_source_heads'])assert.equal((await owner.query(`SELECT count(*)::integer n FROM eogp.${table} WHERE booking_id=$1`,[source.booking])).rows[0].n,0,'forced owner RLS exposed another tenant');
+ });
+ await assert.rejects(own(async()=>{await owner.query("SELECT set_config('app.organization_id',$1,true)",[randomUUID()]);await owner.query('SELECT eogp.initialize_booking_commercial_source($1,$2,$3)',[source.org,source.booking,evidence.id]);}),error=>error.code==='42501');
  for(const [label,table,key] of [['booking read','booking_records','id'],['head read','booking_commercial_source_heads','booking_id'],['snapshot read','booking_confirmed_snapshots','booking_id']]){
   await expiry(label,()=>owner.query(`SELECT 1 FROM eogp.${table} WHERE organization_id=$1 AND ${key}=$2 FOR UPDATE`,[source.org,source.booking]),'SELECT eogp.read_booking_commercial_source($1,$2,$3) data',[source.org,source.booking,actor]);
  }

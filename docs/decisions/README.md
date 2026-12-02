@@ -1,6 +1,6 @@
 # Architectural decision status and supersession index
 
-**Date:** 2026-12-01. All 29 decisions are accepted as design records. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
+**Date:** 2026-12-02. Decisions0001–0035 are accepted as design records;0036 is proposed pending bounded implementation verification. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
 
 | ADR | Design status | Relationship / implementation caveat |
 |---|---|---|
@@ -44,7 +44,9 @@
 
 | [0034 — booking commercial post-lock authority](0034-booking-commercial-post-lock-authority.md) | Accepted | Existing commercial confirmation requires the unchanged organization permission after draft/offer/revision/booking waits and before fresh return; protected retries and business history remain intact. |
 
-| [0035 — reviewed provider notice email delivery](0035-reviewed-provider-notice-email-delivery.md) | Accepted; backend integrated, staff controls under verification | Explicit booking-contact dispatch through existing SMTP, immutable revisions, fenced attempts and audited uncertainty reconciliation; no recipient policy or booking/event authority inferred. |
+| [0035 — reviewed provider notice email delivery](0035-reviewed-provider-notice-email-delivery.md) | Accepted; backend and staff controls integrated | Explicit booking-contact dispatch through existing SMTP, immutable revisions, fenced attempts and audited uncertainty reconciliation; no recipient policy or booking/event authority inferred. |
+
+| [0036 — initial booking commercial source ledger](0036-initial-booking-commercial-source-ledger.md) | Proposed; unpublished implementation under verification | Initial-snapshot version1 and immutable head only; no effective amendment, current-terms redirection or new managed authority. |
 
 ## Explicit transition — ADR 0015 → ADR 0025
 
