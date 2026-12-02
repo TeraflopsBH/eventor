@@ -20,3 +20,8 @@ test("collaboration settings hint requires its explicit organization permission"
   for(const grants of [[],[{permission_code:"organization.manage",scope_kind:"organization"}],[{permission_code:"collaboration.manage",scope_kind:"event"}]])assert.deepEqual(availableStaffCapabilities(grants),{manageCollaboration:false});
   assert.deepEqual(availableStaffCapabilities([{permission_code:"collaboration.manage",scope_kind:"organization"}]),{manageCollaboration:true});
 });
+
+test("exact-booking management reaches booking changes without organization policies or guest modules",()=>{
+ assert.deepEqual(availableStaffWorkspaces([{permission_code:"booking.manage",scope_kind:"booking"}]),["booking-changes","settings"]);
+ assert.deepEqual(availableStaffWorkspaces([{permission_code:"booking.manage",scope_kind:"venue"}]),["settings"]);
+});

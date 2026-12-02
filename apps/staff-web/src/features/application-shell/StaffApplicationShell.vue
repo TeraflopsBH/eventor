@@ -30,7 +30,7 @@ const canOpen = (tab: StaffTab) => props.workspace.workspaces.value.includes(tab
 const sectionKeys: Record<StaffTab,string> = {
   delivery:"delivery",campaign:"campaigns",inquiries:"inquiries",approvals:"approvals",prices:"prices",
   cancellations:"cancellations",taxes:"taxes",forms:"bookingForms",events:"events",settings:"settings",
-  "event-guests":"eventGuests","guest-registry":"guestRegistry","guest-invitations":"guestInvitations",
+  "booking-changes":"bookingChanges","event-guests":"eventGuests","guest-registry":"guestRegistry","guest-invitations":"guestInvitations",
 };
 const sectionKey = computed(() => sectionKeys[activeTab.value]);
 const selectedLocale = computed({
@@ -114,6 +114,7 @@ const selectedLocale = computed({
         <button v-if="canOpen('approvals')" :disabled="busy" :class="{ active: activeTab === 'approvals' }" @click="openBookingApprovalPolicies">{{ $t("navigation.approvals") }}</button>
         <button v-if="canOpen('forms')" :disabled="busy" :class="{ active: activeTab === 'forms' }" @click="openBookingForms">{{ $t("navigation.bookingForms") }}</button>
         <button v-if="canOpen('prices')" :disabled="busy" :class="{ active: activeTab === 'prices' }" @click="openBookingPriceLists">{{ $t("navigation.prices") }}</button>
+        <button v-if="canOpen('booking-changes')" :disabled="busy" :class="{ active: activeTab === 'booking-changes' }" @click="activeTab = 'booking-changes'">{{ $t("navigation.bookingChanges") }}</button>
         <button v-if="canOpen('cancellations')" :disabled="busy" :class="{ active: activeTab === 'cancellations' }" @click="openBookingCancellationPolicies">{{ $t("navigation.cancellations") }}</button>
         <button v-if="canOpen('taxes')" :disabled="busy" :class="{ active: activeTab === 'taxes' }" @click="openBookingTaxProfiles">{{ $t("navigation.taxes") }}</button>
         <button v-if="canOpen('settings')" :disabled="busy" :class="{ active: activeTab === 'settings' }" @click="activeTab = 'settings'">{{ $t("navigation.settings") }}</button>

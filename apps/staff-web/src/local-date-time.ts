@@ -41,3 +41,22 @@ export function zonedLocalDateTimeToIso(value: string, timeZone: string): string
   }
   return new Date(instant).toISOString();
 }
+
+// Date-change reviews must not silently choose one side of a repeated wall time.
+// Derive nearby zone offsets, then require exactly one matching UTC instant.
+export function unambiguousZonedLocalDateTimeToIso(value: string, timeZone: string): string {
+  const chosen = zonedLocalDateTimeToIso(value, timeZone);
+  const instant = Date.parse(chosen);
+  const [date, time] = value.split("T");
+  const wall = Date.parse(`${date}T${time}:00Z`);
+  const matches = new Set<number>();
+  for (let hours = -48; hours <= 48; hours += 6) {
+    const sample = instant + hours * 3_600_000;
+    const local = sessionLocalTime(new Date(sample).toISOString(), timeZone);
+    const offset = Date.parse(`${local}:00Z`) - sample;
+    const candidate = wall - offset;
+    if (sessionLocalTime(new Date(candidate).toISOString(), timeZone) === value) matches.add(candidate);
+  }
+  if (matches.size !== 1 || !matches.has(instant)) throw new Error("Ambiguous local date/time");
+  return chosen;
+}

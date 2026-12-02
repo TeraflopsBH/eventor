@@ -1299,6 +1299,13 @@ export interface DisruptionResponsePlan {revision:number;resolutionKind:EventDis
 export interface DisruptionResponseHistory {receipt:EventDisruptionNotice;plans:DisruptionResponsePlan[];nextOffset:number|null}
 export interface DisruptionCompletionCandidate {decision:ExecutedEventChangeDecision;resolutionKind:"postpone"|"cancel_event";reviewFingerprint:string}
 export interface DisruptionCompletionEvidence {completionId:string;recordedAt:string;reviewedPlanRevision:number;previousStatus:"received"|"acknowledged"|"in_progress";previousResolutionKind:EventDisruptionNotice["resolutionKind"];resolutionKind:"postpone"|"cancel_event";decision:ExecutedEventChangeDecision}
+export interface BookingDateBlock {sourceKind:"space"|"resource";label:string;timezoneName:string;quantity:number|null;originalStartsAt:string;originalEndsAt:string;proposedStartsAt?:string|null;proposedEndsAt?:string|null;available?:boolean|null}
+export interface BookingDateResult {requestId:string;bookingId:string;status:"recorded";recordedAt:string;sourceReferenceStartsAt:string;proposedReferenceStartsAt:string;blockCount:number}
+export interface BookingDateHistory extends Omit<BookingDateResult,"bookingId"> {sourceBookingRevision:number;sourceChanged:boolean}
+export interface BookingDateContext {bookingId:string;bookingCode:string;bookingStatus:string;bookingRevision:number;canPrepare:boolean;referenceStartsAt:string|null;referenceTimezone:string|null;blocks:BookingDateBlock[];requests:BookingDateHistory[];nextOffset:number|null}
+export interface BookingDatePreview {bookingId:string;bookingCode:string;bookingRevision:number;sourceReferenceStartsAt:string;proposedReferenceStartsAt:string;available:boolean;blocks:BookingDateBlock[];reviewFingerprint:string}
+export interface BookingDateInput {proposedReferenceStartsAt:string;reviewFingerprint:string;reason:string}
+export interface BookingDateDetail extends Omit<BookingDateResult,"blockCount"> {bookingCode:string;recordedByMembershipId:string;sourceBookingRevision:number;blocks:BookingDateBlock[];reason:string}
 export interface DisruptionCompletionReview {receipt:EventDisruptionNotice;eventTitle:string;eventRevision:number;eventStatus:OrganizerEvent["status"];canRecordCompletion:boolean;resolvedAt:string|null;completion:DisruptionCompletionEvidence|null;decisions:DisruptionCompletionCandidate[];nextOffset:number|null}
 export interface RecordDisruptionCompletionInput {expectedPlanRevision:number;decisionId:string;reviewFingerprint:string}
 export interface DisruptionCompletionResult {completionId:string;noticeId:string;eventId:string;eventDecisionId:string;status:"resolved";resolutionKind:"postpone"|"cancel_event";resolvedAt:string}
@@ -2378,6 +2385,10 @@ export const api = {
       { method: "POST", body: {}, idempotent: true },
     ),
 
+  readBookingDateContext:(bookingId:string,offset=0)=>request<Envelope<BookingDateContext>>(`/bookings/${encodeURIComponent(bookingId)}/date-change-requests?offset=${offset}`),
+  previewBookingDate:(bookingId:string,proposedReferenceStartsAt:string)=>request<Envelope<BookingDatePreview>>(`/bookings/${encodeURIComponent(bookingId)}/date-change-requests/preview`,{method:"POST",body:{proposedReferenceStartsAt}}),
+  recordBookingDate:(bookingId:string,body:BookingDateInput,idempotencyKey:string)=>request<Envelope<BookingDateResult>>(`/bookings/${encodeURIComponent(bookingId)}/date-change-requests`,{method:"POST",body,idempotent:true,idempotencyKey}),
+  readBookingDateDetail:(bookingId:string,requestId:string)=>request<Envelope<BookingDateDetail>>(`/bookings/${encodeURIComponent(bookingId)}/date-change-requests/${encodeURIComponent(requestId)}`),
   searchDisruptionBookings: (organizationId: string, query: string, offset: number) =>
     request<Envelope<{bookings: DisruptionBooking[]; nextOffset: number | null}>>(
       `/organizations/${encodeURIComponent(organizationId)}/disruption-bookings/search`,
