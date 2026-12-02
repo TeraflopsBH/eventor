@@ -1297,6 +1297,11 @@ export interface EventDisruptionNotice {
 }
 export interface DisruptionResponsePlan {revision:number;resolutionKind:EventDisruptionNotice["resolutionKind"];previousStatus:EventDisruptionNotice["status"];previousResolutionKind:EventDisruptionNotice["resolutionKind"];createdAt:string}
 export interface DisruptionResponseHistory {receipt:EventDisruptionNotice;plans:DisruptionResponsePlan[];nextOffset:number|null}
+export interface DisruptionCompletionCandidate {decision:ExecutedEventChangeDecision;resolutionKind:"postpone"|"cancel_event";reviewFingerprint:string}
+export interface DisruptionCompletionEvidence {completionId:string;recordedAt:string;reviewedPlanRevision:number;previousStatus:"received"|"acknowledged"|"in_progress";previousResolutionKind:EventDisruptionNotice["resolutionKind"];resolutionKind:"postpone"|"cancel_event";decision:ExecutedEventChangeDecision}
+export interface DisruptionCompletionReview {receipt:EventDisruptionNotice;eventTitle:string;eventRevision:number;eventStatus:OrganizerEvent["status"];canRecordCompletion:boolean;resolvedAt:string|null;completion:DisruptionCompletionEvidence|null;decisions:DisruptionCompletionCandidate[];nextOffset:number|null}
+export interface RecordDisruptionCompletionInput {expectedPlanRevision:number;decisionId:string;reviewFingerprint:string}
+export interface DisruptionCompletionResult {completionId:string;noticeId:string;eventId:string;eventDecisionId:string;status:"resolved";resolutionKind:"postpone"|"cancel_event";resolvedAt:string}
 export type PublicDisruptionSnapshot = Omit<BookingDisruptionNotice,"noticeId"> & {snapshotVersion:1};
 export interface PartnerNoticePublication {publicationId:string;bookingId:string;sourceNoticeId:string;granteeOrganizationId:string;grantId:string;sourceNotice:PublicDisruptionSnapshot;createdAt:string}
 export interface PartnerNoticeChoice {publicationId:string;providerName:string|null;sourceNotice:PublicDisruptionSnapshot;createdAt:string}
@@ -1704,6 +1709,8 @@ export const api = {
   listEventDisruptionNotices:(eventId:string,offset=0)=>request<Envelope<{notices:EventDisruptionNotice[];nextOffset:number|null}>>(`/events/${encodeURIComponent(eventId)}/disruption-notices?offset=${offset}`),
   publishLocalEventDisruption:(eventId:string,body:{bookingId:string;sourceBookingNoticeId:string})=>request<Envelope<EventDisruptionNotice>>(`/events/${encodeURIComponent(eventId)}/disruption-notices`,{method:"POST",idempotent:true,body}),
   listDisruptionResponsePlans:(eventId:string,noticeId:string,offset=0)=>request<Envelope<DisruptionResponseHistory>>(`/events/${encodeURIComponent(eventId)}/disruption-notices/${encodeURIComponent(noticeId)}/response-plans?offset=${offset}`),
+  readDisruptionCompletion:(eventId:string,noticeId:string,offset=0)=>request<Envelope<DisruptionCompletionReview>>(`/events/${encodeURIComponent(eventId)}/disruption-notices/${encodeURIComponent(noticeId)}/completion-evidence?offset=${offset}`),
+  recordDisruptionCompletion:(eventId:string,noticeId:string,body:RecordDisruptionCompletionInput,idempotencyKey:string)=>request<Envelope<DisruptionCompletionResult>>(`/events/${encodeURIComponent(eventId)}/disruption-notices/${encodeURIComponent(noticeId)}/completion-evidence`,{method:"POST",idempotent:true,idempotencyKey,body}),
   recordDisruptionResponsePlan:(eventId:string,noticeId:string,body:{expectedRevision:number;resolutionKind:EventDisruptionNotice["resolutionKind"]},idempotencyKey:string)=>request<Envelope<EventDisruptionNotice>>(`/events/${encodeURIComponent(eventId)}/disruption-notices/${encodeURIComponent(noticeId)}/response-plans`,{method:"POST",idempotent:true,idempotencyKey,body}),
   acknowledgeEventDisruption:(noticeId:string)=>request<Envelope<EventDisruptionNotice>>(`/event-disruption-notices/${encodeURIComponent(noticeId)}/acknowledge`,{method:"POST",idempotent:true,body:{}}),
   endEventBookingLink:(eventId:string,linkId:string)=>request<Envelope<EventBookingLink>>(`/events/${encodeURIComponent(eventId)}/booking-links/${encodeURIComponent(linkId)}/end`,{method:"POST",idempotent:true,body:{}}),

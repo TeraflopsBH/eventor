@@ -2865,6 +2865,56 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '412': { $ref: '#/components/responses/PreconditionFailed' }
         '422': { $ref: '#/components/responses/UnprocessableEntity' }
+  "/events/{eventId}/disruption-notices/{noticeId}/completion-evidence":
+    get:
+      tags: ["Event Disruption"]
+      operationId: readEventDisruptionCompletion
+      summary: "Review executed event decisions and retained response completion evidence"
+      description: "Current exact event.manage is checked before receipt lookup and after receipt/event locks. At most 50 executed same-event decisions are offered with actor-bound review fingerprints. Existing intentions, acknowledgement, event/booking facts and communication state are unchanged. Legacy terminal receipts retain null proof; no evidence is invented."
+      security: [{ StaffSession: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PEventId'
+        - $ref: '#/components/parameters/PNoticeId'
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, maximum: 100000, default: 0 }
+      responses:
+        '200':
+          description: "Private safe completion history and review candidates."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DisruptionCompletionReviewEnvelope' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: ["Event Disruption"]
+      operationId: recordEventDisruptionCompletion
+      summary: "Record a reviewed event response against executed owning evidence"
+      description: "Current exact event.manage is checked before lookup, after receipt/event locks and on cached retries. Requires the reviewed plan revision, an executed same-event decision and actor-bound fingerprint. Records immutable completion evidence and terminal response attribution, preserving earlier intentions and first acknowledgement. Does not execute another event change, acknowledge receipt, settle/amend a provider booking, send messages or change RSVP/attendance. Cancelled decisions map to cancel_event; postponed/rescheduled decisions map to postpone. Relocation and provider amendments require their own future evidence."
+      security: [{ StaffSession: [], StaffCsrf: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PEventId'
+        - $ref: '#/components/parameters/PNoticeId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DisruptionCompletionRequest' }
+      responses:
+        '201':
+          description: "One recorded immutable completion; read evidence for current acknowledgement/history."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DisruptionCompletionResultEnvelope' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
   "/event-disruption-notices/{noticeId}/resolve":
     post:
       tags: ["Event Disruption"]
@@ -10576,6 +10626,76 @@ components:
               maxItems: 50
               items: { $ref: '#/components/schemas/DisruptionResponsePlan' }
             nextOffset: { type: [integer, 'null'], minimum: 0, maximum: 100000 }
+    DisruptionCompletionRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedPlanRevision, decisionId, reviewFingerprint]
+      properties:
+        expectedPlanRevision: { type: integer, minimum: 0, maximum: 2147483647 }
+        decisionId: { type: string, format: uuid }
+        reviewFingerprint: { type: string, pattern: '^[a-f0-9]{64}$' }
+    DisruptionCompletionCandidate:
+      type: object
+      additionalProperties: false
+      required: [decision, resolutionKind, reviewFingerprint]
+      properties:
+        decision: { $ref: '#/components/schemas/ExecutedEventChangeDecision' }
+        resolutionKind: { type: string, enum: [postpone, cancel_event] }
+        reviewFingerprint: { type: string, pattern: '^[a-f0-9]{64}$' }
+    DisruptionCompletionEvidence:
+      type: object
+      additionalProperties: false
+      required: [completionId, recordedAt, reviewedPlanRevision, previousStatus, previousResolutionKind, resolutionKind, decision]
+      properties:
+        completionId: { type: string, format: uuid }
+        recordedAt: { type: string, format: date-time }
+        reviewedPlanRevision: { type: integer, minimum: 0 }
+        previousStatus: { type: string, enum: [received, acknowledged, in_progress] }
+        previousResolutionKind: { type: string, enum: [relocate, amend_booking, postpone, cancel_event, unresolved] }
+        resolutionKind: { type: string, enum: [postpone, cancel_event] }
+        decision: { $ref: '#/components/schemas/ExecutedEventChangeDecision' }
+    DisruptionCompletionReviewEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [receipt, eventTitle, eventRevision, eventStatus, canRecordCompletion, resolvedAt, completion, decisions, nextOffset]
+          properties:
+            receipt: { $ref: '#/components/schemas/EventDisruptionNotice' }
+            eventTitle: { type: string }
+            eventRevision: { type: integer, minimum: 1 }
+            eventStatus: { type: string, enum: [draft, planned, ready_for_approval, approved, scheduled, active, completed, postponed, cancelled, archived] }
+            canRecordCompletion: { type: boolean }
+            resolvedAt: { type: [string, 'null'], format: date-time }
+            completion:
+              oneOf:
+                - $ref: '#/components/schemas/DisruptionCompletionEvidence'
+                - type: 'null'
+            decisions:
+              type: array
+              maxItems: 50
+              items: { $ref: '#/components/schemas/DisruptionCompletionCandidate' }
+            nextOffset: { type: [integer, 'null'], minimum: 0, maximum: 100000 }
+    DisruptionCompletionResultEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [completionId, noticeId, eventId, eventDecisionId, status, resolutionKind, resolvedAt]
+          properties:
+            completionId: { type: string, format: uuid }
+            noticeId: { type: string, format: uuid }
+            eventId: { type: string, format: uuid }
+            eventDecisionId: { type: string, format: uuid }
+            status: { type: string, const: resolved }
+            resolutionKind: { type: string, enum: [postpone, cancel_event] }
+            resolvedAt: { type: string, format: date-time }
     DisruptionResolutionRequest:
       type: object
       required: [resolutionKind]
