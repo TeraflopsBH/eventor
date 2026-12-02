@@ -42,6 +42,8 @@
 
 | [0033 — reviewed booking date-change requests](0033-reviewed-booking-date-change-requests.md) | Accepted bounded implementation | Immutable time-only requests preserve original confirmation/reservations; effective commercial amendment and notification remain separate. |
 
+| [0034 — booking commercial post-lock authority](0034-booking-commercial-post-lock-authority.md) | Accepted | Existing commercial confirmation requires the unchanged organization permission after draft/offer/revision/booking waits and before fresh return; protected retries and business history remain intact. |
+
 ## Explicit transition — ADR 0015 → ADR 0025
 
 Read both decisions. ADR 0025 is accepted and supersedes only the blanket managed non-platform permission provision of ADR 0015 as future design. Email-first authentication, actual actor, selected-tenant RLS, independent memberships, compatible host designation and workspace switching survive. Current deployed behavior is not changed by documentation: inventory effective direct and indirect access, approve exact allowlist and recovery, preserve independent roles, verify populated migration, revoke/re-evaluate affected sessions, and safely activate at PAC M0/M1. Until activation, do not pretend the new model is deployed or expand legacy grants. No other supersession inferred from a cross-reference. The 24 ADRs embedded in the approved Blueprint archive are the original pinned snapshot; ADR 0025 is a separately accepted companion, not an alteration of that snapshot.

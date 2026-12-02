@@ -40,3 +40,7 @@ The initial time-only flow must explicitly preserve interval duration/relative o
 Effective fulfillment follows only after the impact inventory, versioned source binding, exact offer/customer/approval evidence, replacement/capacity locking, original-before-replacement rollback, stale cancellation/capability handling and recovery tests are complete. No cancellation, refund or money movement is implied by a request.
 
 The first bounded intake is specified in [ADR 0033](../decisions/0033-reviewed-booking-date-change-requests.md): immutable date-change requests under existing booking management. Its new source reader also references original confirmed snapshots. Treat it as an additional consumer before effective amendment activation; the nine-row inventory above describes the pre-intake audit point, not an assertion that no later consumers exist. No current-terms consumer has been redirected or original source anchor repurposed.
+
+## Commercial confirmation retry follow-up
+
+The continuing inventory reproduced an expired organization confirmation grant still returning an existing booking receipt after each draft/offer/offer-revision/booking wait. Reservation conversion cannot guard that replay because it is not invoked. [ADR 0034](../decisions/0034-booking-commercial-post-lock-authority.md) retains the existing commercial permission/scope and source rules while adding current-authority checks around those waits and fresh completion. This is separate from the earlier exact-booking reservation correction and does not activate commercial amendments.
