@@ -229,6 +229,7 @@ BEGIN
      AND relation.relname NOT IN (
        'booking_offer_capability_lookup',
        'booking_offer_email_delivery_tenant_queue',
+       'booking_disruption_email_tenant_queue',
        'booking_offer_expiry_tenant_queue',
        'guest_invitation_capability_lookup',
        'invitation_delivery_tenant_queue',
@@ -245,7 +246,7 @@ BEGIN
 
   -- Global routing, platform control-plane and worker-queue indexes intentionally bypass tenant RLS,
   -- so they must remain inaccessible except for the worker's tenant-key-only
-  -- SELECT on the three queue directories.
+  -- SELECT on the four queue directories.
   IF EXISTS (
     SELECT 1
       FROM pg_class relation
@@ -258,6 +259,7 @@ BEGIN
        AND relation.relname IN (
          'booking_offer_capability_lookup',
          'booking_offer_email_delivery_tenant_queue',
+       'booking_disruption_email_tenant_queue',
          'booking_offer_expiry_tenant_queue',
          'guest_invitation_capability_lookup',
          'invitation_delivery_tenant_queue',
@@ -275,6 +277,7 @@ BEGIN
            AND NOT (
              relation.relname IN (
                'booking_offer_email_delivery_tenant_queue',
+       'booking_disruption_email_tenant_queue',
                'booking_offer_expiry_tenant_queue',
                'invitation_delivery_tenant_queue'
              )
@@ -285,7 +288,8 @@ BEGIN
   )
   OR NOT has_table_privilege('eventor_worker','eogp.booking_offer_email_delivery_tenant_queue','SELECT')
   OR NOT has_table_privilege('eventor_worker','eogp.booking_offer_expiry_tenant_queue','SELECT')
-  OR NOT has_table_privilege('eventor_worker','eogp.invitation_delivery_tenant_queue','SELECT') THEN
+  OR NOT has_table_privilege('eventor_worker','eogp.invitation_delivery_tenant_queue','SELECT')
+  OR NOT has_table_privilege('eventor_worker','eogp.booking_disruption_email_tenant_queue','SELECT') THEN
     RAISE EXCEPTION 'global routing/queue index privileges exceed their explicit least-privilege contract';
   END IF;
 

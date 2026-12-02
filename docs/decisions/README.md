@@ -44,6 +44,8 @@
 
 | [0034 — booking commercial post-lock authority](0034-booking-commercial-post-lock-authority.md) | Accepted | Existing commercial confirmation requires the unchanged organization permission after draft/offer/revision/booking waits and before fresh return; protected retries and business history remain intact. |
 
+| [0035 — reviewed provider notice email delivery](0035-reviewed-provider-notice-email-delivery.md) | Accepted bounded implementation; unpublished verification | Explicit booking-contact dispatch through existing SMTP, immutable revisions, fenced attempts and audited uncertainty reconciliation; no recipient policy or booking/event authority inferred. |
+
 ## Explicit transition — ADR 0015 → ADR 0025
 
 Read both decisions. ADR 0025 is accepted and supersedes only the blanket managed non-platform permission provision of ADR 0015 as future design. Email-first authentication, actual actor, selected-tenant RLS, independent memberships, compatible host designation and workspace switching survive. Current deployed behavior is not changed by documentation: inventory effective direct and indirect access, approve exact allowlist and recovery, preserve independent roles, verify populated migration, revoke/re-evaluate affected sessions, and safely activate at PAC M0/M1. Until activation, do not pretend the new model is deployed or expand legacy grants. No other supersession inferred from a cross-reference. The 24 ADRs embedded in the approved Blueprint archive are the original pinned snapshot; ADR 0025 is a separately accepted companion, not an alteration of that snapshot.

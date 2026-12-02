@@ -1,3 +1,4 @@
+import {renderBookingDisruptionEmail,validateBookingDisruptionRecipient,type BookingDisruptionEmailFacts} from "./booking-disruption-email.js";
 import { availableStaffCapabilities, availableStaffWorkspaces, type WorkspaceGrant } from "./staff-workspaces.js";
 import { isUuid, uuidPattern } from "./uuid.js";
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
@@ -4092,6 +4093,118 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
         recordedByMembershipId:data.recordedByMembershipId,sourceBookingRevision:data.sourceBookingRevision,sourceReferenceStartsAt:data.sourceReferenceStartsAt,
         proposedReferenceStartsAt:data.proposedReferenceStartsAt,blocks:data.blocks,reason};
     }));
+
+  const noticeInput=(bodyKeys:readonly string[],queryKeys:readonly string[]=[])=>async(request:FastifyRequest)=>{
+    for(const [value,keys] of [[request.body,bodyKeys],[request.query,queryKeys]] as const){
+      if(value&&typeof value==="object"&&!Array.isArray(value)&&Object.keys(value).some(key=>!keys.includes(key)))throw new ApiError(400,"VALIDATION_FAILED","Unsupported booking notice delivery fields.");
+    }
+  };
+  const noticeEmailPath="/bookings/:bookingId/disruption-notices/:noticeId/email-deliveries";
+  const noticeEmailParams={type:"object",additionalProperties:false,required:["bookingId","noticeId"],properties:{bookingId:{type:"string",pattern:uuidPattern},noticeId:{type:"string",pattern:uuidPattern}}} as const;
+  const noticeDeliveryPath="/bookings/:bookingId/notice-email-deliveries/:deliveryId";
+  const noticeDeliveryParams={type:"object",additionalProperties:false,required:["bookingId","deliveryId"],properties:{bookingId:{type:"string",pattern:uuidPattern},deliveryId:{type:"string",pattern:uuidPattern}}} as const;
+  const noticePageQuery={type:"object",additionalProperties:false,properties:{offset:{type:"integer",minimum:0,maximum:100000}}} as const;
+  const noticeLanguage={type:"string",enum:["en","bs-BA"]} as const;
+  const noticeRecord=(value:unknown):Record<string,unknown>=>{
+    if(!value||typeof value!=="object"||Array.isArray(value))throw new ApiError(500,"BOOKING_NOTICE_PROJECTION_INVALID","The booking notice delivery could not be read.");
+    return value as Record<string,unknown>;
+  };
+  const noticeReceipt=(value:unknown)=>{
+    const data=noticeRecord(value);
+    return {deliveryId:data.deliveryId,noticeId:data.noticeId,contactId:data.contactId,status:data.status,attemptCount:data.attemptCount,deliveryRevision:data.deliveryRevision,
+      createdAt:data.createdAt,updatedAt:data.updatedAt,submissionRecordedAt:data.submissionRecordedAt,failureCode:data.failureCode,supersedesDeliveryId:data.supersedesDeliveryId};
+  };
+  const noticeContact=(value:unknown,organizationId:string,kind:"email"|"other"):string|null=>{
+    if(value===null||value===undefined)return null;
+    if(!dependencies.contactEncryptionKey||dependencies.contactEncryptionKey.length!==32)throw new ApiError(503,"BOOKING_NOTICE_CONTACT_UNAVAILABLE","Booking contact decryption is currently unavailable.");
+    if(typeof value!=="string"||value.length>20000||!value.match(/^[a-f0-9]+$/)||value.length%2)return null;
+    try{const text=decryptContactValue(Buffer.from(value,"hex"),dependencies.contactEncryptionKey,{organizationId,contactKind:kind});return kind==="email"?validateBookingDisruptionRecipient(text):text;}catch{return null;}
+  };
+  const noticeMessage=(value:unknown)=>{try{return renderBookingDisruptionEmail(noticeRecord(value) as unknown as BookingDisruptionEmailFacts);}catch{return null;}};
+  const noticePreview=(value:unknown,organizationId:string)=>{
+    const data=noticeRecord(value),facts=noticeRecord(data.facts),sender=noticeRecord(data.sender),name=noticeContact(data.contactDisplayNameCiphertext,organizationId,"other"),email=noticeContact(data.recipientCiphertext,organizationId,"email");
+    const message=data.supported===true?noticeMessage(facts):null;
+    const supported=data.supported===true&&name!==null&&email!==null&&message!==null;
+    return {bookingId:data.bookingId,bookingCode:data.bookingCode,contactId:data.contactId,partyRole:data.partyRole,contactName:name,recipientEmail:email,locale:facts.locale,
+      sender:{name:sender.name,email:sender.email,replyTo:sender.replyTo},supported,canQueue:supported&&data.canQueue===true,message:supported?message:null,
+      existingDelivery:data.existingDelivery?noticeReceipt(data.existingDelivery):null,reviewFingerprint:data.reviewFingerprint};
+  };
+  server.get<{Params:{bookingId:string};Querystring:{offset?:number}}>("/bookings/:bookingId/notice-email-contacts",{
+    preValidation:noticeInput([], ["offset"]),schema:{params:bookingNoticeParams,querystring:noticePageQuery},
+  },(request,reply)=>{
+    const principal=registryPrincipal(request);
+    return withRegistryRead(reply,principal,"SELECT eogp.list_booking_disruption_email_contacts($1::uuid,$3::uuid,$2::uuid,$4::integer) AS result",[request.params.bookingId,request.query.offset??0],value=>{
+      const data=noticeRecord(value);if(!Array.isArray(data.contacts)||data.contacts.length>50)throw new ApiError(500,"BOOKING_NOTICE_PROJECTION_INVALID","The booking contact choices could not be read.");
+      return {contacts:data.contacts.map(value=>{const row=noticeRecord(value),name=noticeContact(row.displayNameCiphertext,principal.organizationId,"other"),email=noticeContact(row.emailCiphertext,principal.organizationId,"email");return{contactId:row.contactId,partyRole:row.partyRole,displayName:name,email,isPrimary:row.isPrimary===true,usable:name!==null&&email!==null};}),nextOffset:data.nextOffset};
+    });
+  });
+  type NoticeEmailPreviewBody=JsonRequestBody<"/bookings/{bookingId}/disruption-notices/{noticeId}/email-deliveries/preview","post">;
+  server.post<{Params:{bookingId:string;noticeId:string};Body:NoticeEmailPreviewBody}>(`${noticeEmailPath}/preview`,{
+    preValidation:noticeInput(["contactId","locale"]),schema:{params:noticeEmailParams,body:{type:"object",additionalProperties:false,required:["contactId","locale"],properties:{contactId:{type:"string",pattern:uuidPattern},locale:noticeLanguage}}},
+  },(request,reply)=>{
+    const principal=registryPrincipal(request);
+    return withRegistryRead(reply,principal,"SELECT eogp.preview_booking_disruption_email($1::uuid,$3::uuid,$2::uuid,$4::uuid,$5::uuid,$6::text) AS result",[request.params.bookingId,request.params.noticeId,request.body.contactId,request.body.locale],value=>noticePreview(value,principal.organizationId));
+  });
+  server.get<{Params:{bookingId:string;noticeId:string};Querystring:{offset?:number}}>(noticeEmailPath,{
+    preValidation:noticeInput([], ["offset"]),schema:{params:noticeEmailParams,querystring:noticePageQuery},
+  },(request,reply)=>withRegistryRead(reply,registryPrincipal(request),
+    "SELECT eogp.list_booking_disruption_email_history($1::uuid,$3::uuid,$2::uuid,$4::uuid,$5::integer) AS result",[request.params.bookingId,request.params.noticeId,request.query.offset??0],value=>{
+      const data=noticeRecord(value);if(!Array.isArray(data.deliveries)||data.deliveries.length>50)throw new ApiError(500,"BOOKING_NOTICE_PROJECTION_INVALID","The delivery history could not be read.");return{deliveries:data.deliveries.map(noticeReceipt),nextOffset:data.nextOffset};
+    }));
+  type QueueNoticeEmailBody=JsonRequestBody<"/bookings/{bookingId}/disruption-notices/{noticeId}/email-deliveries","post">;
+  server.post<{Params:{bookingId:string;noticeId:string};Body:QueueNoticeEmailBody}>(noticeEmailPath,{
+    preValidation:noticeInput(["contactId","locale","reviewFingerprint"]),schema:{params:noticeEmailParams,headers:idempotencyHeaders,body:{type:"object",additionalProperties:false,required:["contactId","locale","reviewFingerprint"],properties:{contactId:{type:"string",pattern:uuidPattern},locale:noticeLanguage,reviewFingerprint:{type:"string",pattern:"^[a-f0-9]{64}$"}}}},
+  },(request,reply)=>{
+    const principal=registryPrincipal(request),input={bookingId:request.params.bookingId.toLowerCase(),noticeId:request.params.noticeId.toLowerCase(),body:{...request.body,contactId:request.body.contactId.toLowerCase()}};
+    const scope=[principal.organizationId,input.bookingId,principal.membershipId,input.noticeId,input.body.contactId,input.body.locale];
+    const authorize=async(client:PoolClient)=>{await client.query("SELECT eogp.assert_booking_disruption_email_permission($1::uuid,$2::uuid,$3::uuid)",scope.slice(0,3));};
+    return withCommand(request,reply.header("cache-control","no-store, private"),"booking.disruption_email.queue",input,async client=>{
+      await authorize(client);
+      const current=await client.query<ResultRow>("SELECT eogp.preview_booking_disruption_email($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid,$6::text) AS result",scope);
+      const prepared=noticePreview(current.rows[0]?.result,principal.organizationId);
+      if(prepared.reviewFingerprint!==input.body.reviewFingerprint)throw new ApiError(412,"PRECONDITION_FAILED","The notice delivery review changed. Reload and review again.");
+      if(!prepared.canQueue)throw new ApiError(422,"BOOKING_NOTICE_EMAIL_UNAVAILABLE","The selected notice, contact or SMTP configuration requires another review.");
+      const result=await client.query<ResultRow>("SELECT eogp.queue_booking_disruption_email($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid,$6::text,$7::text) AS result",[...scope,input.body.reviewFingerprint]);
+      return noticeReceipt(result.rows[0]?.result);
+    },authorize,201);
+  });
+  const noticeDetail=(value:unknown,organizationId:string)=>{
+      const data=noticeRecord(value),name=noticeContact(data.contactDisplayNameCiphertext,organizationId,"other"),email=noticeContact(data.recipientCiphertext,organizationId,"email"),message=noticeMessage(data.facts);
+      if(!Array.isArray(data.attempts)||data.attempts.length>5)throw new ApiError(500,"BOOKING_NOTICE_PROJECTION_INVALID","The delivery attempts could not be read.");
+      const attempts=data.attempts.map(value=>{const a=noticeRecord(value);return{attemptId:a.attemptId,attemptNumber:a.attemptNumber,claimedAt:a.claimedAt,leaseExpiresAt:a.leaseExpiresAt,outcome:a.outcome,failureCode:a.failureCode,providerMessageReference:a.providerMessageReference,recordedAt:a.recordedAt};});
+      let reconciliation:Record<string,unknown>|null=null;
+      if(data.reconciliation){const r=noticeRecord(data.reconciliation);if(typeof r.reasonCiphertext!=="string"||!r.reasonCiphertext.match(/^[a-f0-9]+$/)||r.reasonCiphertext.length%2)throw new ApiError(500,"BOOKING_NOTICE_REASON_INVALID","The stored delivery explanation could not be read.");
+        if(!dependencies.privateFieldEncryptionKey||dependencies.privateFieldEncryptionKey.length!==32)throw new ApiError(503,"PRIVATE_FIELD_ENCRYPTION_UNAVAILABLE","Private delivery explanations are currently unavailable.");
+        let reason:string;try{reason=decryptPrivateText(Buffer.from(r.reasonCiphertext,"hex"),dependencies.privateFieldEncryptionKey);}catch{throw new ApiError(500,"BOOKING_NOTICE_REASON_INVALID","The stored delivery explanation could not be read.");}
+        reconciliation={reconciliationId:r.reconciliationId,outcome:r.outcome,recordedAt:r.recordedAt,recordedByMembershipId:r.recordedByMembershipId,reason,providerMessageReference:r.providerMessageReference};
+      }
+      return{delivery:noticeReceipt(data.delivery),partyRole:data.partyRole,contactName:name,recipientEmail:email,requestedByMembershipId:data.requestedByMembershipId,providerMessageReference:data.providerMessageReference,message,attempts,reconciliation,canReconcile:data.canReconcile===true&&name!==null&&email!==null&&message!==null,reviewFingerprint:data.reviewFingerprint};
+  };
+  server.get<{Params:{bookingId:string;deliveryId:string}}>(noticeDeliveryPath,{preValidation:noticeInput([]),schema:{params:noticeDeliveryParams}},(request,reply)=>{
+    const principal=registryPrincipal(request);
+    return withRegistryRead(reply,principal,"SELECT eogp.read_booking_disruption_email_detail($1::uuid,$3::uuid,$2::uuid,$4::uuid) AS result",[request.params.bookingId,request.params.deliveryId],value=>{
+      return noticeDetail(value,principal.organizationId);
+    });
+  });
+  type ReconcileNoticeEmailBody=JsonRequestBody<"/bookings/{bookingId}/notice-email-deliveries/{deliveryId}/reconcile","post">;
+  server.post<{Params:{bookingId:string;deliveryId:string};Body:ReconcileNoticeEmailBody}>(`${noticeDeliveryPath}/reconcile`,{
+    preValidation:noticeInput(["outcome","reviewFingerprint","reason","providerMessageReference"]),schema:{params:noticeDeliveryParams,headers:idempotencyHeaders,body:{type:"object",additionalProperties:false,required:["outcome","reviewFingerprint","reason","providerMessageReference"],properties:{outcome:{type:"string",enum:["confirmed_sent","confirmed_not_sent"]},reviewFingerprint:{type:"string",pattern:"^[a-f0-9]{64}$"},reason:{type:"string",minLength:3,maxLength:2000},providerMessageReference:{type:["string","null"],maxLength:998}}}},
+  },(request,reply)=>{
+    const principal=registryPrincipal(request),reason=request.body.reason.trim(),reference=request.body.providerMessageReference?.trim()||null;
+    if(reason.length<3||/[\p{Cs}\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/u.test(reason)||(reference!==null&&/[\p{Cc}\p{Cs}]/u.test(reference)))throw new ApiError(422,"REASON_REQUIRED","Enter valid delivery evidence and an internal explanation.");
+    const input={bookingId:request.params.bookingId.toLowerCase(),deliveryId:request.params.deliveryId.toLowerCase(),body:{...request.body,reason,providerMessageReference:reference}},scope=[principal.organizationId,input.bookingId,principal.membershipId,input.deliveryId];
+    const authorize=async(client:PoolClient)=>{await client.query("SELECT eogp.assert_booking_disruption_email_permission($1::uuid,$2::uuid,$3::uuid)",scope.slice(0,3));};
+    return withCommand(request,reply.header("cache-control","no-store, private"),"booking.disruption_email.reconcile",input,async client=>{
+      await authorize(client);
+      await client.query("SELECT eogp.lock_booking_disruption_email_reconciliation($1::uuid,$2::uuid,$3::uuid,$4::uuid)",scope);
+      const current=await client.query<ResultRow>("SELECT eogp.read_booking_disruption_email_detail($1::uuid,$2::uuid,$3::uuid,$4::uuid) AS result",scope);
+      const prepared=noticeDetail(current.rows[0]?.result,principal.organizationId);
+      if(prepared.reviewFingerprint!==input.body.reviewFingerprint)throw new ApiError(412,"PRECONDITION_FAILED","The delivery review changed. Reload and review again.");
+      if(!prepared.canReconcile)throw new ApiError(422,"BOOKING_NOTICE_EMAIL_UNAVAILABLE","This delivery requires another private evidence review.");
+      const cipher=encryptPrivateText(reason,dependencies.privateFieldEncryptionKey);
+      const result=await client.query<ResultRow>("SELECT eogp.reconcile_booking_disruption_email($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::text,$6::text,$7::bytea,$8::text) AS result",[...scope,input.body.outcome,input.body.reviewFingerprint,cipher,reference]);return noticeReceipt(result.rows[0]?.result);
+    },authorize,200);
+  });
 
   type BookingCollaborationBody=JsonRequestBody<"/bookings/{bookingId}/collaboration-grants","post">;
   server.post<{Params:{bookingId:string};Body:BookingCollaborationBody}>("/bookings/:bookingId/collaboration-grants",{

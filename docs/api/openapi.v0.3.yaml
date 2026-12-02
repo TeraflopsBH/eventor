@@ -42,6 +42,318 @@ tags:
   - name: Jobs
   - name: Audit
 paths:
+  /bookings/{bookingId}/notice-email-contacts:
+    get:
+      tags:
+      - Booking Administration
+      operationId: listBookingNoticeEmailContacts
+      summary: Read purpose-scoped contact choices for a booking notice
+      description: Requires current organization or exact-booking booking.manage before
+        lookup, after waits and on cached retries. Uses only the selected booking contact
+        and immutable public notice. No arbitrary recipient/message, SMTP administration,
+        guest information, event decision, booking amendment or acknowledgement. Private
+        fields are purpose-audited; all responses use no-store. SMTP submission is separate
+        from inbox delivery. Unknown acceptance requires explicit evidence reconciliation
+        before a new reviewed replacement. No automatic recipient policy or PAC grant
+        is activated.
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/PBookingId'
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          default: 0
+      responses:
+        '200':
+          description: Purpose-scoped booking notice email response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingNoticeEmailContactsEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /bookings/{bookingId}/disruption-notices/{noticeId}/email-deliveries/preview:
+    post:
+      tags:
+      - Booking Administration
+      operationId: previewBookingNoticeEmail
+      summary: Review the exact public notice message and named contact
+      description: Requires current organization or exact-booking booking.manage before
+        lookup, after waits and on cached retries. Uses only the selected booking contact
+        and immutable public notice. No arbitrary recipient/message, SMTP administration,
+        guest information, event decision, booking amendment or acknowledgement. Private
+        fields are purpose-audited; all responses use no-store. SMTP submission is separate
+        from inbox delivery. Unknown acceptance requires explicit evidence reconciliation
+        before a new reviewed replacement. No automatic recipient policy or PAC grant
+        is activated.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/PBookingId'
+      - name: noticeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Purpose-scoped booking notice email response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingNoticeEmailPreviewEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingNoticeEmailPreviewInput'
+  /bookings/{bookingId}/disruption-notices/{noticeId}/email-deliveries:
+    get:
+      tags:
+      - Booking Administration
+      operationId: listBookingNoticeEmailHistory
+      summary: Read bounded notice delivery metadata
+      description: Requires current organization or exact-booking booking.manage before
+        lookup, after waits and on cached retries. Uses only the selected booking contact
+        and immutable public notice. No arbitrary recipient/message, SMTP administration,
+        guest information, event decision, booking amendment or acknowledgement. Private
+        fields are purpose-audited; all responses use no-store. SMTP submission is separate
+        from inbox delivery. Unknown acceptance requires explicit evidence reconciliation
+        before a new reviewed replacement. No automatic recipient policy or PAC grant
+        is activated.
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/PBookingId'
+      - name: noticeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          default: 0
+      responses:
+        '200':
+          description: Purpose-scoped booking notice email response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingNoticeEmailHistoryEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags:
+      - Booking Administration
+      operationId: queueBookingNoticeEmail
+      summary: Queue an explicitly reviewed notice or failed-delivery replacement
+      description: Requires current organization or exact-booking booking.manage before
+        lookup, after waits and on cached retries. Uses only the selected booking contact
+        and immutable public notice. No arbitrary recipient/message, SMTP administration,
+        guest information, event decision, booking amendment or acknowledgement. Private
+        fields are purpose-audited; all responses use no-store. SMTP submission is separate
+        from inbox delivery. Unknown acceptance requires explicit evidence reconciliation
+        before a new reviewed replacement. No automatic recipient policy or PAC grant
+        is activated.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/PBookingId'
+      - name: noticeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: Purpose-scoped booking notice email response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingNoticeEmailReceiptEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QueueBookingNoticeEmailInput'
+  /bookings/{bookingId}/notice-email-deliveries/{deliveryId}:
+    get:
+      tags:
+      - Booking Administration
+      operationId: readBookingNoticeEmailDetail
+      summary: Read private destination, immutable message and transport evidence
+      description: Requires current organization or exact-booking booking.manage before
+        lookup, after waits and on cached retries. Uses only the selected booking contact
+        and immutable public notice. No arbitrary recipient/message, SMTP administration,
+        guest information, event decision, booking amendment or acknowledgement. Private
+        fields are purpose-audited; all responses use no-store. SMTP submission is separate
+        from inbox delivery. Unknown acceptance requires explicit evidence reconciliation
+        before a new reviewed replacement. No automatic recipient policy or PAC grant
+        is activated.
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/PBookingId'
+      - name: deliveryId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Purpose-scoped booking notice email response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingNoticeEmailDetailEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /bookings/{bookingId}/notice-email-deliveries/{deliveryId}/reconcile:
+    post:
+      tags:
+      - Booking Administration
+      operationId: reconcileBookingNoticeEmail
+      summary: Record verified evidence for an uncertain submission
+      description: Requires current organization or exact-booking booking.manage before
+        lookup, after waits and on cached retries. Uses only the selected booking contact
+        and immutable public notice. No arbitrary recipient/message, SMTP administration,
+        guest information, event decision, booking amendment or acknowledgement. Private
+        fields are purpose-audited; all responses use no-store. SMTP submission is separate
+        from inbox delivery. Unknown acceptance requires explicit evidence reconciliation
+        before a new reviewed replacement. No automatic recipient policy or PAC grant
+        is activated.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/PBookingId'
+      - name: deliveryId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Purpose-scoped booking notice email response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingNoticeEmailReceiptEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReconcileBookingNoticeEmailInput'
   /bookings/{bookingId}/date-change-requests:
     get:
       tags:
@@ -9646,6 +9958,436 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    BookingNoticeEmailReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - deliveryId
+      - noticeId
+      - contactId
+      - status
+      - attemptCount
+      - deliveryRevision
+      - createdAt
+      - updatedAt
+      - submissionRecordedAt
+      - failureCode
+      - supersedesDeliveryId
+      properties:
+        deliveryId:
+          type: string
+          format: uuid
+        noticeId:
+          type: string
+          format: uuid
+        contactId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - queued
+          - sending
+          - sent
+          - failed
+          - uncertain
+        attemptCount:
+          type: integer
+          minimum: 0
+          maximum: 5
+        deliveryRevision:
+          type: integer
+          minimum: 1
+          maximum: 2147483646
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        submissionRecordedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        failureCode:
+          type:
+          - string
+          - 'null'
+        supersedesDeliveryId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+    BookingNoticeEmailMessage:
+      type: object
+      additionalProperties: false
+      required:
+      - subject
+      - text
+      properties:
+        subject:
+          type: string
+        text:
+          type: string
+    BookingNoticeEmailContactsEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+      - data
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required:
+          - contacts
+          - nextOffset
+          properties:
+            contacts:
+              type: array
+              maxItems: 50
+              items:
+                type: object
+                additionalProperties: false
+                required:
+                - contactId
+                - partyRole
+                - displayName
+                - email
+                - isPrimary
+                - usable
+                properties:
+                  contactId:
+                    type: string
+                    format: uuid
+                  partyRole:
+                    type: string
+                  displayName:
+                    type:
+                    - string
+                    - 'null'
+                  email:
+                    type:
+                    - string
+                    - 'null'
+                  isPrimary:
+                    type: boolean
+                  usable:
+                    type: boolean
+            nextOffset:
+              type:
+              - integer
+              - 'null'
+              minimum: 0
+              maximum: 100000
+    BookingNoticeEmailPreviewEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+      - data
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required:
+          - bookingId
+          - bookingCode
+          - contactId
+          - partyRole
+          - contactName
+          - recipientEmail
+          - locale
+          - sender
+          - supported
+          - canQueue
+          - message
+          - existingDelivery
+          - reviewFingerprint
+          properties:
+            bookingId:
+              type: string
+              format: uuid
+            bookingCode:
+              type: string
+            contactId:
+              type: string
+              format: uuid
+            partyRole:
+              type: string
+            contactName:
+              type:
+              - string
+              - 'null'
+            recipientEmail:
+              type:
+              - string
+              - 'null'
+            locale:
+              type: string
+              enum:
+              - en
+              - bs-BA
+            sender:
+              type: object
+              additionalProperties: false
+              required:
+              - name
+              - email
+              - replyTo
+              properties:
+                name:
+                  type:
+                  - string
+                  - 'null'
+                email:
+                  type:
+                  - string
+                  - 'null'
+                replyTo:
+                  type:
+                  - string
+                  - 'null'
+            supported:
+              type: boolean
+            canQueue:
+              type: boolean
+            message:
+              anyOf:
+              - $ref: '#/components/schemas/BookingNoticeEmailMessage'
+              - type: 'null'
+            existingDelivery:
+              anyOf:
+              - $ref: '#/components/schemas/BookingNoticeEmailReceipt'
+              - type: 'null'
+            reviewFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+    BookingNoticeEmailHistoryEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+      - data
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required:
+          - deliveries
+          - nextOffset
+          properties:
+            deliveries:
+              type: array
+              maxItems: 50
+              items:
+                $ref: '#/components/schemas/BookingNoticeEmailReceipt'
+            nextOffset:
+              type:
+              - integer
+              - 'null'
+              minimum: 0
+              maximum: 100000
+    BookingNoticeEmailReceiptEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+      - data
+      properties:
+        data:
+          $ref: '#/components/schemas/BookingNoticeEmailReceipt'
+    BookingNoticeEmailDetailEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+      - data
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required:
+          - delivery
+          - partyRole
+          - contactName
+          - recipientEmail
+          - requestedByMembershipId
+          - providerMessageReference
+          - message
+          - attempts
+          - reconciliation
+          - canReconcile
+          - reviewFingerprint
+          properties:
+            delivery:
+              $ref: '#/components/schemas/BookingNoticeEmailReceipt'
+            partyRole:
+              type: string
+            contactName:
+              type:
+              - string
+              - 'null'
+            recipientEmail:
+              type:
+              - string
+              - 'null'
+            requestedByMembershipId:
+              type: string
+              format: uuid
+            providerMessageReference:
+              type:
+              - string
+              - 'null'
+            message:
+              anyOf:
+              - $ref: '#/components/schemas/BookingNoticeEmailMessage'
+              - type: 'null'
+            attempts:
+              type: array
+              maxItems: 5
+              items:
+                type: object
+                additionalProperties: false
+                required:
+                - attemptId
+                - attemptNumber
+                - claimedAt
+                - leaseExpiresAt
+                - outcome
+                - failureCode
+                - providerMessageReference
+                - recordedAt
+                properties:
+                  attemptId:
+                    type: string
+                    format: uuid
+                  attemptNumber:
+                    type: integer
+                    minimum: 1
+                    maximum: 5
+                  claimedAt:
+                    type: string
+                    format: date-time
+                  leaseExpiresAt:
+                    type: string
+                    format: date-time
+                  outcome:
+                    type:
+                    - string
+                    - 'null'
+                    enum:
+                    - sent
+                    - failed
+                    - uncertain
+                    - null
+                  failureCode:
+                    type:
+                    - string
+                    - 'null'
+                  providerMessageReference:
+                    type:
+                    - string
+                    - 'null'
+                  recordedAt:
+                    type:
+                    - string
+                    - 'null'
+                    format: date-time
+            reconciliation:
+              anyOf:
+              - type: object
+                additionalProperties: false
+                required:
+                - reconciliationId
+                - outcome
+                - recordedAt
+                - recordedByMembershipId
+                - reason
+                - providerMessageReference
+                properties:
+                  reconciliationId:
+                    type: string
+                    format: uuid
+                  outcome:
+                    type: string
+                    enum:
+                    - confirmed_sent
+                    - confirmed_not_sent
+                  recordedAt:
+                    type: string
+                    format: date-time
+                  recordedByMembershipId:
+                    type: string
+                    format: uuid
+                  reason:
+                    type: string
+                  providerMessageReference:
+                    type:
+                    - string
+                    - 'null'
+              - type: 'null'
+            canReconcile:
+              type: boolean
+            reviewFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+    BookingNoticeEmailPreviewInput:
+      type: object
+      additionalProperties: false
+      required:
+      - contactId
+      - locale
+      properties:
+        contactId:
+          type: string
+          format: uuid
+        locale:
+          type: string
+          enum:
+          - en
+          - bs-BA
+    QueueBookingNoticeEmailInput:
+      type: object
+      additionalProperties: false
+      required:
+      - contactId
+      - locale
+      - reviewFingerprint
+      properties:
+        contactId:
+          type: string
+          format: uuid
+        locale:
+          type: string
+          enum:
+          - en
+          - bs-BA
+        reviewFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+    ReconcileBookingNoticeEmailInput:
+      type: object
+      additionalProperties: false
+      required:
+      - outcome
+      - reviewFingerprint
+      - reason
+      - providerMessageReference
+      properties:
+        outcome:
+          type: string
+          enum:
+          - confirmed_sent
+          - confirmed_not_sent
+        reviewFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 2000
+        providerMessageReference:
+          type:
+          - string
+          - 'null'
+          maxLength: 998
     BookingDateChangeBlock:
       type: object
       additionalProperties: false
