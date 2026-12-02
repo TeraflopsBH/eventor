@@ -617,6 +617,9 @@ jobs:
       - name: Verify committed booking-hold fixture persistence as owner
         run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/booking_fixture_persistence_smoke.sql
 
+      - name: Verify booking reservation authority after contended locks
+        run: node apps/api/scripts/booking-reservation-authority-concurrency-smoke.mjs
+
       - name: Verify permission-gated booking reservation conversion as runtime
         run: psql "$RUNTIME_URL" -X -v ON_ERROR_STOP=1 -f tests/database/booking_confirmation_runtime_smoke.sql
 

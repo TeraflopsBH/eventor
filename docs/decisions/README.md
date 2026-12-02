@@ -38,6 +38,7 @@
 | [0029 — event-change review foundation](0029-event-change-review-foundation.md) | Accepted | Safe event-owned request/decision history; existing action authority is rechecked after event locks. |
 | [0030 — reviewed event-change controls](0030-reviewed-event-change-controls.md) | Accepted | Scoped private explanations, immutable requester/approver withdrawal and fingerprinted execution; legacy commands and separate booking/communications authority retained. |
 | [0031 — event disruption completion evidence](0031-event-disruption-completion-evidence.md) | Accepted | Explicit completion links actual same-event executed decisions, preserving prior intentions, first acknowledgement and independent provider/communications obligations. |
+| [0032 — booking reservation post-lock authority](0032-booking-reservation-post-lock-authority.md) | Accepted | Existing exact reservation conversion/release permissions are checked after booking locks and before return; expiry rolls back partial effects. |
 
 ## Explicit transition — ADR 0015 → ADR 0025
 
