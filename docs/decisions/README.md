@@ -44,7 +44,7 @@
 
 | [0034 — booking commercial post-lock authority](0034-booking-commercial-post-lock-authority.md) | Accepted | Existing commercial confirmation requires the unchanged organization permission after draft/offer/revision/booking waits and before fresh return; protected retries and business history remain intact. |
 
-| [0035 — reviewed provider notice email delivery](0035-reviewed-provider-notice-email-delivery.md) | Accepted bounded implementation; unpublished verification | Explicit booking-contact dispatch through existing SMTP, immutable revisions, fenced attempts and audited uncertainty reconciliation; no recipient policy or booking/event authority inferred. |
+| [0035 — reviewed provider notice email delivery](0035-reviewed-provider-notice-email-delivery.md) | Accepted; backend integrated, staff controls under verification | Explicit booking-contact dispatch through existing SMTP, immutable revisions, fenced attempts and audited uncertainty reconciliation; no recipient policy or booking/event authority inferred. |
 
 ## Explicit transition — ADR 0015 → ADR 0025
 

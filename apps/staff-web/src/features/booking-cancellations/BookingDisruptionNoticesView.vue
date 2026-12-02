@@ -2,6 +2,7 @@
 import { formatDateTime } from "../../i18n/format";
 import { computed, onBeforeUnmount, reactive, ref, watch } from "vue";
 import BookingDateChange from "./BookingDateChange.vue";
+import BookingNoticeEmail from "./BookingNoticeEmail.vue";
 import { useI18n } from "vue-i18n";
 import { api, ApiError, type BookingDisruptionNotice, type DisruptionBooking } from "../../api";
 import { formatApiError } from "../../i18n/api-errors";
@@ -19,8 +20,10 @@ const noticeOffset = ref(0);
 const nextNoticeOffset = ref<number | null>(null);
 const draft = reactive({reasonCategory:"",publicSummary:"",affectedFrom:"",affectedUntil:""});
 const parentBusy = ref(false);
-const childBusy = ref(false);
-const busy = computed(() => parentBusy.value || childBusy.value);
+const activeChild = ref("");
+function childBusy(id:string,value:boolean){if(value)activeChild.value=id;else if(activeChild.value===id)activeChild.value="";}
+const childDisabled=(id:string)=>parentBusy.value||!!activeChild.value&&activeChild.value!==id;
+const busy = computed(() => parentBusy.value || !!activeChild.value);
 let generation=0,active=true;
 const valid=(token:number)=>active&&token===generation;
 onBeforeUnmount(()=>{active=false;generation++;});
@@ -41,9 +44,7 @@ async function run(operation: () => Promise<void>): Promise<void> {
   catch (failure) {
     if(!valid(token))return;
     if (failure instanceof ApiError && [401,403].includes(failure.status)) {
-      notices.value = [];
-      bookings.value = [];
-      bookingId.value = "";
+      dateDenied(failure);
     }
     error.value = failure instanceof ApiError ? formatApiError(failure,t) : t("bookingDisruption.failed");
   } finally { if(valid(token))parentBusy.value = false; }
@@ -96,8 +97,8 @@ function record(): void {
   });
 }
 
-function dateDenied(failure:ApiError){notices.value=[];bookings.value=[];bookingId.value="";nextOffset.value=null;nextNoticeOffset.value=null;Object.assign(draft,{reasonCategory:"",publicSummary:"",affectedFrom:"",affectedUntil:""});error.value=formatApiError(failure,t);}
-watch(()=>props.organizationId,()=>{generation++;parentBusy.value=false;childBusy.value=false;bookings.value=[];notices.value=[];bookingId.value="";nextOffset.value=null;nextNoticeOffset.value=null;query.value="";appliedQuery.value="";void run(()=>loadBookings(0));},{immediate:true});
+function dateDenied(failure:ApiError){generation++;parentBusy.value=false;activeChild.value="";notice.value="";notices.value=[];bookings.value=[];bookingId.value="";nextOffset.value=null;nextNoticeOffset.value=null;Object.assign(draft,{reasonCategory:"",publicSummary:"",affectedFrom:"",affectedUntil:""});error.value=formatApiError(failure,t);}
+watch(()=>props.organizationId,()=>{generation++;parentBusy.value=false;activeChild.value="";bookings.value=[];notices.value=[];bookingId.value="";nextOffset.value=null;nextNoticeOffset.value=null;query.value="";appliedQuery.value="";void run(()=>loadBookings(0));},{immediate:true});
 </script>
 
 <template>
@@ -123,7 +124,7 @@ watch(()=>props.organizationId,()=>{generation++;parentBusy.value=false;childBus
       <button type="button" class="button button-secondary" :disabled="busy || nextOffset===null" @click="run(() => loadBookings(nextOffset ?? 0))">{{ t("registry.next") }}</button>
     </div>
     <template v-if="bookingId">
-      <BookingDateChange :key="bookingId" :organization-id="organizationId" :booking-id="bookingId" :disabled="parentBusy" @busy="childBusy=$event" @denied="dateDenied"/>
+      <BookingDateChange :key="bookingId" :organization-id="organizationId" :booking-id="bookingId" :disabled="childDisabled('date')" @busy="childBusy('date',$event)" @denied="dateDenied"/>
       <h4>{{ t("bookingDisruption.record") }}</h4>
       <form class="form-grid" @submit.prevent="record">
         <label>{{ t("bookingDisruption.category") }}<input v-model="draft.reasonCategory" required pattern="[a-z][a-z0-9_.\-]{1,79}" maxlength="80" :disabled="busy"></label>
@@ -140,6 +141,7 @@ watch(()=>props.organizationId,()=>{generation++;parentBusy.value=false;childBus
           <p class="disruption-summary">{{ item.publicSummary }}</p>
           <p>{{ formatDate(item.affectedFrom) }} – {{ formatDate(item.affectedUntil) }}</p>
           <time :datetime="item.issuedAt">{{ formatDate(item.issuedAt) }}</time>
+          <BookingNoticeEmail :organization-id="organizationId" :booking-id="bookingId" :notice-id="item.noticeId" :disabled="childDisabled(item.noticeId)" @busy="childBusy(item.noticeId,$event)" @denied="dateDenied"/>
         </li>
       </ol>
       <div v-if="noticeOffset>0 || nextNoticeOffset!==null" class="toolbar">
