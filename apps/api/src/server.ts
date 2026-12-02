@@ -7642,6 +7642,58 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
     },(request,reply)=>withRegistryRead(reply,registryPrincipal(request),query,[request.params.eventId,request.query.offset??0]));
   }
 
+  const scopedEventChangeParams={type:"object",additionalProperties:false,required:["eventId","requestId"],properties:{eventId:{type:"string",pattern:uuidPattern},requestId:{type:"string",pattern:uuidPattern}}} as const;
+  const eventChangeKindQuery={type:"object",additionalProperties:false,required:["changeKind"],properties:{changeKind:{type:"string",enum:["cancel","postpone","reschedule"]}}} as const;
+  const decryptEventChangeText=(value:unknown):string|null=>{
+    if(value===null)return null;
+    if(typeof value!=="string"||!value.match(/^[0-9a-f]+$/)||value.length%2!==0)throw new ApiError(500,"EVENT_CHANGE_EXPLANATION_INVALID","The stored explanation could not be read.");
+    if(dependencies.privateFieldEncryptionKey?.length!==32)throw new ApiError(503,"PRIVATE_FIELD_ENCRYPTION_UNAVAILABLE","Private explanations are currently unavailable.");
+    try{return decryptPrivateText(Buffer.from(value,"hex"),dependencies.privateFieldEncryptionKey);}catch{throw new ApiError(500,"EVENT_CHANGE_EXPLANATION_INVALID","The stored explanation could not be read.");}
+  };
+  for(const [path,query] of [
+    ["internal-reason","SELECT eogp.read_event_change_private_reason($1::uuid,$3::uuid,$2::uuid,$4::uuid,$5::text) AS result"],
+    ["withdrawal","SELECT eogp.read_event_change_withdrawal($1::uuid,$3::uuid,$2::uuid,$4::uuid,$5::text) AS result"],
+    ["execution-review","SELECT eogp.read_event_change_execution_review($1::uuid,$3::uuid,$2::uuid,$4::uuid,$5::text) AS result"],
+  ] as const){
+    server.get<{Params:{eventId:string;requestId:string};Querystring:{changeKind:"cancel"|"postpone"|"reschedule"}}>(`/events/:eventId/change-requests/:requestId/${path}`,{
+      schema:{params:scopedEventChangeParams,querystring:eventChangeKindQuery},
+    },(request,reply)=>withRegistryRead(reply,registryPrincipal(request),query,[request.params.eventId,request.params.requestId,request.query.changeKind],value=>{
+      if(path==="execution-review")return value;
+      if(!value||typeof value!=="object"||Array.isArray(value))throw new ApiError(500,"EVENT_CHANGE_EXPLANATION_INVALID","The stored explanation could not be read.");
+      const record=value as Record<string,unknown>;
+      if(path==="internal-reason")return{changeRequestId:record.changeRequestId,internalReason:decryptEventChangeText(record.internalReasonCiphertextHex)};
+      const reason=decryptEventChangeText(record.reasonCiphertextHex);
+      if(reason===null)throw new ApiError(500,"EVENT_CHANGE_EXPLANATION_INVALID","The stored explanation could not be read.");
+      return{withdrawalId:record.withdrawalId,changeRequestId:record.changeRequestId,previousStatus:record.previousStatus,withdrawnAt:record.withdrawnAt,recordedByDisplayName:record.recordedByDisplayName,reason};
+    }));
+  }
+  type EventChangeWithdrawalBody=JsonRequestBody<"/events/{eventId}/change-requests/{requestId}/withdraw","post">;
+  server.post<{Params:{eventId:string;requestId:string};Body:EventChangeWithdrawalBody}>("/events/:eventId/change-requests/:requestId/withdraw",{
+    schema:{params:scopedEventChangeParams,headers:idempotencyHeaders,body:{type:"object",additionalProperties:false,required:["changeKind","expectedStatus","reason"],properties:{changeKind:{type:"string",enum:["cancel","postpone","reschedule"]},expectedStatus:{type:"string",enum:["submitted","under_review","approved"]},reason:{type:"string",minLength:3,maxLength:2000}}}},
+  },(request,reply)=>{
+    const principal=registryPrincipal(request);const reason=request.body.reason.trim();
+    if(reason.length<3)throw new ApiError(422,"REASON_REQUIRED","Enter a withdrawal explanation.");
+    const input={eventId:request.params.eventId.toLowerCase(),requestId:request.params.requestId.toLowerCase(),body:{...request.body,reason}};
+    const scope=[principal.organizationId,input.eventId,principal.membershipId,input.requestId,input.body.changeKind];
+    const authorize=async(client:PoolClient)=>{await client.query("SELECT eogp.assert_event_change_private_permission($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::text,true)",scope);};
+    return withCommand(request,reply.header("cache-control","no-store, private"),"event.change_request.withdraw",input,async client=>{
+      await authorize(client);const cipher=encryptPrivateText(reason,dependencies.privateFieldEncryptionKey);
+      const result=await client.query<ResultRow>("SELECT eogp.withdraw_event_change_request($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::text,$6::text,$7::bytea) AS result",[...scope,input.body.expectedStatus,cipher]);
+      return (result.rows[0]?.result??{}) as Record<string,unknown>;
+    },authorize,201);
+  });
+  type ReviewedEventExecutionBody=JsonRequestBody<"/events/{eventId}/change-requests/{requestId}/execute-reviewed","post">;
+  server.post<{Params:{eventId:string;requestId:string};Body:ReviewedEventExecutionBody}>("/events/:eventId/change-requests/:requestId/execute-reviewed",{
+    schema:{params:scopedEventChangeParams,headers:idempotencyHeaders,body:{type:"object",additionalProperties:false,required:["changeKind","expectedEventRevision","reviewFingerprint","prepareNotifications"],properties:{changeKind:{type:"string",enum:["cancel","postpone","reschedule"]},expectedEventRevision:{type:"integer",minimum:1,maximum:2147483646},reviewFingerprint:{type:"string",pattern:"^[0-9a-f]{64}$"},prepareNotifications:{type:"boolean"}}}},
+  },(request,reply)=>{
+    const principal=registryPrincipal(request);const input={eventId:request.params.eventId.toLowerCase(),requestId:request.params.requestId.toLowerCase(),body:request.body};
+    const scope=[principal.organizationId,input.eventId,principal.membershipId,input.requestId,input.body.changeKind];
+    return withCommand(request,reply.header("cache-control","no-store, private"),"event.change_request.execute_reviewed",input,async client=>{
+      const result=await client.query<ResultRow>("SELECT eogp.execute_reviewed_event_change($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::text,$6::integer,$7::text,$8::boolean) AS result",[...scope,input.body.expectedEventRevision,input.body.reviewFingerprint,input.body.prepareNotifications]);
+      return (result.rows[0]?.result??{}) as Record<string,unknown>;
+    },async client=>{await client.query("SELECT eogp.assert_event_change_execution_review_permission($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::text,true)",scope);},201);
+  });
+
   server.post<{ Params: { eventId: string }; Body: EventChangeBody }>(
     "/events/:eventId/change-requests",
     { schema: { params: eventParams, headers: idempotencyHeaders, body: eventChangeBody } },

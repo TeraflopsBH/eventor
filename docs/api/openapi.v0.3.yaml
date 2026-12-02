@@ -3748,6 +3748,138 @@ paths:
         '422': { $ref: '#/components/responses/UnprocessableEntity' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '500': { $ref: '#/components/responses/InternalServerError' }
+  "/events/{eventId}/change-requests/{requestId}/internal-reason":
+    get:
+      tags: ["Event Cancellation"]
+      operationId: readEventChangeInternalReason
+      summary: "Read a purpose-bound internal explanation"
+      description: "Requires current initiation rights for the original requester, or current approval/execution authority for this kind and event. Generic event management alone is insufficient. Private/no-store; the safe request history and guest projections remain unchanged."
+      security: [{ StaffSession: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PEventId'
+        - $ref: '#/components/parameters/PRequestId'
+        - name: changeKind
+          in: query
+          required: true
+          schema: { type: string, enum: [cancel, postpone, reschedule] }
+      responses:
+        '200':
+          description: "Authorized private review context."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EventChangeInternalReasonEnvelope' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  "/events/{eventId}/change-requests/{requestId}/withdrawal":
+    get:
+      tags: ["Event Cancellation"]
+      operationId: readEventChangeWithdrawal
+      summary: "Read authorized withdrawal attribution and explanation"
+      description: "Requires current initiation rights for the original requester or current exact-event approval authority. Preserves the name captured at withdrawal; no email or directory projection."
+      security: [{ StaffSession: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PEventId'
+        - $ref: '#/components/parameters/PRequestId'
+        - name: changeKind
+          in: query
+          required: true
+          schema: { type: string, enum: [cancel, postpone, reschedule] }
+      responses:
+        '200':
+          description: "Authorized private review context."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EventChangeWithdrawalEnvelope' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  "/events/{eventId}/change-requests/{requestId}/execution-review":
+    get:
+      tags: ["Event Cancellation"]
+      operationId: reviewEventChangeExecution
+      summary: "Review the approved event change and current effects"
+      description: "Requires current event.manage and event.cancellation.preview (or postponement.manage). Locks request then event and rechecks authority. Returns safe context and an actor-bound fingerprint; private snapshot contents and guest identities/counts are excluded. Review never executes or prepares messages."
+      security: [{ StaffSession: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PEventId'
+        - $ref: '#/components/parameters/PRequestId'
+        - name: changeKind
+          in: query
+          required: true
+          schema: { type: string, enum: [cancel, postpone, reschedule] }
+      responses:
+        '200':
+          description: "Authorized private review context."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EventChangeExecutionReviewEnvelope' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+  "/events/{eventId}/change-requests/{requestId}/withdraw":
+    post:
+      tags: ["Event Cancellation"]
+      operationId: withdrawEventChangeRequest
+      summary: "Withdraw a reviewed pending or approved request"
+      description: "Requires the original requester with current initiation rights or a current approver for this kind and exact event. Required explanation is encrypted before storage. Locks the request, rechecks rights and expected status, preserves approvals and records an immutable withdrawal. Executed changes cannot be withdrawn. Cached success rechecks current authority."
+      security: [{ StaffSession: [], StaffCsrf: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PEventId'
+        - $ref: '#/components/parameters/PRequestId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EventChangeWithdrawalRequest' }
+      responses:
+        '201':
+          description: "Original recorded command result."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EventChangeWithdrawalResultEnvelope' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+  "/events/{eventId}/change-requests/{requestId}/execute-reviewed":
+    post:
+      tags: ["Event Cancellation"]
+      operationId: executeReviewedEventChange
+      summary: "Execute the approved change with a current reviewed fingerprint"
+      description: "Requires current event.manage, preview and execution authority (postponement.manage for postponement/rescheduling). Rechecks under request/event locks, validates the actor-bound effects fingerprint and calls the existing command. Stale effects or clock-crossed cancellation effects roll back all changes and outbox work. prepareNotifications explicitly queues separate campaign preparation; it does not claim delivery. Cached success retains its original result and rechecks current authority."
+      security: [{ StaffSession: [], StaffCsrf: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PEventId'
+        - $ref: '#/components/parameters/PRequestId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReviewedEventChangeExecutionRequest' }
+      responses:
+        '201':
+          description: "Original recorded command result."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EventChangeExecutionResultEnvelope' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
   "/events/{eventId}/change-decisions":
     get:
       tags: ["Event Cancellation"]
@@ -11512,17 +11644,19 @@ components:
     EventChangeSchedule:
       type: object
       additionalProperties: false
-      required: [scheduleRevisionId, revisionNumber, startsAt, endsAt, timezoneName]
+      required: [scheduleRevisionId, revisionNumber, startsAt, endsAt, timezoneName, materialChange, reconfirmationPolicy]
       properties:
         scheduleRevisionId: { type: string, format: uuid }
         revisionNumber: { type: integer, minimum: 1 }
         startsAt: { type: string, format: date-time }
         endsAt: { type: string, format: date-time }
         timezoneName: { type: string }
+        materialChange: { type: boolean }
+        reconfirmationPolicy: { type: string, enum: [none, accepted_tentative, all_active_invitees, all_invited] }
     EventChangeReviewRequest:
       type: object
       additionalProperties: false
-      required: [changeRequestId, changeKind, expectedEventRevision, reasonCode, publicMessage, status, submittedAt, resolvedAt, replacementSchedule, canApprove, canExecute]
+      required: [changeRequestId, changeKind, expectedEventRevision, reasonCode, publicMessage, status, submittedAt, resolvedAt, replacementSchedule, canApprove, canExecute, canWithdraw, canReadWithdrawal, canReadInternalReason, canPreviewExecution]
       properties:
         changeRequestId: { type: string, format: uuid }
         changeKind: { type: string, enum: [cancel, postpone, reschedule] }
@@ -11536,6 +11670,10 @@ components:
           oneOf:
             - $ref: '#/components/schemas/EventChangeSchedule'
             - type: 'null'
+        canWithdraw: { type: boolean }
+        canReadWithdrawal: { type: boolean }
+        canReadInternalReason: { type: boolean }
+        canPreviewExecution: { type: boolean }
         canApprove: { type: boolean }
         canExecute: { type: boolean }
     EventChangeReviewEnvelope:
@@ -11590,6 +11728,126 @@ components:
               maxItems: 50
               items: { $ref: '#/components/schemas/ExecutedEventChangeDecision' }
             nextOffset: { type: [integer, 'null'], minimum: 0, maximum: 100000 }
+    EventChangeWithdrawalRequest:
+      type: object
+      additionalProperties: false
+      required: [changeKind, expectedStatus, reason]
+      properties:
+        changeKind: { type: string, enum: [cancel, postpone, reschedule] }
+        expectedStatus: { type: string, enum: [submitted, under_review, approved] }
+        reason: { type: string, minLength: 3, maxLength: 2000, writeOnly: true }
+    ReviewedEventChangeExecutionRequest:
+      type: object
+      additionalProperties: false
+      required: [changeKind, expectedEventRevision, reviewFingerprint, prepareNotifications]
+      properties:
+        changeKind: { type: string, enum: [cancel, postpone, reschedule] }
+        expectedEventRevision: { type: integer, minimum: 1, maximum: 2147483646 }
+        reviewFingerprint: { type: string, pattern: '^[0-9a-f]{64}$' }
+        prepareNotifications: { type: boolean }
+    EventChangeInternalReasonEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [changeRequestId, internalReason]
+          properties:
+            changeRequestId: { type: string, format: uuid }
+            internalReason: { type: [string, 'null'] }
+    EventChangeWithdrawalEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [withdrawalId, changeRequestId, previousStatus, withdrawnAt, recordedByDisplayName, reason]
+          properties:
+            withdrawalId: { type: string, format: uuid }
+            changeRequestId: { type: string, format: uuid }
+            previousStatus: { type: string, enum: [submitted, under_review, approved] }
+            withdrawnAt: { type: string, format: date-time }
+            recordedByDisplayName: { type: [string, 'null'] }
+            reason: { type: string }
+    EventChangeWithdrawalResultEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [withdrawalId, eventId, changeRequestId, status, withdrawnAt]
+          properties:
+            withdrawalId: { type: string, format: uuid }
+            eventId: { type: string, format: uuid }
+            changeRequestId: { type: string, format: uuid }
+            status: { type: string, const: withdrawn }
+            withdrawnAt: { type: string, format: date-time }
+    ReviewedEventChangeSchedule:
+      type: object
+      additionalProperties: false
+      required: [scheduleRevisionId, revisionNumber, startsAt, endsAt, timezoneName, materialChange, reconfirmationPolicy]
+      properties:
+        scheduleRevisionId: { type: string, format: uuid }
+        revisionNumber: { type: integer, minimum: 1 }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        timezoneName: { type: string }
+        materialChange: { type: boolean }
+        reconfirmationPolicy: { type: string, enum: [none, accepted_tentative, all_active_invitees, all_invited] }
+    EventChangeExecutionReviewEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [eventId, eventTitle, eventRevision, eventDetailsRevision, changeRequestId, changeKind, reasonCode, publicMessage, requestStatus, resultStatus, futureSessionsToCancel, originalSchedule, replacementSchedule, notificationAudience, reviewFingerprint, canExecute, requiresScheduleRecovery, venueInformationRetained]
+          properties:
+            eventId: { type: string, format: uuid }
+            eventTitle: { type: string }
+            eventRevision: { type: integer, minimum: 1 }
+            eventDetailsRevision: { type: integer, minimum: 1 }
+            changeRequestId: { type: string, format: uuid }
+            changeKind: { type: string, enum: [cancel, postpone, reschedule] }
+            reasonCode: { type: string }
+            publicMessage: { type: [string, 'null'] }
+            requestStatus: { type: string, const: approved }
+            resultStatus: { type: string, enum: [cancelled, postponed, scheduled, active] }
+            futureSessionsToCancel: { type: integer, minimum: 0 }
+            originalSchedule:
+              oneOf:
+                - $ref: '#/components/schemas/EventChangeSchedule'
+                - type: 'null'
+            replacementSchedule:
+              oneOf:
+                - $ref: '#/components/schemas/ReviewedEventChangeSchedule'
+                - type: 'null'
+            notificationAudience: { type: string, enum: [all_active_invitees, accepted_tentative] }
+            reviewFingerprint: { type: string, pattern: '^[0-9a-f]{64}$' }
+            requiresScheduleRecovery: { type: boolean }
+            venueInformationRetained: { type: boolean, description: "Reviewed staff execution currently supports date changes retaining existing venue metadata. Location changes require a separately reviewed owning workflow." }
+            canExecute: { type: boolean }
+    EventChangeExecutionResultEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [eventId, changeRequestId, eventDecisionId, decisionKind, status, currentRevision, notificationRequested, notificationAudience, notificationState]
+          properties:
+            eventId: { type: string, format: uuid }
+            changeRequestId: { type: string, format: uuid }
+            eventDecisionId: { type: string, format: uuid }
+            decisionKind: { type: string, enum: [cancelled, postponed, rescheduled] }
+            status: { type: string, enum: [cancelled, postponed, scheduled, active] }
+            currentRevision: { type: integer, minimum: 1 }
+            notificationRequested: { type: boolean }
+            notificationAudience: { type: [string, 'null'], enum: [all_active_invitees, accepted_tentative, null] }
+            notificationState: { type: string, enum: [queued_for_dispatch, not_requested] }
     EventChangeRequest:
       type: object
       description: "Postponement may omit replacementSchedule when the date is unknown. Rescheduling requires a complete replacement. Submission does not execute the change or alter a linked booking."

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EventChangeControls from "./EventChangeControls.vue";
 import EventDisruptionInboxView from "./EventDisruptionInboxView.vue";
 import EventBookingLinksView from "./EventBookingLinksView.vue";
 import EventRsvpSettingsView from "./EventRsvpSettingsView.vue";
@@ -30,6 +31,8 @@ const lifecycleActions: Partial<Record<OrganizerEvent["status"], OrganizerEventA
 const canEditEvent = (event: OrganizerEvent) =>
   !["ready_for_approval", "approved", "archived"].includes(event.status);
 const createOpen = ref(false);
+const changeEventId=ref("");
+const changeEvent=computed(()=>events.value.find(event=>event.eventId===changeEventId.value));
 const disruptionEventId=ref("");
 const disruptionEvent=computed(()=>events.value.find(event=>event.eventId===disruptionEventId.value));
 const bookingLinksEventId=ref("");
@@ -326,6 +329,7 @@ async function submitUpdate(): Promise<void> {
                 <button class="button button-secondary button-small" type="button" :aria-expanded="settingsEventId === event.eventId"
                   @click="settingsEventId = settingsEventId === event.eventId ? '' : event.eventId">{{ t("events.rsvpSettings") }}</button>
                 <button type="button" class="button button-secondary button-small" :disabled="busy" :aria-label="t('eventBookingLinks.openNamed',{event:event.title})" :aria-expanded="bookingLinksEventId===event.eventId" @click="bookingLinksEventId=bookingLinksEventId===event.eventId?'':event.eventId">{{t("eventBookingLinks.open")}}</button>
+                <button type="button" class="button button-secondary button-small" :disabled="busy" :aria-label="t('eventChanges.openNamed',{event:event.title})" :aria-expanded="changeEventId===event.eventId" @click="changeEventId=changeEventId===event.eventId?'':event.eventId">{{t("eventChanges.open")}}</button>
                 <button type="button" class="button button-secondary button-small" :disabled="busy" :aria-label="t('eventDisruptionInbox.openNamed',{event:event.title})" :aria-expanded="disruptionEventId===event.eventId" @click="disruptionEventId=disruptionEventId===event.eventId?'':event.eventId">{{t("eventDisruptionInbox.open")}}</button>
                 <span v-if="event.guestRegistryEnabled" class="muted">{{ t("events.guestListEnabled") }}</span>
                 <button v-else-if="['draft', 'planned', 'scheduled', 'active'].includes(event.status)"
@@ -355,6 +359,7 @@ async function submitUpdate(): Promise<void> {
         </tbody>
       </table>
     </div>
+    <EventChangeControls v-if="changeEvent" :key="changeEvent.eventId" :organization-id="organizationId" :event="changeEvent" :disabled="busy" :refresh-events="refresh" @busy="busy=$event" />
     <EventDisruptionInboxView v-if="disruptionEvent" :key="disruptionEvent.eventId" :organization-id="organizationId" :event-id="disruptionEvent.eventId" :event-title="disruptionEvent.title" />
     <EventBookingLinksView v-if="bookingLinksEvent" :key="bookingLinksEvent.eventId" :organization-id="organizationId" :event-id="bookingLinksEvent.eventId" :event-title="bookingLinksEvent.title" />
     <EventRsvpSettingsView v-if="settingsEvent" :key="settingsEvent.eventId" :event-id="settingsEvent.eventId" :event-title="settingsEvent.title" :read-only="['completed','cancelled','archived'].includes(settingsEvent.status)" :t="t" />
