@@ -42,6 +42,47 @@ tags:
   - name: Jobs
   - name: Audit
 paths:
+  /bookings/{bookingId}/commercial-source:
+    get:
+      tags: [Booking Administration]
+      operationId: readBookingCommercialSource
+      summary: Inspect recorded current commercial source metadata
+      description: >-
+        Requires the existing organization commercial-read authority (booking.manage,
+        booking.approve or booking.confirm), checked before lookup, after waits and
+        after audit. Exact-booking management does not grant organization commercial
+        access. Returns only initial_snapshot version 1 metadata and an optional
+        exact decimal price summary, never contacts or arbitrary stored documents.
+        Missing/incompatible legacy evidence stays absent. Ledger registration and
+        original confirmation-record time are distinct. This is not amendment
+        eligibility, full agreement review, acceptance, approval or an effective action.
+        Existing original confirmation/cancellation/date/capability behavior remains.
+        Responses are purpose-audited and no-store.
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/PBookingId'
+      responses:
+        '200':
+          description: Recorded source metadata, with explicit legacy absence.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingCommercialSourceEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /bookings/{bookingId}/notice-email-contacts:
     get:
       tags:
@@ -9958,6 +9999,65 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    BookingCommercialPriceSummary:
+      type: object
+      additionalProperties: false
+      required: [currency, subtotal, taxAmount, totalAmount]
+      properties:
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        subtotal: { type: string, minLength: 1, maxLength: 64, pattern: '^-?[0-9]+([.][0-9]+)?$' }
+        taxAmount: { type: string, minLength: 1, maxLength: 64, pattern: '^-?[0-9]+([.][0-9]+)?$' }
+        totalAmount: { type: string, minLength: 1, maxLength: 64, pattern: '^-?[0-9]+([.][0-9]+)?$' }
+    BookingRecordedCommercialSource:
+      type: object
+      additionalProperties: false
+      required:
+      - versionId
+      - versionNumber
+      - sourceKind
+      - initialSnapshotId
+      - offerId
+      - offerRevisionId
+      - draftRevisionId
+      - cancellationPolicyRevisionId
+      - snapshotSha256
+      - ledgerRegisteredAt
+      - confirmationRecordedAt
+      - priceSummary
+      properties:
+        versionId: { type: string, format: uuid }
+        versionNumber: { type: integer, enum: [1] }
+        sourceKind: { type: string, enum: [initial_snapshot] }
+        initialSnapshotId: { type: string, format: uuid }
+        offerId: { type: string, format: uuid }
+        offerRevisionId: { type: string, format: uuid }
+        draftRevisionId: { type: string, format: uuid }
+        cancellationPolicyRevisionId: { type: [string, 'null'], format: uuid }
+        snapshotSha256: { type: string, pattern: '^[0-9a-f]{64}$' }
+        ledgerRegisteredAt: { type: string, format: date-time }
+        confirmationRecordedAt: { type: [string, 'null'], format: date-time }
+        priceSummary:
+          anyOf:
+          - $ref: '#/components/schemas/BookingCommercialPriceSummary'
+          - type: 'null'
+    BookingCommercialSourceEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [bookingId, bookingCode, bookingStatus, bookingRevision, currentSource]
+          properties:
+            bookingId: { type: string, format: uuid }
+            bookingCode: { type: [string, 'null'], minLength: 1, maxLength: 80 }
+            bookingStatus: { type: string, enum: [confirmed, completed, cancelled, closed] }
+            bookingRevision: { type: integer, minimum: 1 }
+            currentSource:
+              anyOf:
+              - $ref: '#/components/schemas/BookingRecordedCommercialSource'
+              - type: 'null'
     BookingNoticeEmailReceipt:
       type: object
       additionalProperties: false

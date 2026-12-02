@@ -115,7 +115,7 @@ for file in "$ROOT_DIR"/database/migrations/[0-9][0-9][0-9][0-9][0-9][0-9]_*.sql
     cp "$file" "$later_dir/"
   elif (( 10#${version} >= 183 && 10#${version} < 199 )); then
     cp "$file" "$reference_dir/"
-  elif (( 10#${version} >= 199 )); then
+  elif (( 10#${version} >= 199 && 10#${version} <= 216 )); then
     cp "$file" "$party_dir/"
   fi
 done
@@ -135,6 +135,8 @@ SQL
 )"
 [[ -n "$party_before" ]] || { echo 'Legacy collaboration upgrade fixture is missing' >&2; exit 1; }
 DATABASE_URL="$MIGRATOR_URL" MIGRATIONS_DIR="$party_dir" bash "$ROOT_DIR/scripts/db/migrate.sh"
+bash "$ROOT_DIR/scripts/db/test-upgrade-000216-to-000217.sh"
+DATABASE_URL="$MIGRATOR_URL" bash "$ROOT_DIR/scripts/db/migrate.sh"
 party_after="$(psql "$MIGRATOR_URL" -X -qAt -v ON_ERROR_STOP=1 <<'SQL'
 SET ROLE eventor_owner;
 SET app.organization_id='11111111-1111-4111-8111-111111111111';

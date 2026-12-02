@@ -2271,6 +2271,7 @@ export default {
     "revision": "REVISION",
   },
   "apiErrors": {
+    "bookingCommercialSourceInvalid": "The recorded commercial source could not be read. Reload or contact the administrator.",
     "bookingNoticeContactUnavailable": "Booking contact details cannot currently be read securely. Ask an authorized administrator for help.",
     "bookingNoticeEmailUnavailable": "The notice, contact or email configuration needs a new review. Reload before trying again.",
     "bookingNoticeProjectionInvalid": "The booking email evidence could not be read. Reload or contact the administrator.",

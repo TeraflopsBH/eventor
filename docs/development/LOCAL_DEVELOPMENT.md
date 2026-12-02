@@ -115,6 +115,19 @@ Use `./scripts/dev/run.sh api-debug` to expose the Node inspector only on
 `127.0.0.1:9229`. The API builds before starting; restart it after TypeScript
 changes. Use `./scripts/dev/run.sh worker` for the notification worker.
 
+## Read-only booking amendment inventory
+
+For the next existing #112 amendment work, use the compact catalog inventory after loading the existing development runtime database URL:
+
+```bash
+node apps/api/scripts/booking-amendment-impact-inventory.mjs
+node apps/api/scripts/booking-amendment-impact-inventory.mjs --json
+```
+
+The helper prefers `DATABASE_URL_RUNTIME`, then `RUNTIME_URL`, then `DATABASE_URL`. It uses the existing API `pg` dependency and an enforced read-only transaction with a pinned catalog search path and statement timeout. It needs no owner privilege, tenant context, new dependency or application-record read. Output contains routine/constraint metadata, body-matched migration source candidates and fingerprints, never connection URLs or application values. `--help` needs no database connection.
+
+Use the default compact output to locate the relevant source instead of repeatedly reading the migration history. JSON includes candidate callers, actual trigger/FK bindings and immediate/deferred exclusion metadata. Textual reference matching is deliberately a navigation aid: comments, unqualified/dynamic calls, overloads, drops, quoted declarations, `ALTER FUNCTION` metadata and application orchestration still require review. Repository migration filenames are not an applied-ledger claim. See the [amendment runtime audit](BOOKING_AMENDMENT_RUNTIME_AUDIT.md); this tool changes no runtime behavior and grants no implementation or acceptance waiver.
+
 ## Browser smoke tests on Linux
 
 The CI smoke runner uses the pinned Playwright image for Chromium, Firefox and their system libraries. The API and staff preview run on the Linux host. Install the matching Playwright client in `apps/api` and start the relevant synthetic services before running a check.

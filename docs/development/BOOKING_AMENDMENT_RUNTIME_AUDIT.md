@@ -15,7 +15,7 @@ Audit date: 2026-12-02. Scope: existing #112 amendment/postponement work, not a 
 - [ADR 0032](../decisions/0032-booking-reservation-post-lock-authority.md) addresses reproduced expiry behind booking/reservation waits without changing those rules.
 - The existing allocation preview is advisory and draft-authorized. New booking-scoped review must not impersonate a draft or bypass its organization permission. Existing room hierarchy and lease/capacity semantics require explicit coverage; no new preview may imply that a proposal reserves resources.
 
-The following nine current direct SQL consumers reference the original confirmed snapshot (observed from the active PostgreSQL function definitions):
+The initial audit identified the following nine direct SQL consumers of the original confirmed snapshot. The schema216 reconciliation below adds the later date-intake consumer; preserve this original inventory as its historical audit point.
 
 | Consumer | Owning concern before effective amendment activation |
 |---|---|
@@ -31,9 +31,9 @@ The following nine current direct SQL consumers reference the original confirmed
 
 This is a direct-consumer inventory, not a complete impact proof. Follow indirect callers, source offer references, booking resource lines, contacts/capabilities, live reservations and audits/outbox before enabling an effective amendment. There are no direct confirmed-snapshot reads in the API TypeScript source at this audit point; domain commands own those reads.
 
-## Next bounded implementation
+## Delivered bounded intake and remaining fulfillment
 
-Start with a reviewed provider-owned date-change request against the unchanged original confirmation and actual reserved intervals. Capture immutable source/target facts, labels and an internal explanation; current booking management is required before lookup, after waits and on retries. Checking availability creates no hold, offer, acceptance, approval, effective amendment, notification or settlement. Existing commercial history and reservations remain unchanged. A source change requires a new review.
+Migration214/ADR0033 implemented the first bounded intake: a reviewed provider-owned date-change request against the unchanged original confirmation and actual reserved intervals. Capture immutable source/target facts, labels and an internal explanation; current booking management is required before lookup, after waits and on retries. Checking availability creates no hold, offer, acceptance, approval, effective amendment, notification or settlement. Existing commercial history and reservations remain unchanged. A source change requires a new review.
 
 The initial time-only flow must explicitly preserve interval duration/relative offset and explain its supported data limits. It must not infer a new venue, quantity, capacity, past-service correction or hierarchy rule. Requests and future fulfillment remain separate facts; the broader amendment placeholder and financial policy are not activated by request recording.
 
@@ -44,3 +44,22 @@ The first bounded intake is specified in [ADR 0033](../decisions/0033-reviewed-b
 ## Commercial confirmation retry follow-up
 
 The continuing inventory reproduced an expired organization confirmation grant still returning an existing booking receipt after each draft/offer/offer-revision/booking wait. Reservation conversion cannot guard that replay because it is not invoked. [ADR 0034](../decisions/0034-booking-commercial-post-lock-authority.md) retains the existing commercial permission/scope and source rules while adding current-authority checks around those waits and fresh completion. This is separate from the earlier exact-booking reservation correction and does not activate commercial amendments.
+
+
+## Current-schema consumer reconciliation (216)
+
+The [read-only inventory](../../apps/api/scripts/booking-amendment-impact-inventory.mjs) was run with the normal runtime database role against schema216 in an enforced read-only transaction. It read catalog metadata without tenant context or application records. All ten live snapshot-consumer body byte strings matched their repository migration source candidates. The ten are the original nine above plus `booking_date_change_source` from214. The conservative qualified-call closure contains15 routines, adding `preview_booking_date_change`, `read_booking_date_change_context`, `record_booking_date_change`, `submit_booking_cancellation_request` and `submit_external_booking_cancellation_request`. This remains a candidate inventory, not a complete impact proof or a claim that amendments are active.
+
+Actual catalog bindings expose five snapshot foreign keys and the `booking_cancellation_effects_pinned_policy_guard` trigger. That trigger currently locks the original snapshot and requires its policy for a new effect. Updating only a preview or current-terms reader would therefore leave an inconsistent cancellation path. Existing staff queue/detail projections also derive `policyRevisionId` from the initial booking snapshot; future amended terms must not relabel older request history. Request/capability foreign keys bind booking/contact/action evidence without a typed commercial-version FK. Their new-action and retained-history behavior needs an explicit disposition before activation.
+
+Both `venue_space_no_active_overlap` and `resource_unit_no_active_overlap` are non-deferrable and protect held/confirmed/blocked half-open intervals. A replacement cannot assume these existing constraints may be deferred. Before implementation, prove the owning lock/validation/replacement transaction preserves the original committed protection until the whole replacement commits, and that every target conflict/deferred failure restores all source/current-pointer/reservation effects by rollback. No constraint relaxation, early release or no-hold commercial policy is authorized by this observation.
+
+Wider source use also needs review: resource lines reach draft creation/read, pool/unit reservation, capacity checks, offer preparation and date-block guards; live reservations reach expiry, allocation, initial conversion, cancellation and selected release; contacts reach notice review/claim/queue and external cancellation; capabilities reach offer/public decisions/expiry/email and external cancellation/status. Intentionally copied collaboration/event history must retain its original meaning. The helper reports these additional table consumers for navigation without treating them as a complete dependency graph.
+
+Remaining effective fulfillment must still preserve initial confirmation identity/replays, bind exact accepted customer and pinned approval evidence, distinguish current commercial source from immutable original/history, serialize cancellation/replacement, handle stale requests/capabilities explicitly and pass populated upgrade/recovery/authority/concurrency/browser verification. No new schema, public API, policy, permission, deployment or acceptance credit follows from this inventory.
+
+## Initial-source foundation (217; integration pending)
+
+[ADR 0036](../decisions/0036-initial-booking-commercial-source-ledger.md) accepts only an immutable original-source version1/head and a purpose-scoped metadata reader. Existing current/historical consumers are unchanged. The fresh217 catalog inventory matches13 direct snapshot-consumer body byte strings to repository sources and identifies19 conservative qualified callers, three related triggers and six snapshot foreign keys. The three additional direct consumers guard, initialize and read the initial ledger; the added hook calls the private initializer. Both reservation exclusions remain non-deferrable. Source matching is catalog navigation, not a complete dependency or activation proof.
+
+Before any effective amendment, retain all remaining source/customer/approval/cancellation/capability/reservation/recovery dispositions above. The version1 record alone does not establish amendment eligibility or authorize a head transition. Populated216→217 backfill uses the existing private organization index and retains forced owner RLS; a committed nonempty historical-upgrade rehearsal guards against silently omitting tenants.
