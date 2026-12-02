@@ -692,6 +692,19 @@ jobs:
       - name: Verify reviewed provider notice delivery, fake SMTP and current authority
         run: node apps/api/scripts/booking-disruption-email-runtime-smoke.mjs
 
+      - name: Verify reviewed provider notice email controls in Chromium and Firefox
+        env:
+          EVENTOR_RUNTIME_DATABASE_URL: ${{ env.RUNTIME_URL }}
+          EVENTOR_AUTH_DATABASE_URL: ${{ env.AUTH_URL }}
+          EVENTOR_ALLOWED_ORIGINS: http://localhost:4173
+          EVENTOR_AUTH_FINGERPRINT_KEY: U1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1M=
+          EVENTOR_PUBLIC_INQUIRY_FINGERPRINT_KEY: ZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGQ=
+          EVENTOR_FIELD_ENCRYPTION_KEY: dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXU=
+          EVENTOR_CONTACT_ENCRYPTION_KEY: ${{ env.EVENTOR_CONTACT_ENCRYPTION_KEY }}
+          EVENTOR_DELIVERY_CREDENTIALS_KEY: ${{ env.EVENTOR_DELIVERY_CREDENTIALS_KEY }}
+          EVENTOR_BOOKING_CAPABILITY_KEY: JiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiY=
+        run: bash scripts/dev/run-booking-notice-email-acceptance.sh
+
       - name: Verify append-only history against owner-level mutation
         run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/append_only_smoke.sql
 
