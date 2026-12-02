@@ -1,6 +1,6 @@
 # ADR 0036 — Initial booking commercial source ledger
 
-- Status: proposed bounded #112 foundation; implementation and verification pending.
+- Status: accepted bounded implementation clarification under #112; locally verified, integration checks pending.
 - Date: 2026-12-02.
 - Related: ADR 0032–0035; Blueprint v1.3 B13-BOOK-02–04; commercial workflow sections2–7; cancellation/disruption sections7.2 and10–12; amendment runtime audit.
 
@@ -10,11 +10,11 @@ The first booking confirmation has one immutable confirmed snapshot and an accep
 
 The schema216 inventory identifies ten original-snapshot consumers plus wider reservation, contact and capability use. Adding a generic current-source alias does not adapt historical cancellation requests, effect-policy triggers or old capabilities. Those changes require their own explicit version binding and verification before an effective amendment may run.
 
-## Bounded decision under review
+## Bounded decision
 
 Introduce an immutable tenant/booking-qualified commercial-source version ledger and a separate typed current-source head. This first implementation admits only version1 with the exact kind initial_snapshot. It references an existing original confirmed snapshot and matching booking/source-offer identity; it does not copy or recalculate customer, price, tax or cancellation documents. Unknown kinds or later versions are rejected. The head is immutable in this bounded implementation. A future amendment kind, mutable head transition or current-terms adapter requires an explicit successor migration and owning verification.
 
-Backfill only compatible recorded initial sources into the two new tables. Preserve every pre-existing application row, original source identifier and stored timestamp. A ledger registration time is distinct from the original confirmation-record time. Legacy missing or mismatched sources do not receive invented commercial evidence and remain unavailable to this reader; original history and existing commands retain their current behavior.
+Backfill only compatible recorded initial sources into the two new tables. Enumerate the existing private organization index from187, then establish each tenant context; the forced-RLS organization table cannot enumerate all tenants without context. No RLS bypass or additional directory/grant is introduced. Preserve every pre-existing application row, original source identifier and stored timestamp. A ledger registration time is distinct from the original confirmation-record time. Legacy missing or mismatched sources do not receive invented commercial evidence and remain unavailable to this reader; original history and existing commands retain their current behavior.
 
 A purpose-scoped AFTER INSERT hook initializes this same evidence for future genuine initial confirmations, in the original transaction. Initialization may not create an agreement, acceptance, approval or reservation; it only indexes the already recorded compatible snapshot. A private idempotent initializer verifies exact source binding. No application role receives its execution or raw ledger/head access. Any initialization failure rolls back the owning transaction. Current confirmation's final authority check must continue catching newly introduced waits.
 
@@ -34,4 +34,4 @@ Keeping only the original singleton cannot identify a later agreed source safely
 
 ## Required verification
 
-Verify forced tenant-owner RLS, typed same-booking source/head foreign keys, private helper/table ACLs, immutable history/head and rejection of unknown kinds/versions or mismatched source. Prove populated preservation of all original rows and existing routine definitions/security/ACLs, correct backfill and future initialization, and rollback of new ledger/head records with failed or authority-expired confirmation. Test purpose-read tenant/actor/organization scope, explicit metadata/decimal projections and legacy absence, current authority after observed waits, and real API error/privacy behavior. Run fresh/full migrations, existing commercial/date/cancellation regressions and required integration checks. This proposal itself is no migration, acceptance or runtime activation.
+Verify forced tenant-owner RLS, typed same-booking source/head foreign keys, private helper/table ACLs, immutable history/head and rejection of unknown kinds/versions or mismatched source. Prove populated preservation of all original rows and existing routine definitions/security/ACLs, correct backfill and future initialization, and rollback of new ledger/head records with failed or authority-expired confirmation. Test purpose-read tenant/actor/organization scope, explicit metadata/decimal projections and legacy absence, current authority after observed waits, and real API error/privacy behavior. Run fresh/full migrations, existing commercial/date/cancellation regressions and required integration checks. Local verification satisfies this bounded foundation; exact-head and post-merge integration checks remain required. This decision grants no effective-amendment or production acceptance.
