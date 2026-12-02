@@ -1,3 +1,4 @@
+import {projectBookingCommercialSource} from "./booking-commercial-source.js";
 import {renderBookingDisruptionEmail,validateBookingDisruptionRecipient,type BookingDisruptionEmailFacts} from "./booking-disruption-email.js";
 import { availableStaffCapabilities, availableStaffWorkspaces, type WorkspaceGrant } from "./staff-workspaces.js";
 import { isUuid, uuidPattern } from "./uuid.js";
@@ -4054,6 +4055,16 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
   }, (request,reply) => withRegistryRead(reply,registryPrincipal(request),
     "SELECT eogp.read_booking_disruption_notices($1::uuid,$3::uuid,$2::uuid,$4::integer) AS result",
     [request.params.bookingId,request.query.offset ?? 0]));
+
+  const commercialSourceProjection=(value:unknown)=>{
+    try{return projectBookingCommercialSource(value);}
+    catch{throw new ApiError(500,"BOOKING_COMMERCIAL_SOURCE_INVALID","The recorded commercial source could not be read.");}
+  };
+  server.get<{Params:{bookingId:string}}>("/bookings/:bookingId/commercial-source",{
+    preValidation:async request=>{if(Object.keys(request.query??{}).length||request.body!==undefined&&request.body!==null)throw new ApiError(400,"VALIDATION_FAILED","Commercial source reads do not accept body or query fields.");},
+    schema:{params:bookingNoticeParams,querystring:{type:"object",additionalProperties:false,properties:{}}},
+  },(request,reply)=>withRegistryRead(reply,registryPrincipal(request),
+    "SELECT eogp.read_booking_commercial_source($1::uuid,$3::uuid,$2::uuid) AS result",[request.params.bookingId.toLowerCase()],commercialSourceProjection));
 
   const bookingDatePath="/bookings/:bookingId/date-change-requests";
   server.get<{Params:{bookingId:string};Querystring:{offset?:number}}>(bookingDatePath,{

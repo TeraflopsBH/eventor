@@ -2272,6 +2272,7 @@ export default {
     "revision": "VERZIJA",
   },
   "apiErrors": {
+    "bookingCommercialSourceInvalid": "Zabilježeni komercijalni izvor nije pročitan. Ponovo učitajte ili kontaktirajte administratora.",
     "bookingNoticeContactUnavailable": "Podaci kontakta rezervacije trenutno se ne mogu sigurno pročitati. Zatražite pomoć ovlaštenog administratora.",
     "bookingNoticeEmailUnavailable": "Obavijest, kontakt ili postavke e-pošte zahtijevaju novi pregled. Ponovo učitajte prije novog pokušaja.",
     "bookingNoticeProjectionInvalid": "Dokazi e-pošte za rezervaciju nisu pročitani. Ponovo učitajte ili kontaktirajte administratora.",

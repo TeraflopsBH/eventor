@@ -130,7 +130,7 @@ BEGIN
  FOR SHARE OF head,version,snapshot,offer;
  v_found:=FOUND;
  PERFORM eogp.assert_booking_commercial_permission(p_org,p_actor,ARRAY['booking.manage','booking.approve','booking.confirm']::text[]);
- v_code:=CASE WHEN length(btrim(b.booking_code)) BETWEEN 1 AND 80 AND b.booking_code!~'[[:cntrl:]]' THEN b.booking_code END;
+ v_code:=CASE WHEN length(b.booking_code) BETWEEN 1 AND 80 AND length(btrim(b.booking_code))>0 AND b.booking_code!~'[[:cntrl:]]' THEN b.booking_code END;
  IF v_found THEN
   IF v_source.version_number<>1 OR v_source.source_kind<>'initial_snapshot' OR v_source.offer_revision_id IS DISTINCT FROM b.source_offer_revision_id THEN
    RAISE EXCEPTION 'this commercial source kind requires its own reviewed reader' USING ERRCODE='55000';END IF;

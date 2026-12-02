@@ -1299,6 +1299,9 @@ export interface DisruptionResponsePlan {revision:number;resolutionKind:EventDis
 export interface DisruptionResponseHistory {receipt:EventDisruptionNotice;plans:DisruptionResponsePlan[];nextOffset:number|null}
 export interface DisruptionCompletionCandidate {decision:ExecutedEventChangeDecision;resolutionKind:"postpone"|"cancel_event";reviewFingerprint:string}
 export interface DisruptionCompletionEvidence {completionId:string;recordedAt:string;reviewedPlanRevision:number;previousStatus:"received"|"acknowledged"|"in_progress";previousResolutionKind:EventDisruptionNotice["resolutionKind"];resolutionKind:"postpone"|"cancel_event";decision:ExecutedEventChangeDecision}
+export interface BookingCommercialPriceSummary {currency:string;subtotal:string;taxAmount:string;totalAmount:string}
+export interface BookingRecordedCommercialSource {versionId:string;versionNumber:1;sourceKind:"initial_snapshot";initialSnapshotId:string;offerId:string;offerRevisionId:string;draftRevisionId:string;cancellationPolicyRevisionId:string|null;snapshotSha256:string;ledgerRegisteredAt:string;confirmationRecordedAt:string|null;priceSummary:BookingCommercialPriceSummary|null}
+export interface BookingCommercialSource {bookingId:string;bookingCode:string|null;bookingStatus:"confirmed"|"completed"|"cancelled"|"closed";bookingRevision:number;currentSource:BookingRecordedCommercialSource|null}
 export type BookingNoticeEmailStatus="queued"|"sending"|"sent"|"failed"|"uncertain";
 export type BookingContactRole="requester"|"organizer"|"contracting_party"|"payer"|"billing_contact"|"authorized_booking_contact";
 export interface BookingNoticeEmailContact {contactId:string;partyRole:BookingContactRole;displayName:string|null;email:string|null;isPrimary:boolean;usable:boolean}
@@ -2396,6 +2399,7 @@ export const api = {
       { method: "POST", body: {}, idempotent: true },
     ),
 
+  readBookingCommercialSource:(bookingId:string)=>request<Envelope<BookingCommercialSource>>(`/bookings/${encodeURIComponent(bookingId)}/commercial-source`),
   getBookingNoticeEmailContacts:(bookingId:string,offset=0)=>request<Envelope<{contacts:BookingNoticeEmailContact[];nextOffset:number|null}>>(`/bookings/${encodeURIComponent(bookingId)}/notice-email-contacts?offset=${offset}`),
   previewBookingNoticeEmail:(bookingId:string,noticeId:string,contactId:string,locale:"en"|"bs-BA")=>request<Envelope<BookingNoticeEmailPreview>>(`/bookings/${encodeURIComponent(bookingId)}/disruption-notices/${encodeURIComponent(noticeId)}/email-deliveries/preview`,{method:"POST",body:{contactId,locale}}),
   getBookingNoticeEmailHistory:(bookingId:string,noticeId:string,offset=0)=>request<Envelope<{deliveries:BookingNoticeEmailReceipt[];nextOffset:number|null}>>(`/bookings/${encodeURIComponent(bookingId)}/disruption-notices/${encodeURIComponent(noticeId)}/email-deliveries?offset=${offset}`),
