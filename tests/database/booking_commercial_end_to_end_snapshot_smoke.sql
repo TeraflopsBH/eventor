@@ -53,6 +53,8 @@ DECLARE
   v_offer_id uuid;
   v_offer_revision_id uuid;
   v_booking_id uuid;
+  v_initial_source jsonb;
+  v_recheck_source jsonb;
   v_booking_contact_id uuid := gen_random_uuid();
   v_request_capability_hash text := encode(eogp.digest(convert_to(gen_random_uuid()::text,'UTF8'),'sha256'),'hex');
   v_status_capability_hash text := encode(eogp.digest(convert_to(gen_random_uuid()::text,'UTF8'),'sha256'),'hex');
@@ -864,6 +866,28 @@ BEGIN
     RAISE EXCEPTION 'confirmed snapshot hash does not match its immutable content';
   END IF;
 
+  -- Later source indexing preserves the original commercial fixture on older
+  -- schemas; its dedicated current-schema test requires the new tables.
+  IF to_regclass('eogp.booking_commercial_source_versions') IS NOT NULL THEN
+    v_initial_source:=eogp.read_booking_commercial_source(v_org,v_booking_id,v_creator);
+    IF v_initial_source#>>'{currentSource,sourceKind}' IS DISTINCT FROM 'initial_snapshot'
+       OR v_initial_source#>>'{currentSource,versionNumber}' IS DISTINCT FROM '1'
+       OR v_initial_source#>>'{currentSource,initialSnapshotId}' IS DISTINCT FROM v_snapshot.id::text
+       OR v_initial_source#>>'{currentSource,offerRevisionId}' IS DISTINCT FROM v_offer_revision_id::text
+       OR v_initial_source#>>'{currentSource,cancellationPolicyRevisionId}' IS DISTINCT FROM v_cancellation_revision_1::text
+       OR v_initial_source#>>'{currentSource,priceSummary,totalAmount}' IS DISTINCT FROM v_snapshot.price_snapshot->>'totalAmount'
+       OR (v_initial_source#>>'{currentSource,confirmationRecordedAt}')::timestamptz IS DISTINCT FROM v_snapshot.created_at
+       OR (SELECT count(*) FROM eogp.booking_commercial_source_versions WHERE organization_id=v_org AND booking_id=v_booking_id)<>1
+       OR (SELECT count(*) FROM eogp.booking_commercial_source_heads WHERE organization_id=v_org AND booking_id=v_booking_id)<>1 THEN
+      RAISE EXCEPTION 'initial confirmation did not index its exact immutable original source';
+    END IF;
+    IF eogp.initialize_booking_commercial_source(v_org,v_booking_id,v_snapshot.id) IS DISTINCT FROM (v_initial_source#>>'{currentSource,versionId}')::uuid THEN
+      RAISE EXCEPTION 'repeated initialization changed the original commercial source identity';
+    END IF;
+    v_recheck_source:=eogp.read_booking_commercial_source(v_org,v_booking_id,v_creator);
+    IF v_recheck_source IS DISTINCT FROM v_initial_source THEN RAISE EXCEPTION 'repeated source initialization changed recorded evidence';END IF;
+  END IF;
+
   -- The original published price and tax revisions remain unchanged while
   -- successor revisions hold the new values.
   IF (SELECT unit_amount FROM eogp.booking_price_items
@@ -1244,6 +1268,14 @@ BEGIN
     RAISE EXCEPTION 'revoked external status capability remained usable';
   EXCEPTION WHEN SQLSTATE '55000' THEN NULL;
   END;
+
+
+  IF v_initial_source IS NOT NULL THEN
+    v_recheck_source:=eogp.read_booking_commercial_source(v_org,v_booking_id,v_creator);
+    IF v_recheck_source->>'bookingStatus'<>'cancelled' OR v_recheck_source->'currentSource' IS DISTINCT FROM v_initial_source->'currentSource' THEN
+      RAISE EXCEPTION 'cancellation rewrote the original commercial source evidence';
+    END IF;
+  END IF;
 
 END;
 $test$;
