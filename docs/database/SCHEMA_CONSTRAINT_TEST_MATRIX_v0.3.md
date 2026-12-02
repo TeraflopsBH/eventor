@@ -131,3 +131,7 @@ This matrix tracks executable PostgreSQL integration coverage and remaining gaps
 
 ## Execution requirements
 Run against the supported PostgreSQL version with the non-owner application role. Concurrency tests must use multiple independent connections/processes. Record migration version, server version, test command and output in CI artifacts.
+
+## Booking date-change request preparation (214)
+
+`tests/database/booking_date_change_requests.sql` verifies immutable reviewed source/target records, unchanged original confirmation/reservations, stale fingerprint rejection, exact-booking authority, private history separation, finite supported target bounds, uniform offsets, own-source exclusion, half-open boundaries and combined pooled/named-unit live/expired demand. `apps/api/scripts/booking-date-change-concurrency-smoke.mjs` observes current-authority expiry behind booking and source-snapshot locks, proves rollback/restored authority and exercises real API encryption/idempotency/current-scope revocation. Browser review and integration receipts remain in project state; these checks are not effective-amendment or production acceptance.

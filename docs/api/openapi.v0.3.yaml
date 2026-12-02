@@ -42,6 +42,189 @@ tags:
   - name: Jobs
   - name: Audit
 paths:
+  /bookings/{bookingId}/date-change-requests:
+    get:
+      tags:
+      - Booking Administration
+      operationId: readBookingDateChangeContext
+      summary: Read date-change preparation context and request history
+      description: 'Requires current organization or exact-booking booking.manage before
+        lookup, after waits and on cached retries. Request-only review: no hold, effective
+        amendment, offer, customer acceptance, approval, event change, notification
+        or settlement. Preserves all original confirmation and reservation records.
+        Availability is advisory. Only supported future confirmed intervals with original
+        commercial provenance and independent flat spaces are eligible; all intervals
+        shift by the same UTC duration. No organization directory or new permission
+        is granted.'
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/PBookingId'
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          default: 0
+      responses:
+        '200':
+          description: Reviewed booking date-change request data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingDateChangeContextEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags:
+      - Booking Administration
+      operationId: recordBookingDateChange
+      summary: Record a reviewed time-only request without changing the booking
+      description: 'Requires current organization or exact-booking booking.manage before
+        lookup, after waits and on cached retries. Request-only review: no hold, effective
+        amendment, offer, customer acceptance, approval, event change, notification
+        or settlement. Preserves all original confirmation and reservation records.
+        Availability is advisory. Only supported future confirmed intervals with original
+        commercial provenance and independent flat spaces are eligible; all intervals
+        shift by the same UTC duration. No organization directory or new permission
+        is granted.'
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/PBookingId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: Reviewed booking date-change request data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingDateChangeRecordedEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordBookingDateChangeRequest'
+  /bookings/{bookingId}/date-change-requests/preview:
+    post:
+      tags:
+      - Booking Administration
+      operationId: previewBookingDateChange
+      summary: Review a uniform UTC shift of current reservations
+      description: 'Requires current organization or exact-booking booking.manage before
+        lookup, after waits and on cached retries. Request-only review: no hold, effective
+        amendment, offer, customer acceptance, approval, event change, notification
+        or settlement. Preserves all original confirmation and reservation records.
+        Availability is advisory. Only supported future confirmed intervals with original
+        commercial provenance and independent flat spaces are eligible; all intervals
+        shift by the same UTC duration. No organization directory or new permission
+        is granted.'
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/PBookingId'
+      responses:
+        '200':
+          description: Reviewed booking date-change request data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingDateChangePreviewEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingDateChangeTarget'
+  /bookings/{bookingId}/date-change-requests/{requestId}:
+    get:
+      tags:
+      - Booking Administration
+      operationId: readBookingDateChangeDetail
+      summary: Read immutable request intervals and its private explanation
+      description: 'Requires current organization or exact-booking booking.manage before
+        lookup, after waits and on cached retries. Request-only review: no hold, effective
+        amendment, offer, customer acceptance, approval, event change, notification
+        or settlement. Preserves all original confirmation and reservation records.
+        Availability is advisory. Only supported future confirmed intervals with original
+        commercial provenance and independent flat spaces are eligible; all intervals
+        shift by the same UTC duration. No organization directory or new permission
+        is granted.'
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/PBookingId'
+      - name: requestId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Reviewed booking date-change request data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingDateChangeDetailEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
   "/organizations/{organizationId}/booking-references/search":
     post:
       tags: ["Booking Cancellation"]
@@ -601,7 +784,7 @@ paths:
                         uniqueItems: true
                         items:
                           type: string
-                          enum: [events, event-guests, guest-registry, guest-invitations, inquiries, delivery, campaign, approvals, forms, prices, cancellations, taxes, settings]
+                          enum: [events, event-guests, guest-registry, guest-invitations, inquiries, delivery, campaign, approvals, forms, prices, cancellations, booking-changes, taxes, settings]
         '401': { $ref: '#/components/responses/Unauthorized' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
   "/me/preferences":
@@ -9463,6 +9646,239 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    BookingDateChangeBlock:
+      type: object
+      additionalProperties: false
+      required:
+      - sourceKind
+      - label
+      - timezoneName
+      - quantity
+      - originalStartsAt
+      - originalEndsAt
+      properties:
+        sourceKind:
+          type: string
+          enum:
+          - space
+          - resource
+        label: &id001
+          type: string
+        timezoneName: *id001
+        quantity:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+        originalStartsAt: &id002
+          type: string
+          format: date-time
+        originalEndsAt: *id002
+        proposedStartsAt: &id003
+          type:
+          - string
+          - 'null'
+          format: date-time
+        proposedEndsAt: *id003
+        available:
+          type:
+          - boolean
+          - 'null'
+    BookingDateChangeTarget:
+      type: object
+      additionalProperties: false
+      required:
+      - proposedReferenceStartsAt
+      properties:
+        proposedReferenceStartsAt: *id002
+    RecordBookingDateChangeRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - proposedReferenceStartsAt
+      - reviewFingerprint
+      - reason
+      properties:
+        proposedReferenceStartsAt: *id002
+        reviewFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 2000
+    BookingDateChangeContextEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+      - data
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required:
+          - bookingId
+          - bookingCode
+          - bookingStatus
+          - bookingRevision
+          - canPrepare
+          - referenceStartsAt
+          - referenceTimezone
+          - blocks
+          - requests
+          - nextOffset
+          properties:
+            bookingId: &id004
+              type: string
+              format: uuid
+            bookingCode: *id001
+            bookingStatus: *id001
+            bookingRevision: &id005
+              type: integer
+              minimum: 1
+            canPrepare: &id006
+              type: boolean
+            referenceStartsAt: *id003
+            referenceTimezone:
+              type:
+              - string
+              - 'null'
+            blocks:
+              type: array
+              maxItems: 150
+              items:
+                $ref: '#/components/schemas/BookingDateChangeBlock'
+            requests:
+              type: array
+              maxItems: 50
+              items:
+                type: object
+                additionalProperties: false
+                required:
+                - requestId
+                - status
+                - recordedAt
+                - sourceReferenceStartsAt
+                - proposedReferenceStartsAt
+                - blockCount
+                - sourceBookingRevision
+                - sourceChanged
+                properties:
+                  requestId: *id004
+                  status: &id007
+                    type: string
+                    enum:
+                    - recorded
+                  recordedAt: *id002
+                  sourceReferenceStartsAt: *id002
+                  proposedReferenceStartsAt: *id002
+                  blockCount: &id008
+                    type: integer
+                    minimum: 1
+                    maximum: 150
+                  sourceBookingRevision: *id005
+                  sourceChanged: *id006
+            nextOffset:
+              type:
+              - integer
+              - 'null'
+              minimum: 0
+              maximum: 100000
+    BookingDateChangePreviewEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+      - data
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required:
+          - bookingId
+          - bookingCode
+          - bookingRevision
+          - sourceReferenceStartsAt
+          - proposedReferenceStartsAt
+          - available
+          - blocks
+          - reviewFingerprint
+          properties:
+            bookingId: *id004
+            bookingCode: *id001
+            bookingRevision: *id005
+            sourceReferenceStartsAt: *id002
+            proposedReferenceStartsAt: *id002
+            available: *id006
+            blocks:
+              type: array
+              maxItems: 150
+              items:
+                $ref: '#/components/schemas/BookingDateChangeBlock'
+            reviewFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+    BookingDateChangeRecordedEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+      - data
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required:
+          - requestId
+          - bookingId
+          - status
+          - recordedAt
+          - sourceReferenceStartsAt
+          - proposedReferenceStartsAt
+          - blockCount
+          properties:
+            requestId: *id004
+            bookingId: *id004
+            status: *id007
+            recordedAt: *id002
+            sourceReferenceStartsAt: *id002
+            proposedReferenceStartsAt: *id002
+            blockCount: *id008
+    BookingDateChangeDetailEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+      - data
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required:
+          - requestId
+          - bookingId
+          - status
+          - recordedAt
+          - sourceReferenceStartsAt
+          - proposedReferenceStartsAt
+          - bookingCode
+          - recordedByMembershipId
+          - sourceBookingRevision
+          - blocks
+          - reason
+          properties:
+            requestId: *id004
+            bookingId: *id004
+            status: *id007
+            recordedAt: *id002
+            sourceReferenceStartsAt: *id002
+            proposedReferenceStartsAt: *id002
+            bookingCode: *id001
+            recordedByMembershipId: *id004
+            sourceBookingRevision: *id005
+            blocks:
+              type: array
+              maxItems: 150
+              items:
+                $ref: '#/components/schemas/BookingDateChangeBlock'
+            reason: *id001
     Problem:
       type: object
       required: [type, title, status, code, requestId]

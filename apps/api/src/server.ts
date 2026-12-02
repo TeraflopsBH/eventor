@@ -4054,6 +4054,45 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
     "SELECT eogp.read_booking_disruption_notices($1::uuid,$3::uuid,$2::uuid,$4::integer) AS result",
     [request.params.bookingId,request.query.offset ?? 0]));
 
+  const bookingDatePath="/bookings/:bookingId/date-change-requests";
+  server.get<{Params:{bookingId:string};Querystring:{offset?:number}}>(bookingDatePath,{
+    schema:{params:bookingNoticeParams,querystring:{type:"object",additionalProperties:false,properties:{offset:{type:"integer",minimum:0,maximum:100000}}}},
+  },(request,reply)=>withRegistryRead(reply,registryPrincipal(request),
+    "SELECT eogp.read_booking_date_change_context($1::uuid,$3::uuid,$2::uuid,$4::integer) AS result",[request.params.bookingId,request.query.offset??0]));
+  type BookingDateTarget=JsonRequestBody<"/bookings/{bookingId}/date-change-requests/preview","post">;
+  const bookingDateTargetSchema={type:"string",format:"date-time"} as const;
+  server.post<{Params:{bookingId:string};Body:BookingDateTarget}>(`${bookingDatePath}/preview`,{
+    schema:{params:bookingNoticeParams,body:{type:"object",additionalProperties:false,required:["proposedReferenceStartsAt"],properties:{proposedReferenceStartsAt:bookingDateTargetSchema}}},
+  },(request,reply)=>withRegistryRead(reply,registryPrincipal(request),
+    "SELECT eogp.preview_booking_date_change($1::uuid,$3::uuid,$2::uuid,$4::timestamptz) AS result",[request.params.bookingId,request.body.proposedReferenceStartsAt]));
+  type BookingDateRecord=JsonRequestBody<"/bookings/{bookingId}/date-change-requests","post">;
+  server.post<{Params:{bookingId:string};Body:BookingDateRecord}>(bookingDatePath,{
+    schema:{params:bookingNoticeParams,headers:idempotencyHeaders,body:{type:"object",additionalProperties:false,required:["proposedReferenceStartsAt","reviewFingerprint","reason"],properties:{proposedReferenceStartsAt:bookingDateTargetSchema,reviewFingerprint:{type:"string",pattern:"^[a-f0-9]{64}$"},reason:{type:"string",minLength:3,maxLength:2000}}}},
+  },(request,reply)=>{
+    const principal=registryPrincipal(request);const reason=request.body.reason.trim();
+    if(reason.length<3||/[\p{Cs}\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/u.test(reason))throw new ApiError(422,"REASON_REQUIRED","Enter a valid internal explanation.");
+    const input={bookingId:request.params.bookingId.toLowerCase(),body:{...request.body,reason,proposedReferenceStartsAt:new Date(request.body.proposedReferenceStartsAt).toISOString()}};
+    const scope=[principal.organizationId,input.bookingId,principal.membershipId];
+    const authorize=async(client:PoolClient)=>{await client.query("SELECT eogp.assert_booking_date_change_permission($1::uuid,$2::uuid,$3::uuid)",scope);};
+    return withCommand(request,reply.header("cache-control","no-store, private"),"booking.date_change_request.record",input,async client=>{
+      await authorize(client);const cipher=encryptPrivateText(reason,dependencies.privateFieldEncryptionKey);
+      const result=await client.query<ResultRow>("SELECT eogp.record_booking_date_change($1::uuid,$2::uuid,$3::uuid,$4::timestamptz,$5::text,$6::bytea) AS result",[...scope,input.body.proposedReferenceStartsAt,input.body.reviewFingerprint,cipher]);
+      return (result.rows[0]?.result??{}) as Record<string,unknown>;
+    },authorize,201);
+  });
+  server.get<{Params:{bookingId:string;requestId:string}}>(`${bookingDatePath}/:requestId`,{
+    schema:{params:{type:"object",additionalProperties:false,required:["bookingId","requestId"],properties:{bookingId:{type:"string",pattern:uuidPattern},requestId:{type:"string",pattern:uuidPattern}}}},
+  },(request,reply)=>withRegistryRead(reply,registryPrincipal(request),
+    "SELECT eogp.read_booking_date_change_detail($1::uuid,$3::uuid,$2::uuid,$4::uuid) AS result",[request.params.bookingId,request.params.requestId],value=>{
+      if(!value||typeof value!=="object"||Array.isArray(value))throw new ApiError(500,"BOOKING_DATE_EXPLANATION_INVALID","The stored explanation could not be read.");
+      const data=value as Record<string,unknown>;const ciphertext=data.reasonCiphertext;
+      if(typeof ciphertext!=="string"||!ciphertext.match(/^[a-f0-9]+$/)||ciphertext.length%2)throw new ApiError(500,"BOOKING_DATE_EXPLANATION_INVALID","The stored explanation could not be read.");
+      const reason=decryptPrivateText(Buffer.from(ciphertext,"hex"),dependencies.privateFieldEncryptionKey);
+      return {requestId:data.requestId,bookingId:data.bookingId,bookingCode:data.bookingCode,status:data.status,recordedAt:data.recordedAt,
+        recordedByMembershipId:data.recordedByMembershipId,sourceBookingRevision:data.sourceBookingRevision,sourceReferenceStartsAt:data.sourceReferenceStartsAt,
+        proposedReferenceStartsAt:data.proposedReferenceStartsAt,blocks:data.blocks,reason};
+    }));
+
   type BookingCollaborationBody=JsonRequestBody<"/bookings/{bookingId}/collaboration-grants","post">;
   server.post<{Params:{bookingId:string};Body:BookingCollaborationBody}>("/bookings/:bookingId/collaboration-grants",{
     schema:{params:bookingNoticeParams,headers:idempotencyHeaders,body:{type:"object",additionalProperties:false,required:["granteeOrganizationId","purpose","validFrom","validUntil"],properties:{

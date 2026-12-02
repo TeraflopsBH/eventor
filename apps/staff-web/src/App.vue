@@ -25,6 +25,7 @@ import BookingInquiryView from "./features/booking-inquiries/BookingInquiryView.
 import BookingPriceListsView from "./features/booking-prices/BookingPriceListsView.vue";
 import BookingTaxProfilesView from "./features/booking-taxes/BookingTaxProfilesView.vue";
 import BookingApprovalPoliciesView from "./features/booking-approvals/BookingApprovalPoliciesView.vue";
+import BookingDisruptionNoticesView from "./features/booking-cancellations/BookingDisruptionNoticesView.vue";
 import BookingCancellationPoliciesView from "./features/booking-cancellations/BookingCancellationPoliciesView.vue";
 import { useCampaigns } from "./features/campaigns/useCampaigns";
 import CampaignWorkspaceView from "./features/campaigns/CampaignWorkspaceView.vue";
@@ -293,6 +294,8 @@ onMounted(() => {
       <BookingApprovalPoliciesView v-else-if="activeTab === 'approvals'" :workspace="bookingApprovalPoliciesWorkspace" />
 
       <BookingTaxProfilesView v-else-if="activeTab === 'taxes'" :workspace="bookingTaxProfilesWorkspace" />
+
+      <BookingDisruptionNoticesView v-else-if="activeTab === 'booking-changes' && principal" :key="principal.organizationId" :organization-id="principal.organizationId" />
 
       <BookingCancellationPoliciesView v-else-if="activeTab === 'cancellations' && principal" :organization-id="principal.organizationId" :workspace="bookingCancellationPoliciesWorkspace" />
 

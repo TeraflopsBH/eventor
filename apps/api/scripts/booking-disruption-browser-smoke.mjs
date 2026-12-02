@@ -13,7 +13,7 @@ for (const engine of [chromium,firefox]) {
     await page.getByLabel("Email address").fill("ci-extended-a@example.invalid");
     await page.getByLabel("Password",{exact:true}).fill("CI-only-password-2026");
     await page.getByRole("button",{name:"Sign in securely"}).click();
-    await page.getByRole("button",{name:"Cancellation policies",exact:true}).click();
+    await page.getByRole("button",{name:"Booking changes",exact:true}).click();
     const workspace = page.getByRole("region",{name:"Venue disruption notices",exact:true});
     await workspace.getByLabel("Booking",{exact:true}).selectOption("f0000000-0000-0000-0000-00000000000a");
     await workspace.getByRole("heading",{name:"Recorded notices",exact:true}).waitFor();
@@ -46,7 +46,7 @@ for (const engine of [chromium,firefox]) {
     const denied = await context.request.post(`${baseUrl}/api/organizations/22222222-2222-4222-8222-222222222222/disruption-bookings/search`,{headers,data:{}});
     assert.equal(denied.status(),403);
     await page.reload();
-    await page.getByRole("button",{name:"Cancellation policies",exact:true}).click();
+    await page.getByRole("button",{name:"Booking changes",exact:true}).click();
     await workspace.getByLabel("Booking",{exact:true}).selectOption("f0000000-0000-0000-0000-00000000000a");
     await workspace.getByText(summary,{exact:true}).waitFor();
     console.log(`PASS ${engine.name()} provider disruption notice history and idempotent recording`);

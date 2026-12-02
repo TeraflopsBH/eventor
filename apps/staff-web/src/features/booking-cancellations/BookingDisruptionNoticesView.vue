@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { formatDateTime } from "../../i18n/format";
-import { onMounted, reactive, ref } from "vue";
+import { computed, onBeforeUnmount, reactive, ref, watch } from "vue";
+import BookingDateChange from "./BookingDateChange.vue";
 import { useI18n } from "vue-i18n";
 import { api, ApiError, type BookingDisruptionNotice, type DisruptionBooking } from "../../api";
 import { formatApiError } from "../../i18n/api-errors";
@@ -17,7 +18,12 @@ const notices = ref<BookingDisruptionNotice[]>([]);
 const noticeOffset = ref(0);
 const nextNoticeOffset = ref<number | null>(null);
 const draft = reactive({reasonCategory:"",publicSummary:"",affectedFrom:"",affectedUntil:""});
-const busy = ref(false);
+const parentBusy = ref(false);
+const childBusy = ref(false);
+const busy = computed(() => parentBusy.value || childBusy.value);
+let generation=0,active=true;
+const valid=(token:number)=>active&&token===generation;
+onBeforeUnmount(()=>{active=false;generation++;});
 const error = ref("");
 const notice = ref("");
 
@@ -26,22 +32,27 @@ function formatDate(value: string | null): string {
 }
 
 async function run(operation: () => Promise<void>): Promise<void> {
-  busy.value = true;
+  if(busy.value)return;
+  const token=generation;
+  parentBusy.value = true;
   error.value = "";
   notice.value = "";
   try { await operation(); }
   catch (failure) {
+    if(!valid(token))return;
     if (failure instanceof ApiError && [401,403].includes(failure.status)) {
       notices.value = [];
       bookings.value = [];
       bookingId.value = "";
     }
     error.value = failure instanceof ApiError ? formatApiError(failure,t) : t("bookingDisruption.failed");
-  } finally { busy.value = false; }
+  } finally { if(valid(token))parentBusy.value = false; }
 }
 
 async function loadBookings(page: number): Promise<void> {
+  const token=generation;
   const {data} = await api.searchDisruptionBookings(props.organizationId,appliedQuery.value,page);
+  if(!valid(token))return;
   bookings.value = data.bookings;
   nextOffset.value = data.nextOffset;
   offset.value = page;
@@ -50,7 +61,9 @@ async function loadBookings(page: number): Promise<void> {
 }
 
 async function loadNotices(page: number): Promise<void> {
+  const token=generation,selected=bookingId.value;
   const {data} = await api.getBookingDisruptionNotices(bookingId.value,page);
+  if(!valid(token)||selected!==bookingId.value)return;
   notices.value = data.notices;
   nextNoticeOffset.value = data.nextOffset;
   noticeOffset.value = page;
@@ -69,19 +82,22 @@ function openBooking(): void {
 
 function record(): void {
   if (!bookingId.value || !window.confirm(t("bookingDisruption.confirmRecord"))) return;
+  const token=generation,selected=bookingId.value;
   void run(async () => {
     await api.recordBookingDisruptionNotice(bookingId.value,{
       reasonCategory:draft.reasonCategory.trim(),publicSummary:draft.publicSummary.trim(),
       affectedFrom:draft.affectedFrom ? new Date(draft.affectedFrom+"Z").toISOString() : null,
       affectedUntil:draft.affectedUntil ? new Date(draft.affectedUntil+"Z").toISOString() : null,
     });
+    if(!valid(token)||selected!==bookingId.value)return;
     Object.assign(draft,{reasonCategory:"",publicSummary:"",affectedFrom:"",affectedUntil:""});
     await loadNotices(0);
     notice.value = t("bookingDisruption.recorded");
   });
 }
 
-onMounted(() => run(() => loadBookings(0)));
+function dateDenied(failure:ApiError){notices.value=[];bookings.value=[];bookingId.value="";nextOffset.value=null;nextNoticeOffset.value=null;Object.assign(draft,{reasonCategory:"",publicSummary:"",affectedFrom:"",affectedUntil:""});error.value=formatApiError(failure,t);}
+watch(()=>props.organizationId,()=>{generation++;parentBusy.value=false;childBusy.value=false;bookings.value=[];notices.value=[];bookingId.value="";nextOffset.value=null;nextNoticeOffset.value=null;query.value="";appliedQuery.value="";void run(()=>loadBookings(0));},{immediate:true});
 </script>
 
 <template>
@@ -107,6 +123,7 @@ onMounted(() => run(() => loadBookings(0)));
       <button type="button" class="button button-secondary" :disabled="busy || nextOffset===null" @click="run(() => loadBookings(nextOffset ?? 0))">{{ t("registry.next") }}</button>
     </div>
     <template v-if="bookingId">
+      <BookingDateChange :key="bookingId" :organization-id="organizationId" :booking-id="bookingId" :disabled="parentBusy" @busy="childBusy=$event" @denied="dateDenied"/>
       <h4>{{ t("bookingDisruption.record") }}</h4>
       <form class="form-grid" @submit.prevent="record">
         <label>{{ t("bookingDisruption.category") }}<input v-model="draft.reasonCategory" required pattern="[a-z][a-z0-9_.\-]{1,79}" maxlength="80" :disabled="busy"></label>

@@ -1,5 +1,5 @@
 // Navigation hints only. Every read/write keeps its own scoped authorization.
-export const staffWorkspaces = ["events", "event-guests", "guest-registry", "guest-invitations", "inquiries", "delivery", "campaign", "approvals", "forms", "prices", "cancellations", "taxes", "settings"] as const;
+export const staffWorkspaces = ["events", "event-guests", "guest-registry", "guest-invitations", "inquiries", "delivery", "campaign", "approvals", "forms", "prices", "cancellations", "booking-changes", "taxes", "settings"] as const;
 export type StaffWorkspace = typeof staffWorkspaces[number];
 export interface WorkspaceGrant { permission_code: string; scope_kind: string }
 export function availableStaffWorkspaces(grants: readonly WorkspaceGrant[]): StaffWorkspace[] {
@@ -15,6 +15,7 @@ export function availableStaffWorkspaces(grants: readonly WorkspaceGrant[]): Sta
     inquiries: has(["booking.inquiry.read"], ["organization", "venue", "space", "booking"]),
     delivery: organization(["organization.delivery.manage"]),
     campaign: has(["event.notifications.send"]),
+    "booking-changes": has(["booking.manage"], ["organization", "booking"]),
     approvals: booking, forms: booking, prices: booking, cancellations: booking, taxes: booking,
     settings: true,
   };

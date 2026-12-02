@@ -623,6 +623,25 @@ jobs:
       - name: Verify permission-gated booking reservation conversion as runtime
         run: psql "$RUNTIME_URL" -X -v ON_ERROR_STOP=1 -f tests/database/booking_confirmation_runtime_smoke.sql
 
+      - name: Verify immutable reviewed booking date-change requests
+        run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/booking_date_change_requests.sql
+
+      - name: Verify booking date-change current authority and real API retries
+        run: node apps/api/scripts/booking-date-change-concurrency-smoke.mjs
+
+      - name: Verify reviewed booking date requests in Chromium and Firefox
+        env:
+          EVENTOR_RUNTIME_DATABASE_URL: ${{ env.RUNTIME_URL }}
+          EVENTOR_AUTH_DATABASE_URL: ${{ env.AUTH_URL }}
+          EVENTOR_ALLOWED_ORIGINS: http://localhost:4173
+          EVENTOR_AUTH_FINGERPRINT_KEY: U1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1M=
+          EVENTOR_PUBLIC_INQUIRY_FINGERPRINT_KEY: ZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGQ=
+          EVENTOR_FIELD_ENCRYPTION_KEY: dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXU=
+          EVENTOR_CONTACT_ENCRYPTION_KEY: ${{ env.EVENTOR_CONTACT_ENCRYPTION_KEY }}
+          EVENTOR_DELIVERY_CREDENTIALS_KEY: ${{ env.EVENTOR_DELIVERY_CREDENTIALS_KEY }}
+          EVENTOR_BOOKING_CAPABILITY_KEY: JiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiY=
+        run: bash scripts/dev/run-booking-date-change-acceptance.sh
+
       - name: Prepare independent space expiry and confirmation race fixture
         run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/booking_expiry_confirmation_race_fixture.sql
 
