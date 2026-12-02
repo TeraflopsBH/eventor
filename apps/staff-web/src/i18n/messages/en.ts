@@ -884,6 +884,7 @@ export default {
     }
 },
   disruptionResponse: {
+    "terminalPlan": "Recorded response plan revision {revision}; its original intention remains in history.",
     "title": "Organizer response plan",
     "help": "Record the intended response. Carry out event and booking changes through their separate approval workflows.",
     "previous": "Previously recorded response: {kind}",
@@ -912,6 +913,35 @@ export default {
         "cancel_event": "Plan to cancel the event"
     }
 },
+  disruptionCompletion: {
+    "currentEventState": "Current event state",
+    "title": "Event response completion",
+    "help": "Link this response to an executed decision for this event. An intention or acknowledgement alone is not completion evidence.",
+    "open": "Review completion evidence",
+    "review": "Review response completion",
+    "reviewHelp": "Confirm that this executed event decision is the appropriate evidence for this disruption. The earlier intention is retained.",
+    "previousPlan": "Reviewed intention and plan revision",
+    "executedOutcome": "Executed event decision",
+    "result": "Response outcome",
+    "separation": "This records the organizer’s response only. It does not acknowledge the notice, execute another change, settle a provider booking or prove message delivery.",
+    "confirm": "Record response completion",
+    "retry": "Retry the same completion",
+    "saved": "Event response completion recorded. Earlier intentions and acknowledgement history are retained.",
+    "failed": "Completion evidence could not be loaded. Try again.",
+    "stale": "The response or event context changed. Reload the evidence and review it again.",
+    "uncertain": "The outcome is uncertain. Retry this same completion. If you leave, inspect the evidence before starting another action.",
+    "recorded": "Recorded completion evidence",
+    "retainedPlan": "Reviewed intention: {kind} (plan revision {revision})",
+    "choose": "Executed event decision",
+    "choosePlaceholder": "Choose an executed decision",
+    "noEvidence": "No executed event decision is available. Record and execute the appropriate event change separately. Relocation and provider amendments require their own evidence workflow.",
+    "legacyTerminal": "This response is terminal and has no completion evidence recorded by this workflow.",
+    "reload": "Reload completion evidence",
+    "outcomes": {
+      "postpone": "Event postponed or rescheduled",
+      "cancel_event": "Event cancelled"
+    }
+  },
   eventChanges: {
     "open": "Change review",
     "openNamed": "Change review for {event}",

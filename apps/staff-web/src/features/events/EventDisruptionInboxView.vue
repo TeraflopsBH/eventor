@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import DisruptionResponsePlan from "./DisruptionResponsePlan.vue";
+import DisruptionCompletion from "./DisruptionCompletion.vue";
 import ReceivePartnerNotice from "./ReceivePartnerNotice.vue";
 import {computed,onMounted,ref} from "vue";
 import {useI18n} from "vue-i18n";
@@ -68,6 +69,7 @@ onMounted(()=>{heading.value?.focus();reload();});
      <p v-if="receipt.acknowledgedAt">{{t("eventDisruptionInbox.acknowledgedAt")}}: {{formatDateTime(receipt.acknowledgedAt,locale)}}</p>
      <button v-if="!receipt.acknowledgedAt" type="button" class="button button-secondary" :disabled="busy" @click="acknowledge(receipt)">{{t("eventDisruptionInbox.acknowledge")}}</button>
      <DisruptionResponsePlan :event-id="eventId" :event-title="eventTitle" :receipt="receipt" :disabled="busy" @busy="busy=$event" @updated="partnerReceived" @denied="partnerDenied" />
+     <DisruptionCompletion :key="receipt.noticeId" :event-id="eventId" :receipt="receipt" :disabled="busy" @busy="busy=$event" @updated="partnerReceived" @denied="partnerDenied" />
     </li>
    </ul>
    <div v-if="receiptOffset || nextReceipts!==null" class="toolbar">

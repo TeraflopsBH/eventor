@@ -884,6 +884,7 @@ export default {
     }
 },
   disruptionResponse: {
+    "terminalPlan": "Zabilježena revizija plana odgovora {revision}; prvobitna namjera ostaje u historiji.",
     "title": "Plan odgovora organizatora",
     "help": "Zabilježite namjeravani odgovor. Promjene događaja i rezervacije provedite kroz njihove zasebne postupke odobravanja.",
     "previous": "Prethodno zabilježen odgovor: {kind}",
@@ -912,6 +913,35 @@ export default {
         "cancel_event": "Plan otkazivanja događaja"
     }
 },
+  disruptionCompletion: {
+    "currentEventState": "Trenutno stanje događaja",
+    "title": "Završetak odgovora na promjenu",
+    "help": "Povežite odgovor s provedenom odlukom za ovaj događaj. Namjera ili potvrda prijema nisu dokaz završetka odgovora.",
+    "open": "Pregled dokaza završetka",
+    "review": "Pregled završetka odgovora",
+    "reviewHelp": "Potvrdite da je ova provedena odluka odgovarajući dokaz odgovora na promjenu. Ranija namjera ostaje sačuvana.",
+    "previousPlan": "Pregledana namjera i revizija plana",
+    "executedOutcome": "Provedena odluka o događaju",
+    "result": "Ishod odgovora",
+    "separation": "Bilježi se samo odgovor organizatora. Time se ne potvrđuje prijem obavijesti, ne provodi nova promjena, ne zaključuje rezervacija pružaoca niti dokazuje dostava poruka.",
+    "confirm": "Zabilježi završetak odgovora",
+    "retry": "Ponovi isti završetak odgovora",
+    "saved": "Završetak odgovora organizatora je zabilježen. Ranije namjere i historija potvrde prijema su sačuvane.",
+    "failed": "Dokazi završetka se nisu mogli učitati. Pokušajte ponovo.",
+    "stale": "Odgovor ili podaci o događaju su promijenjeni. Ponovo učitajte i pregledajte dokaze.",
+    "uncertain": "Ishod nije siguran. Ponovite isti završetak odgovora. Ako napustite pregled, provjerite dokaze prije nove radnje.",
+    "recorded": "Zabilježeni dokaz završetka",
+    "retainedPlan": "Pregledana namjera: {kind} (revizija plana {revision})",
+    "choose": "Provedena odluka o događaju",
+    "choosePlaceholder": "Odaberite provedenu odluku",
+    "noEvidence": "Nema dostupne provedene odluke o događaju. Odgovarajuću promjenu događaja zabilježite i provedite odvojeno. Promjena lokacije i izmjena rezervacije pružaoca zahtijevaju vlastiti postupak s dokazima.",
+    "legacyTerminal": "Ovaj odgovor je zaključen i nema dokaza završetka zabilježenog ovim postupkom.",
+    "reload": "Ponovo učitaj dokaze završetka",
+    "outcomes": {
+      "postpone": "Događaj odgođen ili termin promijenjen",
+      "cancel_event": "Događaj otkazan"
+    }
+  },
   eventChanges: {
     "open": "Pregled promjena",
     "openNamed": "Pregled promjena za {event}",

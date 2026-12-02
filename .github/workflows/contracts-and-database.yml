@@ -511,6 +511,8 @@ jobs:
         env:
           DATABASE_URL_RUNTIME: ${{ env.RUNTIME_URL }}
         run: node apps/api/scripts/reviewed-event-change-concurrency-smoke.mjs
+      - name: Event response completion contention and authority
+        run: node apps/api/scripts/disruption-completion-concurrency-smoke.mjs
 
       - name: Verify concurrent Registry relationship merge boundaries
         env:
@@ -578,6 +580,10 @@ jobs:
         env:
           EVENTOR_REVIEWED_CHANGE_BROWSER_BASE_URL: http://localhost:4173
         run: bash scripts/dev/run-browser-smoke.sh reviewed-event-change
+      - name: Verify explicit event response completion evidence
+        env:
+          EVENTOR_COMPLETION_BROWSER_BASE_URL: http://localhost:4173
+        run: bash scripts/dev/run-browser-smoke.sh disruption-completion
 
       - name: Stop the staff web preview
         if: always()

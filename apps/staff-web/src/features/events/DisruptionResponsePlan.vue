@@ -44,7 +44,8 @@ async function confirm(){
  <section class="disruption-response-plan" :aria-labelledby="`response-plan-${receipt.noticeId}`" :aria-busy="busy">
   <h5 :id="`response-plan-${receipt.noticeId}`">{{t("disruptionResponse.title")}}</h5>
   <p>{{t("disruptionResponse.help")}}</p>
-  <p v-if="receipt.responsePlanRevision>0">{{t("disruptionResponse.current",{kind:t(`disruptionResponse.kinds.${receipt.resolutionKind}`),revision:receipt.responsePlanRevision})}}</p>
+  <p v-if="receipt.responsePlanRevision>0 && ['received','acknowledged','in_progress'].includes(receipt.status)">{{t("disruptionResponse.current",{kind:t(`disruptionResponse.kinds.${receipt.resolutionKind}`),revision:receipt.responsePlanRevision})}}</p>
+  <p v-else-if="receipt.responsePlanRevision>0">{{t("disruptionResponse.terminalPlan",{revision:receipt.responsePlanRevision})}}</p>
   <p v-if="error" role="alert" class="form-error">{{error}}</p><p v-if="message" role="status">{{message}}</p>
   <button v-if="!history" type="button" class="button button-secondary" :disabled="busy||disabled" @click="load()">{{t("disruptionResponse.open")}}</button>
   <div v-if="review" class="response-review">
