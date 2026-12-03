@@ -1,6 +1,6 @@
 # ADR 0044 — Booking date-amendment draft preparation
 
-- Status: accepted bounded #112 API/database foundation; local verification passed, integration pending. Staff workflow and effective amendment remain open.
+- Status: accepted bounded #112 foundation;225 verified in PR273. Staff226 is locally verified/published in PR274; integration and effective amendment remain open.
 - Date: 2026-12-03.
 - Related: ADR0033/0036–0043; commercial workflow sections2–7; cancellation/disruption section7.2.
 
