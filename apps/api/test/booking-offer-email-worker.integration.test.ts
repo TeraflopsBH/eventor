@@ -9,7 +9,6 @@ import type { SmtpTransportFactory } from "../src/smtp-transport.js";
 const migratorUrl = process.env.MIGRATOR_URL;
 const workerUrl = process.env.WORKER_URL;
 const enabled = Boolean(migratorUrl && workerUrl);
-const organizationId = "11111111-1111-4111-8111-111111111111";
 const contactKey = Buffer.alloc(32, 0x11);
 const credentialsKey = Buffer.alloc(32, 0x22);
 
@@ -19,6 +18,7 @@ test("booking-offer worker sends a queued PostgreSQL delivery through fake SMTP 
   const owner = new Pool({ connectionString: migratorUrl, max: 2 });
   const worker = new Pool({ connectionString: workerUrl, max: 2 });
   const suffix = randomBytes(6).toString("hex");
+  const organizationId = randomUUID();
   const actorUserId = randomUUID();
   const actorId = randomUUID();
   const roleId = randomUUID();
@@ -72,6 +72,13 @@ test("booking-offer worker sends a queued PostgreSQL delivery through fake SMTP 
       await client.query("BEGIN");
       await client.query("SET LOCAL ROLE eventor_owner");
       await client.query("SELECT set_config('app.organization_id',$1,true)", [organizationId]);
+
+      // Immutable transport revisions survive the test. Isolate their revision
+      // sequence/head so another local run never collides with the first run.
+      await client.query(
+        "INSERT INTO eogp.organizations(id,slug,name) VALUES($1,$2,'CI Booking Worker')",
+        [organizationId, `ci-booking-worker-${suffix}`],
+      );
 
       await client.query(
         `INSERT INTO eogp.users(id,email,display_name,status)

@@ -16,7 +16,9 @@ test("real PostgreSQL staff sessions survive HTTP cookie round-trips and enforce
 }, async () => {
   const pool = new Pool({ connectionString: databaseUrl, max: 2 });
   const adminUrl = process.env.ADMIN_URL ? new URL(process.env.ADMIN_URL) : null;
-  if (adminUrl) adminUrl.pathname = "/eventor";
+  // Named development clones must expire the session in the authenticated
+  // database, rather than accidentally updating the default CI database.
+  if (adminUrl) adminUrl.pathname = new URL(databaseUrl!).pathname;
   const maintenancePool = new Pool({
     connectionString: adminUrl?.toString() ?? databaseUrl,
     max: 1,
