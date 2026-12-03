@@ -1,6 +1,6 @@
 # ADR 0038 — Booking cancellation current authority after waits
 
-- Status: accepted bounded security correction under #112; locally verified, integration pending.
+- Status: accepted bounded security correction under #112; locally verified and integrated in PR267.
 - Date: 2026-12-03.
 - Related: ADR0032/0034; amendment source-transition audit; cancellation/disruption design.
 

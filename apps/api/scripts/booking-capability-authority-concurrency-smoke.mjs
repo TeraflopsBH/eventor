@@ -74,6 +74,12 @@ try{
   await own(async()=>assert.deepEqual(await snapshot(),restored,'restored/renewed rehearsal did not roll back'));
   console.log(`PASS capability ${label}/${lock}: observed natural ${authority} deadline denies without partial effects; restored authority or renewed deadline succeeds in rollback`);
  }
+ // Authorization rechecks must preserve failed contact/capability lookups.
+ await runtime.query('BEGIN');await context(runtime);
+ await assert.rejects(runtime.query(issueSql,[source.org,source.booking,randomUUID(),actor,randomBytes(32).toString('hex'),new Date(Date.now()+3600000).toISOString()]),error=>error.code==='42501');await runtime.query('ROLLBACK');
+ await runtime.query('BEGIN');await context(runtime);
+ await assert.rejects(runtime.query(revokeSql,[source.org,source.booking,randomUUID(),actor]),error=>error.code==='P0002');await runtime.query('ROLLBACK');
+ console.log('PASS capability missing-contact and missing-capability errors survive authorization rechecks');
  const issueArgs=()=>[source.org,source.booking,source.contact,actor,randomBytes(32).toString('hex'),new Date(Date.now()+3600000).toISOString()];
  for(const lock of ['capability','contact','booking','lookup','audit'])await expired('issuance','member',issueSql,issueArgs,lock);
  for(const lock of ['booking','lookup'])await expired('issuance','target',issueSql,deadline=>[source.org,source.booking,source.contact,actor,randomBytes(32).toString('hex'),deadline],lock);
@@ -90,6 +96,9 @@ try{
  for(const lock of ['capability','contact','booking','policy','request insertion','lookup','audit','idempotency'])await expired('fresh external submission','request',submitSql,submitArgs,lock);
  const publicCalls=staffCalls,publicMutation={method:'POST',url:'/external/booking-actions/cancellation-requests',headers:{'x-external-booking-token':requestToken,'idempotency-key':randomUUID()},payload:{reasonCode:'schedule_change',explanation:'Synthetic confidential cancellation explanation'}};
  const first=await api.inject(publicMutation);assert.equal(first.statusCode,201,'public cancellation submission failed');assert.ok(!first.body.includes(publicMutation.payload.explanation));assert.match(first.headers['cache-control']??'',/no-store/);
+ const statusRead={method:'GET',url:`/external/booking-actions/cancellation-requests/${first.json().data.requestId}`,headers:{'x-external-booking-token':first.json().data.statusToken}};
+ const visible=await api.inject(statusRead);assert.equal(visible.statusCode,200,'scoped status read failed');assert.deepEqual(Object.keys(visible.json().data).sort(),['bookingCode','requestedAt','requestId','resolvedAt','status'].sort());assert.match(visible.headers['cache-control']??'',/no-store/);
+ assert.equal((await api.inject({...statusRead,url:`/external/booking-actions/cancellation-requests/${randomUUID()}`})).statusCode,404,'status token escaped request/contact scope');
  source.statusCapability=first.json().data.statusCapabilityId;source.statusToken=hash(first.json().data.statusToken);source.key=hash(publicMutation.headers['idempotency-key']);
  await own(async()=>{source.payload=(await owner.query('SELECT request_sha256 FROM eogp.booking_cancellation_capability_idempotency WHERE organization_id=$1 AND capability_id=$2 AND idempotency_key_sha256=$3',[source.org,source.capability,source.key])).rows[0].request_sha256;statusExpiry=(await owner.query('SELECT expires_at::text expiry FROM eogp.external_action_capabilities WHERE organization_id=$1 AND id=$2',[source.org,source.statusCapability])).rows[0].expiry;});
  await own(()=>owner.query("UPDATE eogp.external_action_capabilities SET expires_at=clock_timestamp()-interval '1 second' WHERE organization_id=$1 AND id=$2",[source.org,source.capability]));
@@ -100,9 +109,11 @@ try{
  await runtime.query('BEGIN');await context(runtime);await assert.rejects(runtime.query(submitSql,[source.token,source.key,source.payload,randomBytes(32).toString('hex')]),error=>error.code==='55000');await runtime.query('ROLLBACK');
  await own(()=>owner.query("UPDATE eogp.external_action_capabilities SET expires_at=clock_timestamp()-interval '1 second' WHERE organization_id=$1 AND id=$2",[source.org,source.statusCapability]));
  assert.equal((await api.inject(publicMutation)).statusCode,409,'expired status authority returned cached reply');
+ assert.equal((await api.inject(statusRead)).statusCode,409,'expired status authority returned current status');
  await own(()=>owner.query('UPDATE eogp.external_action_capabilities SET expires_at=$3::timestamptz WHERE organization_id=$1 AND id=$2',[source.org,source.statusCapability,statusExpiry]));
  const statusRevocation=await api.inject({...revokeMutation,url:`/bookings/${source.booking}/external-action-capabilities/${source.statusCapability}/revoke`,headers:{'idempotency-key':randomUUID()}});assert.equal(statusRevocation.statusCode,201,'status revocation failed');
  assert.equal((await api.inject(publicMutation)).statusCode,409,'revoked status authority returned cached reply');
+ assert.equal((await api.inject(statusRead)).statusCode,409,'revoked status authority returned current status');
  await own(async()=>{const state=await snapshot();assert.equal(state.requests.length,1);assert.equal(state.idempotency.length,1);assert.equal(state.booking.status,'confirmed');await owner.query('UPDATE eogp.user_role_grants SET revoked_at=clock_timestamp() WHERE organization_id=$1 AND id=$2',[source.org,grant]);});
  assert.equal((await api.inject(issueMutation)).statusCode,403,'revoked manager retrieved issuance');assert.equal((await api.inject(revokeMutation)).statusCode,403,'revoked manager retrieved revocation');
  console.log('PASS real capability API: hash-only credentials, scoped staff commands, public session bypass, one encrypted request/status delegation, safe consumed-request retry, conflict and expired/revoked/mismatched status denial; booking/reservations unchanged, no SMTP or money movement');
