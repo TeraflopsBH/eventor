@@ -167,7 +167,7 @@ Run against the supported PostgreSQL version with the non-owner application role
 Actual API coverage verifies staff issuance/revocation/cache/hash-only persistence, public session bypass, one encrypted request and scoped status delegation, original consumed/expired request retry under live status authority, payload conflict and expired/revoked/mismatched status denial. Request status, physical reservations and initial commercial source remain separate. Populated preservation, fresh migrations and existing commercial/public browser regressions are separate verification gates. No real SMTP or money movement is involved.
 
 
-## Cancellation source observations (221; integration pending)
+## Cancellation source observations (221; integrated in PR269)
 
 `booking-cancellation-source-record-smoke.mjs` retains the complete genuine commercial/cancellation fixture and verifies all three observed source records, private table/helper ACLs, forced tenant-owner isolation, append-only history, provenance/idempotency and exact parent/booking/version FKs. Rollback-only legacy/future-source simulations verify unavailable missing heads and rejection of unsupported source kinds. `test-upgrade-000220-to-000221.sh` commits genuine pre-migration cancellations in two tenants of a disposable clone and uses the real migration runner: original rows remain exact, only compatible effects acquire legacy provenance, old requests/credentials remain unbound, and incomplete historical price evidence stays unavailable. The combined historical driver includes this rehearsal. `booking_cancellation_source_coverage.sql` checks exact effect coverage across every indexed tenant while retaining forced owner RLS.
 

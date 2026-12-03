@@ -696,7 +696,7 @@ Only the existing issuance, revocation and six-argument external-submission bodi
 Cached external replies require a share-locked, still-live exact original status credential. Consumed or expired original request credentials can still recover their original receipt while that separate status authority remains valid. Existing payload/key/hash matching, 30-day status lifetime, contact/action scope and response shapes remain; no renewal, new action/permission, source/head transition or effective cancellation is introduced. Existing resolve/status getters already check expiry again in their final query and stay unchanged. See [ADR 0039](../decisions/0039-booking-capability-current-authority.md).
 
 
-### Cancellation source observations (migration 221; integration pending)
+### Cancellation source observations (migration 221; integrated in PR269)
 
 Private append-only `booking_cancellation_request_sources`, `booking_cancellation_effect_sources` and `booking_cancellation_capability_sources` retain typed organization/booking/parent/version identities. Owner tenant RLS is forced; application, authentication and worker roles receive no raw access or private-helper execution. An added effect-scope uniqueness supports its typed FK without changing existing effect rows.
 

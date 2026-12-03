@@ -1,6 +1,6 @@
 # ADR 0040 — Cancellation source-record registration
 
-- Status: accepted bounded #112 implementation clarification; local verification passed, integration pending.
+- Status: accepted bounded #112 implementation clarification; locally verified and integrated in PR269.
 - Date: 2026-12-03.
 - Related: ADR0036–0039; amendment runtime audit; Blueprint B13-BOOK-03/04.
 
