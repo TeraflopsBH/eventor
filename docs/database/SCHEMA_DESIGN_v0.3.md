@@ -696,10 +696,17 @@ Only the existing issuance, revocation and six-argument external-submission bodi
 Cached external replies require a share-locked, still-live exact original status credential. Consumed or expired original request credentials can still recover their original receipt while that separate status authority remains valid. Existing payload/key/hash matching, 30-day status lifetime, contact/action scope and response shapes remain; no renewal, new action/permission, source/head transition or effective cancellation is introduced. Existing resolve/status getters already check expiry again in their final query and stay unchanged. See [ADR 0039](../decisions/0039-booking-capability-current-authority.md).
 
 
-### Cancellation source observations (migration 221; integration pending)
+### Cancellation source observations (migration 221; integrated in PR269)
 
 Private append-only `booking_cancellation_request_sources`, `booking_cancellation_effect_sources` and `booking_cancellation_capability_sources` retain typed organization/booking/parent/version identities. Owner tenant RLS is forced; application, authentication and worker roles receive no raw access or private-helper execution. An added effect-scope uniqueness supports its typed FK without changing existing effect rows.
 
 Parent AFTER INSERT hooks observe a compatible immutable initial source in the owning transaction. `insert_observed` describes registration, never customer review, approval or original import time. Unknown future source kinds fail until an explicit adapter exists; unavailable legacy evidence remains unregistered. Registration time and existing historical timestamps remain separate. Existing registrations are immutable and idempotent.
 
 Old request and credential source facts are not backfilled. Only exact recorded effect policy and serialized confirmed-price evidence can receive `legacy_effect_match`. Missing evidence remains unavailable. No current/historical reader, public projection, cancellation rule, credential lifetime, commercial head or effective amendment is changed. New registration waits precede the owning final permission/deadline checks; failure rolls back domain and metadata together. See [ADR0040](../decisions/0040-cancellation-source-record-registration.md).
+
+
+### Supported current cancellation terms (migration 222; integration pending)
+
+The private invoker `lock_supported_current_cancellation_snapshot` share-locks booking, recorded head/version and original snapshot. A recorded source must be the matching initial_snapshot version1 with exact original snapshot and accepted-offer lineage. Unknown or inconsistent recorded sources fail closed. Missing head metadata preserves the legacy original-snapshot path, without creating a version or assigning consent/provenance. Missing original snapshots retain caller-specific domain errors.
+
+Current cancellation preview, fresh execution, request-mode validation and the effect-policy trigger use the adapter. Its snapshot share lock replaces their original snapshot share lock. The remaining business bodies and all signatures/security/ACLs remain unchanged. Initial confirmation/reservation conversion, retained effect retries and historical queue/detail/status readers remain separate. No current head transition, effective amendment, new permission or public shape is enabled; pending-request/customer/approval/capability/replacement adapters still need owning review. See [ADR0041](../decisions/0041-supported-current-cancellation-source.md).

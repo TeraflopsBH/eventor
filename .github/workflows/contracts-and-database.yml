@@ -710,6 +710,9 @@ jobs:
       - name: Verify cancellation source coverage across indexed tenants
         run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/booking_cancellation_source_coverage.sql
 
+      - name: Verify supported current cancellation terms and retained receipts
+        run: node apps/api/scripts/booking-current-cancellation-source-smoke.mjs
+
       - name: Verify reviewed provider notice delivery, fake SMTP and current authority
         run: node apps/api/scripts/booking-disruption-email-runtime-smoke.mjs
 
