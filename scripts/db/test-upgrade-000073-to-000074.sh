@@ -139,6 +139,9 @@ bash "$ROOT_DIR/scripts/db/test-upgrade-000216-to-000217.sh"
 cp "$ROOT_DIR"/database/migrations/000217_*.sql "$party_dir/"
 DATABASE_URL="$MIGRATOR_URL" MIGRATIONS_DIR="$party_dir" bash "$ROOT_DIR/scripts/db/migrate.sh"
 bash "$ROOT_DIR/scripts/db/test-upgrade-000217-to-000218.sh"
+cp "$ROOT_DIR"/database/migrations/00021[89]_*.sql "$ROOT_DIR"/database/migrations/000220_*.sql "$party_dir/"
+DATABASE_URL="$MIGRATOR_URL" MIGRATIONS_DIR="$party_dir" bash "$ROOT_DIR/scripts/db/migrate.sh"
+bash "$ROOT_DIR/scripts/db/test-upgrade-000220-to-000221.sh"
 DATABASE_URL="$MIGRATOR_URL" bash "$ROOT_DIR/scripts/db/migrate.sh"
 party_after="$(psql "$MIGRATOR_URL" -X -qAt -v ON_ERROR_STOP=1 <<'SQL'
 SET ROLE eventor_owner;

@@ -33,13 +33,18 @@ try{
  'audit',(SELECT jsonb_agg(to_jsonb(r) ORDER BY id) FROM eogp.audit_events r WHERE organization_id=$1 AND (aggregate_id=$2 OR actor_membership_id=$3)),
  'initialSnapshot',(SELECT to_jsonb(r) FROM eogp.booking_confirmed_snapshots r WHERE organization_id=$1 AND booking_id=$2),
  'versions',(SELECT jsonb_agg(to_jsonb(r) ORDER BY id) FROM eogp.booking_commercial_source_versions r WHERE organization_id=$1 AND booking_id=$2),
+ 'requestSources',(SELECT jsonb_agg(to_jsonb(r) ORDER BY request_id) FROM eogp.booking_cancellation_request_sources r WHERE organization_id=$1 AND booking_id=$2),
+ 'effectSources',(SELECT jsonb_agg(to_jsonb(r) ORDER BY effect_id) FROM eogp.booking_cancellation_effect_sources r WHERE organization_id=$1 AND booking_id=$2),
+ 'capabilitySources',(SELECT jsonb_agg(to_jsonb(r) ORDER BY capability_id) FROM eogp.booking_cancellation_capability_sources r WHERE organization_id=$1 AND booking_id=$2),
  'head',(SELECT to_jsonb(r) FROM eogp.booking_commercial_source_heads r WHERE organization_id=$1 AND booking_id=$2)) data`,[source.org,source.booking,actor])).rows[0].data;
  const policy=(await own(async()=>(await owner.query('SELECT cancellation_policy_revision_id id FROM eogp.booking_confirmed_snapshots WHERE organization_id=$1 AND booking_id=$2',[source.org,source.booking])).rows[0])).id;
  const previewSql='SELECT eogp.preview_booking_cancellation($1,$2,$3,1,$4) result';
  async function expired(label,sql,args,lock='booking'){
   const baseline=await own(async()=>{await owner.query("UPDATE eogp.user_role_grants SET expires_at=clock_timestamp()+interval '2 seconds' WHERE organization_id=$1 AND id=$2",[source.org,grant]);return snapshot();});
   await owner.query('BEGIN');await context(owner);
-  if(lock==='request insertion')await owner.query('LOCK TABLE eogp.booking_cancellation_requests IN SHARE MODE');
+  if(lock==='source head'||lock==='source version')await owner.query(`SELECT 1 FROM eogp.${lock==='source head'?'booking_commercial_source_heads':'booking_commercial_source_versions'} WHERE organization_id=$1 AND booking_id=$2 FOR UPDATE`,[source.org,source.booking]);
+  else if(lock.endsWith('source insertion'))await owner.query(`LOCK TABLE eogp.${{'request source insertion':'booking_cancellation_request_sources','effect source insertion':'booking_cancellation_effect_sources','capability source insertion':'booking_cancellation_capability_sources'}[lock]} IN SHARE MODE`);
+  else if(lock==='request insertion')await owner.query('LOCK TABLE eogp.booking_cancellation_requests IN SHARE MODE');
   else if(lock==='effect insertion')await owner.query('LOCK TABLE eogp.booking_cancellation_effects IN SHARE MODE');
   else if(lock==='audit insertion')await owner.query('LOCK TABLE eogp.audit_events IN SHARE MODE');
   else if(lock==='policy')await owner.query('SELECT 1 FROM eogp.cancellation_policy_revisions WHERE organization_id=$1 AND id=$2 FOR UPDATE',[source.org,policy]);
@@ -82,7 +87,7 @@ try{
  // Close the first request through a real independent decision, then exercise
  // new staff submission without fabricating an open-request lifecycle state.
  await own(async()=>{await owner.query("SELECT set_config('app.actor_membership_id',$1,true)",[source.approver]);await owner.query(decisionSql,[source.org,source.booking,source.request,source.approver,'rejected']);});
- for(const lock of ['booking','snapshot','policy','request insertion','audit insertion'])await expired('staff submission',submitSql,[source.org,source.booking,actor],lock);
+ for(const lock of ['booking','snapshot','policy','request insertion','audit insertion','source head','source version','request source insertion'])await expired('staff submission',submitSql,[source.org,source.booking,actor],lock);
  source.request=(await own(async()=>(await owner.query(submitSql,[source.org,source.booking,actor])).rows[0].result)).requestId;
  await own(async()=>{await owner.query("SELECT set_config('app.actor_membership_id',$1,true)",[source.approver]);await owner.query(decisionSql,[source.org,source.booking,source.request,source.approver,'approved']);});
  const originals=await own(async()=>{
@@ -91,7 +96,7 @@ try{
   for(const table of ['venue_space_time_blocks','resource_reservations'])await owner.query(`UPDATE eogp.${table} SET starts_at=clock_timestamp()-interval '2 days',ends_at=clock_timestamp()-interval '1 day' WHERE organization_id=$1 AND booking_id=$2`,[source.org,source.booking]);
   return {spaces,resources};
  });
- for(const lock of ['booking','request','snapshot','policy','effect insertion','audit insertion'])await expired('fresh execution without future reservations',execute,[source.org,source.booking,source.request,actor],lock);
+ for(const lock of ['booking','request','snapshot','policy','effect insertion','audit insertion','source head','source version','effect source insertion'])await expired('fresh execution without future reservations',execute,[source.org,source.booking,source.request,actor],lock);
  await own(async()=>{
   for(const [table,rows] of [['venue_space_time_blocks',originals.spaces],['resource_reservations',originals.resources]])for(const row of rows)await owner.query(`UPDATE eogp.${table} SET starts_at=$3::timestamptz,ends_at=$4::timestamptz WHERE organization_id=$1 AND id=$2`,[source.org,row.id,row.starts_at,row.ends_at]);
  });
