@@ -1,6 +1,6 @@
 # ADR 0042 — Cancellation approval source compatibility
 
-- Status: accepted bounded #112 implementation clarification; local verification passed, integration pending.
+- Status: accepted bounded #112 implementation clarification; locally verified and integrated in PR271.
 - Date: 2026-12-03.
 - Related: ADR0038–0041; amendment runtime audit; B13-BOOK-04.
 

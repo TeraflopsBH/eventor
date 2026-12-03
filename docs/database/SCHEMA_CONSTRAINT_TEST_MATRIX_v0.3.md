@@ -181,7 +181,7 @@ Existing cancellation contention coverage adds six observed natural-expiry waits
 The public221-to222 rehearsal commits an actual pre-migration cancellation, applies the real runner and verifies the exact original receipt plus original bookings/requests/effects/follow-ups/snapshots/version/head/source records. It is wired into the combined historical driver. Existing contention scripts retain their56 cases and add preview current-head/version waits:58 observed natural-deadline cases with rollback/restored-authority or renewed-target success. Actual staff/public API and existing browser regressions remain owning gates. Current source selection is not approval of a mutable head or any remaining effective-amendment work.
 
 
-## Cancellation approval source (223; integration pending)
+## Cancellation approval source (223; integrated in PR271)
 
 `booking-cancellation-approval-source-smoke.mjs` checks genuine observed/unbound/missing-head initial approvals without invented or relabelled metadata, unsupported current and stale observed source denial before decisions, independent rejection/return and historical receipt authorization, private tenant/helper ACLs and restored rollback-only source simulations. Actual API approval is blocked behind an observed execution booking lock while execution completes its request-state check without a deadlock; approval then succeeds once, retains an exact cached retry and is denied after grant revocation. Two independently observed API connections racing to approve produce exactly one201, one409 and one decision, with booking confirmation unchanged.
 

@@ -712,7 +712,7 @@ The private invoker `lock_supported_current_cancellation_snapshot` share-locks b
 Current cancellation preview, fresh execution, request-mode validation and the effect-policy trigger use the adapter. Its snapshot share lock replaces their original snapshot share lock. The remaining business bodies and all signatures/security/ACLs remain unchanged. Initial confirmation/reservation conversion, retained effect retries and historical queue/detail/status readers remain separate. No current head transition, effective amendment, new permission or public shape is enabled; pending-request/customer/approval/capability/replacement adapters still need owning review. See [ADR0041](../decisions/0041-supported-current-cancellation-source.md).
 
 
-### Cancellation approval source (migration 223; integration pending)
+### Cancellation approval source (migration 223; integrated in PR271)
 
 The existing decision command's approval branch first share-locks the supported booking/head/version/original snapshot before taking its request update lock. It rechecks the unchanged approval permission after source waits. The private invoker `assert_booking_cancellation_request_current_source` then validates any immutable observed version against the current supported initial source and exact booking/snapshot/offer lineage. A mismatch raises the existing stale-revision condition before a decision/audit is written. Missing old request-source facts retain the existing initial-only behavior without fabricated provenance; a compatible initial observation can remain usable when only legacy head metadata is absent.
 
