@@ -1,6 +1,6 @@
 # ADR 0037 — Date-request commercial source binding
 
-- Status: accepted bounded #112 implementation clarification; locally verified, integration pending.
+- Status: accepted bounded #112 implementation clarification; locally verified and integrated in PR266.
 - Date: 2026-12-03.
 - Related: ADR0033/0036; cancellation/disruption section7.2; amendment runtime audit.
 
