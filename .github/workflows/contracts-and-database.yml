@@ -716,6 +716,9 @@ jobs:
       - name: Verify cancellation approval source and concurrent command ordering
         run: node apps/api/scripts/booking-cancellation-approval-source-smoke.mjs
 
+      - name: Verify retained cancellation history and fresh request link sources
+        run: node apps/api/scripts/booking-cancellation-history-capability-source-smoke.mjs
+
       - name: Verify reviewed provider notice delivery, fake SMTP and current authority
         run: node apps/api/scripts/booking-disruption-email-runtime-smoke.mjs
 

@@ -608,6 +608,7 @@ export interface BookingCancellationRequestQueueItem {
   reasonCode: string;
   requestedAt: string;
   resolvedAt: string | null;
+  /** Retained source or legacy original-confirmation context; unknown recorded terms stay null. */
   policyRevisionId: string | null;
   decisions: BookingCancellationDecisionItem[];
 }
@@ -621,6 +622,7 @@ export interface BookingCancellationRequestDetail {
   explanation: string | null;
   requestedAt: string;
   resolvedAt: string | null;
+  /** Retained source or legacy original-confirmation context; not proof of customer consent. */
   policyRevisionId: string | null;
   decisions: BookingCancellationDecisionItem[];
 }
