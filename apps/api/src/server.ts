@@ -3576,7 +3576,10 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
           return result.rows[0]?.result as Record<string, unknown>;
         },
         async (client) => {
-          await authorizeBookingCommercialReplay(client, principal, "booking.approve");
+          await client.query(
+            "SELECT eogp.assert_booking_offer_approval_receipt($1::uuid,$2::uuid,$3::uuid,$4::uuid)",
+            [principal.organizationId, request.params.offerId, request.body.offerRevisionId, principal.membershipId],
+          );
         },
       );
     },

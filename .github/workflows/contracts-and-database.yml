@@ -695,6 +695,9 @@ jobs:
       - name: Verify customer offer deadlines after contended locks and exact receipts
         run: node apps/api/scripts/booking-offer-customer-deadline-smoke.mjs
 
+      - name: Verify current offer review, approval decisions and retained receipts
+        run: node apps/api/scripts/booking-offer-approval-authority-smoke.mjs
+
       - name: Verify complete initial commercial source coverage
         run: psql "$MIGRATOR_URL" -v ON_ERROR_STOP=1 -f tests/database/booking_commercial_source_backfill.sql
 

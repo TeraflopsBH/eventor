@@ -748,3 +748,9 @@ The existing price-list reader previously projected an absent `created_at` colum
 ## Customer offer post-wait deadline (228 / ADR0045)
 
 Forward228 retains the existing054 customer-decision function signature, security/ACL and business body, refreshing its decision clock only after capability/offer/exact-revision waits and state checks. Fresh acceptance/rejection use the actual clock for both deadlines; the existing expired transition remains committed and exact idempotent receipts retain their original decision/time. No table, grant, public shape, policy or amendment activation changes.
+
+## Current offer review/approval authority (229 / ADR0046)
+
+Private `assert_booking_commercial_permission_current` invokes the unchanged091 actor/tenant/membership/organization/known-permission predicate and then evaluates the same grant clock after its locks. Runtime/authentication/worker roles cannot execute it directly. Existing offer and approval readers keep their any-of manage/approve/confirm audience and exact projections with post-read authority checks. The approval command preserves approval-only authority, issued/accepted/current revision, pinned rules, independent approver, counts and history; checks after owning waits, before mutation and after audit make stale attempts roll back completely.
+
+Runtime-only `assert_booking_offer_approval_receipt` checks current approval action authority and exact offer/revision binding after its own locks. The API uses it for cached approval responses, preserving a recorded receipt after later successors without authorizing a replacement decision. Existing signatures/security/ACLs and business bodies stay intact apart from the documented authority/FOUND additions. No table, new permission definition/managed grant, policy, public shape or amendment activation changes.
