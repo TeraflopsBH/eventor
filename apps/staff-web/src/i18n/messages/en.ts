@@ -1643,6 +1643,13 @@ export default {
     "annotationSaved": "Internal note added. It is visible only to authorized staff.",
   },
     commercialBooking: {
+    "loadPublishedChoices": "Load published price lists and policies",
+    "publishedChoicesHelp": "Choose named published revisions for this new offer. Saved offers retain their original pinned terms. Selecting a price list copies its currency and tax treatment; the server validates availability and calculates the offer.",
+    "publishedChoicesMissing": "A required published price list or policy is unavailable. Ask an authorized administrator to publish it.",
+    "choosePublishedRevision": "Choose a published revision",
+    "savedRevisionUnavailable": "Saved revision unavailable for new offers — choose a published replacement",
+    "choosePublishedRevisions": "Load and choose a published price list, cancellation policy and approval policy.",
+
     "close": "Close",
     "revisionHistory": "Revision history",
     "noChangeReason": "No change reason recorded",

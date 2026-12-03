@@ -43,6 +43,7 @@ const commercialStatusLabel = (value: string): string => {
 const {detail:bookingDraftDetail}=props.workspace;
 
 const {
+  catalogueChoices,loadBookingOfferChoices,selectBookingOfferPrice,
   bookingOffer, bookingOfferApprovalStatus, bookingOfferIdInput, bookingOfferAcceptanceToken,
   bookingOfferConfirmationReason, bookingOfferEmailDeliveries, bookingOfferEmailMeta,
   bookingOfferEmailStatusFilter, bookingOfferEmailOffset, bookingOfferEmailResolution,
@@ -57,6 +58,7 @@ const {
 } = props.workspace;
 
 const { busy } = props.workspace;
+const {prices:priceChoices,cancellations:cancellationChoices,approvals:approvalChoices,busy:choicesBusy,loaded:choicesLoaded}=catalogueChoices;
 </script>
 
 <template>
@@ -81,13 +83,28 @@ const { busy } = props.workspace;
               <div v-if="canManageBookingOffer" class="offer-preparation">
                 <h5>{{ bookingOffer ? t('commercialBooking.prepareSuccessor') : t('commercialBooking.prepareFirst') }}</h5>
                 <p class="fine-print">{{$t('commercialBooking.offerPreparationInfo')}}</p>
+                <button type="button" class="button button-secondary" :disabled="busy||choicesBusy" @click="loadBookingOfferChoices">{{t('commercialBooking.loadPublishedChoices')}}</button>
+                <p class="fine-print">{{t('commercialBooking.publishedChoicesHelp')}}</p>
+                <p v-if="choicesLoaded&&(!priceChoices.length||!cancellationChoices.length||!approvalChoices.length)" role="status">{{t('commercialBooking.publishedChoicesMissing')}}</p>
                 <form class="draft-revision-form" @submit.prevent="saveBookingOfferRevision">
                   <div class="field-grid">
-                    <label>{{$t('commercialBooking.priceListRevision')}}<input v-model="bookingOfferCreateForm.priceListRevisionId" type="text" required maxlength="36" />
+                    <label>{{$t('commercialBooking.priceListRevision')}}<select v-model="bookingOfferCreateForm.priceListRevisionId" required :disabled="busy||choicesBusy||!choicesLoaded" @change="selectBookingOfferPrice">
+                        <option value="">{{t('commercialBooking.choosePublishedRevision')}}</option>
+                        <option v-if="bookingOfferCreateForm.priceListRevisionId&&!priceChoices.some(choice=>choice.revisionId===bookingOfferCreateForm.priceListRevisionId)" :value="bookingOfferCreateForm.priceListRevisionId" disabled>{{t('commercialBooking.savedRevisionUnavailable')}}</option>
+                        <option v-for="choice in priceChoices" :key="choice.revisionId" :value="choice.revisionId">{{choice.name}} · {{t('commercialBooking.revisionNumber',{number:choice.revisionNumber})}}</option>
+                      </select>
                     </label>
-                    <label>{{$t('commercialBooking.cancellationRevision')}}<input v-model="bookingOfferCreateForm.cancellationPolicyRevisionId" type="text" required maxlength="36" />
+                    <label>{{$t('commercialBooking.cancellationRevision')}}<select v-model="bookingOfferCreateForm.cancellationPolicyRevisionId" required :disabled="busy||choicesBusy||!choicesLoaded">
+                        <option value="">{{t('commercialBooking.choosePublishedRevision')}}</option>
+                        <option v-if="bookingOfferCreateForm.cancellationPolicyRevisionId&&!cancellationChoices.some(choice=>choice.revisionId===bookingOfferCreateForm.cancellationPolicyRevisionId)" :value="bookingOfferCreateForm.cancellationPolicyRevisionId" disabled>{{t('commercialBooking.savedRevisionUnavailable')}}</option>
+                        <option v-for="choice in cancellationChoices" :key="choice.revisionId" :value="choice.revisionId">{{choice.name}} · {{t('commercialBooking.revisionNumber',{number:choice.revisionNumber})}}</option>
+                      </select>
                     </label>
-                    <label>{{$t('commercialBooking.approvalRevision')}}<input v-model="bookingOfferCreateForm.approvalPolicyRevisionId" type="text" required maxlength="36" />
+                    <label>{{$t('commercialBooking.approvalRevision')}}<select v-model="bookingOfferCreateForm.approvalPolicyRevisionId" required :disabled="busy||choicesBusy||!choicesLoaded">
+                        <option value="">{{t('commercialBooking.choosePublishedRevision')}}</option>
+                        <option v-if="bookingOfferCreateForm.approvalPolicyRevisionId&&!approvalChoices.some(choice=>choice.revisionId===bookingOfferCreateForm.approvalPolicyRevisionId)" :value="bookingOfferCreateForm.approvalPolicyRevisionId" disabled>{{t('commercialBooking.savedRevisionUnavailable')}}</option>
+                        <option v-for="choice in approvalChoices" :key="choice.revisionId" :value="choice.revisionId">{{choice.name}} · {{t('commercialBooking.revisionNumber',{number:choice.revisionNumber})}}</option>
+                      </select>
                     </label>
                     <label>{{$t('commercialBooking.currency')}}<input v-model="bookingOfferCreateForm.currency" type="text" required maxlength="3"  :placeholder="t('commercialBooking.currencyExamplePlaceholder')" />
                     </label>
@@ -117,7 +134,7 @@ const { busy } = props.workspace;
                     {{ t("commercialBooking.supersedeCurrent") }}
                   </label>
                   <div class="form-actions">
-                    <button class="button button-primary" type="submit" :disabled="busy || !bookingOfferValidUntil || !bookingOfferTaxAmount.trim()">
+                    <button class="button button-primary" type="submit" :disabled="busy || choicesBusy || !choicesLoaded || !bookingOfferValidUntil || !bookingOfferTaxAmount.trim()">
                       {{ bookingOffer ? t('commercialBooking.createSuccessor') : t('commercialBooking.prepareOffer') }}
                     </button>
                   </div>

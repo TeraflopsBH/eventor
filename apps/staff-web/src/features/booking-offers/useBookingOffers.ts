@@ -1,4 +1,6 @@
 import { computed, reactive, ref, type Ref } from "vue";
+import {ApiError} from "../../api.ts";
+import {useBookingOfferChoices} from "./useBookingOfferChoices.ts";
 import type { BookingDraftDetail, BookingOfferRecord, BookingOfferEmailDelivery, BookingOfferApprovalStatus, BookingOfferApprovalRequirement, BookingOfferWriteRequest, Principal } from "../../api";
 interface BookingOffersDependencies {
   api: typeof import("../../api").api; busy: Ref<boolean>; pageError: Ref<string>; pageNotice: Ref<string>;
@@ -8,6 +10,9 @@ interface BookingOffersDependencies {
   translate: (key: string, params?: Record<string, string | number>) => string;
 }
 export function useBookingOffers({ api, busy, pageError, pageNotice, principal, bookingDraftDetail, clearMessages, showError, refreshBookingDraft, refreshInquiryDetail, translate: t }: BookingOffersDependencies) {
+const catalogueChoices=useBookingOfferChoices(api,computed(()=>`${principal.value?.organizationId??""}:${principal.value?.membershipId??""}:${bookingDraftDetail.value?.draftId??""}`));
+async function loadBookingOfferChoices(){if(busy.value)return;clearMessages();try{await catalogueChoices.load();}catch(error){showError(error);}}
+function selectBookingOfferPrice(){const choice=catalogueChoices.prices.value.find(choice=>choice.revisionId===bookingOfferCreateForm.priceListRevisionId);if(choice){bookingOfferCreateForm.currency=choice.currency;bookingOfferCreateForm.taxBasis=choice.taxBasis;}}
 const bookingOffer = ref<BookingOfferRecord | null>(null);
 const bookingOfferApprovalStatus = ref<BookingOfferApprovalStatus | null>(null);
 const bookingOfferIdInput = ref("");
@@ -154,6 +159,11 @@ async function saveBookingOfferRevision(): Promise<void> {
   const draft = bookingDraftDetail.value;
   const draftRevisionId = draft?.currentRevision?.revisionId;
   if (!draft || !draftRevisionId || !canManageBookingOffer.value) return;
+  if(!catalogueChoices.loaded.value||!catalogueChoices.prices.value.some(choice=>choice.revisionId===bookingOfferCreateForm.priceListRevisionId)
+    ||!catalogueChoices.cancellations.value.some(choice=>choice.revisionId===bookingOfferCreateForm.cancellationPolicyRevisionId)
+    ||!catalogueChoices.approvals.value.some(choice=>choice.revisionId===bookingOfferCreateForm.approvalPolicyRevisionId)){
+    pageError.value=t("commercialBooking.choosePublishedRevisions");return;
+  }
   let body: BookingOfferWriteRequest;
   try {
     body = bookingOfferWritePayload();
@@ -183,6 +193,7 @@ async function saveBookingOfferRevision(): Promise<void> {
     await refreshBookingOfferData();
     pageNotice.value = t("commercialBooking.offerRevisionPrepared", { revision: result.data.revisionNumber });
   } catch (error) {
+    if(error instanceof ApiError&&[401,403].includes(error.status))catalogueChoices.reset();
     showError(error);
   } finally {
     busy.value = false;
@@ -372,6 +383,7 @@ async function confirmBookingFromAcceptedOffer(): Promise<void> {
 }
 
 function reset(): void {
+  catalogueChoices.reset();
   bookingOffer.value = null;
   bookingOfferApprovalStatus.value = null;
   bookingOfferIdInput.value = "";
@@ -402,6 +414,7 @@ function reset(): void {
   for (const key of Object.keys(bookingOfferEmailRetryReason)) delete bookingOfferEmailRetryReason[key];
 }
 return {
+  catalogueChoices,loadBookingOfferChoices,selectBookingOfferPrice,
   bookingOffer, bookingOfferApprovalStatus, bookingOfferIdInput, bookingOfferAcceptanceToken, bookingOfferConfirmationReason,
   bookingOfferIssueRequestKey, bookingOfferEmailRequestKey, bookingOfferEmailDeliveries, bookingOfferEmailMeta,
   bookingOfferEmailStatusFilter, bookingOfferEmailOffset, bookingOfferEmailResolution, bookingOfferEmailReason,

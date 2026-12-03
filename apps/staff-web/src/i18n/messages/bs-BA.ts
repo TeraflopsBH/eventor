@@ -1643,6 +1643,13 @@ export default {
     "annotationSaved": "Interna napomena je dodana. Vidljiva je samo ovlaštenom osoblju.",
   },
     commercialBooking: {
+    "loadPublishedChoices": "Učitaj objavljene cjenovnike i pravila",
+    "publishedChoicesHelp": "Za novu ponudu odaberite imenovane objavljene revizije. Sačuvane ponude zadržavaju izvorne uslove. Odabir cjenovnika preuzima njegovu valutu i porezni tretman; server provjerava dostupnost i izračunava ponudu.",
+    "publishedChoicesMissing": "Nedostaje obavezni objavljeni cjenovnik ili pravilo. Zatražite objavu od ovlaštenog administratora.",
+    "choosePublishedRevision": "Odaberite objavljenu reviziju",
+    "savedRevisionUnavailable": "Sačuvana revizija nije dostupna za nove ponude — odaberite objavljenu zamjenu",
+    "choosePublishedRevisions": "Učitajte i odaberite objavljeni cjenovnik, pravilo otkazivanja i pravilo odobravanja.",
+
     "close": "Zatvori",
     "revisionHistory": "Historija verzija",
     "noChangeReason": "Razlog izmjene nije zabilježen",
