@@ -10,35 +10,37 @@ const context=c=>c.query("SELECT set_config('app.organization_id',$1,true),set_c
 async function own(fn){await owner.query('BEGIN');try{await context(owner);const result=await fn();await owner.query('COMMIT');return result;}catch(e){await owner.query('ROLLBACK');throw e;}}
 try{
  await Promise.all([owner.connect(),runtime.connect(),observer.connect()]);await owner.query('SET ROLE eventor_owner');await runtime.query("SET statement_timeout='15s'");
- let fixture=readFileSync('tests/database/booking_commercial_end_to_end_snapshot_smoke.sql','utf8');const marker='  v_cancellation_execution:=eogp.execute_booking_cancellation(';assert.equal(fixture.split(marker).length,2);fixture=fixture.slice(0,fixture.indexOf(marker));for(const id of ['dddddddd-4444-4444-8444-dddddddddddd','dddddddd-dddd-4ddd-8ddd-dddddddddddd','cccccccc-3333-4333-8333-cccccccccccc','cccccccc-cccc-4ccc-8ccc-cccccccccccc'])fixture=fixture.replaceAll(id,randomUUID());const tag=randomUUID().slice(0,8);fixture=fixture.replaceAll('CI-',`CI-${tag}-`).replaceAll('ci-',`ci-${tag}-`).split('\n').filter(line=>!line.startsWith('\\')).join('\n');
- fixture+="\n PERFORM set_config('app.ci_cancellation_authority_source',jsonb_build_object('org',v_org,'booking',v_booking_id,'request',v_external_request_id)::text,false);END;$test$;COMMIT;";
+ let fixture=readFileSync('tests/database/booking_commercial_end_to_end_snapshot_smoke.sql','utf8');const marker='  v_cancellation_decision:=eogp.decide_booking_cancellation_request(';assert.equal(fixture.split(marker).length,2);fixture=fixture.slice(0,fixture.indexOf(marker));for(const id of ['dddddddd-4444-4444-8444-dddddddddddd','dddddddd-dddd-4ddd-8ddd-dddddddddddd','cccccccc-3333-4333-8333-cccccccccccc','cccccccc-cccc-4ccc-8ccc-cccccccccccc'])fixture=fixture.replaceAll(id,randomUUID());const tag=randomUUID().slice(0,8);fixture=fixture.replaceAll('CI-',`CI-${tag}-`).replaceAll('ci-',`ci-${tag}-`).split('\n').filter(line=>!line.startsWith('\\')).join('\n');
+ fixture+="\n PERFORM set_config('app.ci_cancellation_authority_source',jsonb_build_object('org',v_org,'booking',v_booking_id,'request',v_external_request_id,'approver',v_approver)::text,false);END;$test$;COMMIT;";
  await owner.query(fixture);source=(await owner.query("SELECT current_setting('app.ci_cancellation_authority_source')::jsonb source")).rows[0].source;
  await own(async()=>{
   await owner.query("INSERT INTO eogp.users(id,email,display_name,status) VALUES($1,$2,'Synthetic cancellation authority reviewer','active')",[user,`cancel-${user}@example.invalid`]);
   await owner.query("INSERT INTO eogp.organization_memberships(id,organization_id,user_id,status) VALUES($1,$2,$3,'active')",[actor,source.org,user]);
   await owner.query("INSERT INTO eogp.roles(id,organization_id,code,name,scope_kind) VALUES($1,$2,$3,'Synthetic cancellation authority','booking')",[role,source.org,'CI-CANCEL-'+role]);
-  await owner.query("INSERT INTO eogp.role_permissions VALUES($1,$2,'booking.cancellation.review'),($1,$2,'booking.cancellation.execute')",[source.org,role]);
+  await owner.query("INSERT INTO eogp.role_permissions VALUES($1,$2,'booking.cancellation.review'),($1,$2,'booking.cancellation.execute'),($1,$2,'booking.cancellation.approve'),($1,$2,'booking.cancellation.request')",[source.org,role]);
   await owner.query("INSERT INTO eogp.user_role_grants(id,organization_id,membership_id,role_id,scope_kind,scope_booking_id,granted_by_membership_id) VALUES($1,$2,$3,$4,'booking',$5,$3)",[grant,source.org,actor,role,source.booking]);
  });
  const execute="SELECT eogp.execute_booking_cancellation($1,$2,$3,$4,1,'Synthetic cancellation authority rehearsal') result";
  const snapshot=async()=>(await owner.query(`SELECT jsonb_build_object(
  'booking',(SELECT to_jsonb(b) FROM eogp.booking_records b WHERE organization_id=$1 AND id=$2),
- 'request',(SELECT to_jsonb(r) FROM eogp.booking_cancellation_requests r WHERE organization_id=$1 AND id=$3),
+ 'requests',(SELECT jsonb_agg(to_jsonb(r) ORDER BY id) FROM eogp.booking_cancellation_requests r WHERE organization_id=$1 AND booking_id=$2),
+ 'decisions',(SELECT jsonb_agg(to_jsonb(r) ORDER BY id) FROM eogp.booking_cancellation_decisions r WHERE organization_id=$1 AND booking_id=$2),
  'spaces',(SELECT jsonb_agg(to_jsonb(r) ORDER BY id) FROM eogp.venue_space_time_blocks r WHERE organization_id=$1 AND booking_id=$2),
  'resources',(SELECT jsonb_agg(to_jsonb(r) ORDER BY id) FROM eogp.resource_reservations r WHERE organization_id=$1 AND booking_id=$2),
  'effects',(SELECT jsonb_agg(to_jsonb(r) ORDER BY id) FROM eogp.booking_cancellation_effects r WHERE organization_id=$1 AND booking_id=$2),
  'followups',(SELECT jsonb_agg(to_jsonb(r) ORDER BY id) FROM eogp.booking_cancellation_followups r WHERE organization_id=$1 AND cancellation_effect_id IN(SELECT id FROM eogp.booking_cancellation_effects WHERE organization_id=$1 AND booking_id=$2)),
  'statusHistory',(SELECT jsonb_agg(to_jsonb(r) ORDER BY id) FROM eogp.booking_status_history r WHERE organization_id=$1 AND booking_id=$2),
- 'audit',(SELECT jsonb_agg(to_jsonb(r) ORDER BY id) FROM eogp.audit_events r WHERE organization_id=$1 AND (aggregate_id=$2 OR actor_membership_id=$4)),
+ 'audit',(SELECT jsonb_agg(to_jsonb(r) ORDER BY id) FROM eogp.audit_events r WHERE organization_id=$1 AND (aggregate_id=$2 OR actor_membership_id=$3)),
  'initialSnapshot',(SELECT to_jsonb(r) FROM eogp.booking_confirmed_snapshots r WHERE organization_id=$1 AND booking_id=$2),
  'versions',(SELECT jsonb_agg(to_jsonb(r) ORDER BY id) FROM eogp.booking_commercial_source_versions r WHERE organization_id=$1 AND booking_id=$2),
- 'head',(SELECT to_jsonb(r) FROM eogp.booking_commercial_source_heads r WHERE organization_id=$1 AND booking_id=$2)) data`,[source.org,source.booking,source.request,actor])).rows[0].data;
+ 'head',(SELECT to_jsonb(r) FROM eogp.booking_commercial_source_heads r WHERE organization_id=$1 AND booking_id=$2)) data`,[source.org,source.booking,actor])).rows[0].data;
  const policy=(await own(async()=>(await owner.query('SELECT cancellation_policy_revision_id id FROM eogp.booking_confirmed_snapshots WHERE organization_id=$1 AND booking_id=$2',[source.org,source.booking])).rows[0])).id;
  const previewSql='SELECT eogp.preview_booking_cancellation($1,$2,$3,1,$4) result';
  async function expired(label,sql,args,lock='booking'){
   const baseline=await own(async()=>{await owner.query("UPDATE eogp.user_role_grants SET expires_at=clock_timestamp()+interval '2 seconds' WHERE organization_id=$1 AND id=$2",[source.org,grant]);return snapshot();});
   await owner.query('BEGIN');await context(owner);
-  if(lock==='effect insertion')await owner.query('LOCK TABLE eogp.booking_cancellation_effects IN SHARE MODE');
+  if(lock==='request insertion')await owner.query('LOCK TABLE eogp.booking_cancellation_requests IN SHARE MODE');
+  else if(lock==='effect insertion')await owner.query('LOCK TABLE eogp.booking_cancellation_effects IN SHARE MODE');
   else if(lock==='audit insertion')await owner.query('LOCK TABLE eogp.audit_events IN SHARE MODE');
   else if(lock==='policy')await owner.query('SELECT 1 FROM eogp.cancellation_policy_revisions WHERE organization_id=$1 AND id=$2 FOR UPDATE',[source.org,policy]);
   else if(lock==='snapshot')await owner.query('SELECT 1 FROM eogp.booking_confirmed_snapshots WHERE organization_id=$1 AND booking_id=$2 FOR UPDATE',[source.org,source.booking]);
@@ -67,6 +69,22 @@ try{
  await runtime.query('BEGIN');await context(runtime);
  await assert.rejects(runtime.query(execute,[source.org,source.booking,randomUUID(),actor]),error=>error.code==='55000');await runtime.query('ROLLBACK');
  console.log('PASS cancellation missing-request lookup retains its original errors after authorization rechecks');
+ const decisionSql="SELECT eogp.decide_booking_cancellation_request($1,$2,$3,$4,$5,'Synthetic cancellation authority decision') result";
+ const submitSql="SELECT eogp.submit_booking_cancellation_request($1,$2,$3,'schedule_change',NULL) result";
+ const authorizeSql="SELECT true result,eogp.assert_booking_cancellation_request_permission($1,$2,$3,$4,'booking.cancellation.review')";
+ await expired('request authorization helper',authorizeSql,[source.org,source.booking,source.request,actor],'request');
+ for(const decision of ['approved','rejected','returned_for_changes'])await expired('decision '+decision,decisionSql,[source.org,source.booking,source.request,actor,decision],'request');
+ await expired('decision approved',decisionSql,[source.org,source.booking,source.request,actor,'approved'],'audit insertion');
+ await runtime.query('BEGIN');await context(runtime);
+ await assert.rejects(runtime.query(authorizeSql,[source.org,source.booking,randomUUID(),actor]),error=>error.code==='P0002');await runtime.query('ROLLBACK');
+ await runtime.query('BEGIN');await context(runtime);
+ await assert.rejects(runtime.query(decisionSql,[source.org,source.booking,randomUUID(),actor,'approved']),error=>error.code==='P0002');await runtime.query('ROLLBACK');
+ // Close the first request through a real independent decision, then exercise
+ // new staff submission without fabricating an open-request lifecycle state.
+ await own(async()=>{await owner.query("SELECT set_config('app.actor_membership_id',$1,true)",[source.approver]);await owner.query(decisionSql,[source.org,source.booking,source.request,source.approver,'rejected']);});
+ for(const lock of ['booking','snapshot','policy','request insertion','audit insertion'])await expired('staff submission',submitSql,[source.org,source.booking,actor],lock);
+ source.request=(await own(async()=>(await owner.query(submitSql,[source.org,source.booking,actor])).rows[0].result)).requestId;
+ await own(async()=>{await owner.query("SELECT set_config('app.actor_membership_id',$1,true)",[source.approver]);await owner.query(decisionSql,[source.org,source.booking,source.request,source.approver,'approved']);});
  const originals=await own(async()=>{
   const spaces=(await owner.query('SELECT id,starts_at::text,ends_at::text FROM eogp.venue_space_time_blocks WHERE organization_id=$1 AND booking_id=$2',[source.org,source.booking])).rows;
   const resources=(await owner.query('SELECT id,starts_at::text,ends_at::text FROM eogp.resource_reservations WHERE organization_id=$1 AND booking_id=$2',[source.org,source.booking])).rows;
