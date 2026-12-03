@@ -627,7 +627,10 @@ jobs:
         run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/booking_date_change_requests.sql
 
       - name: Verify booking date-change current authority and real API retries
-        run: node apps/api/scripts/booking-date-change-concurrency-smoke.mjs
+        run: node apps/api/scripts/booking-date-change-concurrency-smoke.mjs --require-source-binding
+
+      - name: Verify date-request commercial source coverage
+        run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/booking_date_change_source_binding_coverage.sql
 
       - name: Verify reviewed booking date requests in Chromium and Firefox
         env:

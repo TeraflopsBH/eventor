@@ -1318,6 +1318,7 @@ export interface BookingDateResult {requestId:string;bookingId:string;status:"re
 export interface BookingDateHistory extends Omit<BookingDateResult,"bookingId"> {sourceBookingRevision:number;sourceChanged:boolean}
 export interface BookingDateContext {bookingId:string;bookingCode:string;bookingStatus:string;bookingRevision:number;canPrepare:boolean;referenceStartsAt:string|null;referenceTimezone:string|null;blocks:BookingDateBlock[];requests:BookingDateHistory[];nextOffset:number|null}
 export interface BookingDatePreview {bookingId:string;bookingCode:string;bookingRevision:number;sourceReferenceStartsAt:string;proposedReferenceStartsAt:string;available:boolean;blocks:BookingDateBlock[];reviewFingerprint:string}
+/** Keep the opaque source-version review and complete body/key fixed across uncertain replies. */
 export interface BookingDateInput {proposedReferenceStartsAt:string;reviewFingerprint:string;reason:string}
 export interface BookingDateDetail extends Omit<BookingDateResult,"blockCount"> {bookingCode:string;recordedByMembershipId:string;sourceBookingRevision:number;blocks:BookingDateBlock[];reason:string}
 export interface DisruptionCompletionReview {receipt:EventDisruptionNotice;eventTitle:string;eventRevision:number;eventStatus:OrganizerEvent["status"];canRecordCompletion:boolean;resolvedAt:string|null;completion:DisruptionCompletionEvidence|null;decisions:DisruptionCompletionCandidate[];nextOffset:number|null}

@@ -6,10 +6,14 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 [[ "$MIGRATOR_URL" == */eventor ]] || { echo 'Expected isolated eventor source database' >&2; exit 1; }
 [[ "$(psql "$MIGRATOR_URL" -X -qAt -v ON_ERROR_STOP=1 -c 'SET ROLE eventor_owner; SELECT max(version::integer) FROM eogp.schema_migrations')" == 216 ]] || { echo 'This rehearsal requires the pre-217 schema' >&2; exit 1; }
 upgrade_db="eventor_upgrade217_${BASHPID}_${RANDOM}"
+migration_dir="$(mktemp -d)"
+cp "$ROOT_DIR/database/migrations/000217_initial_booking_commercial_sources.sql" "$migration_dir/"
 psql "$ADMIN_URL" -X -v ON_ERROR_STOP=1 -v upgrade_db="$upgrade_db" <<'SQL'
 SELECT format('CREATE DATABASE %I TEMPLATE eventor OWNER eventor_owner', :'upgrade_db')\gexec
 SQL
 cleanup() {
+ rm -f "$migration_dir/000217_initial_booking_commercial_sources.sql"
+ rmdir "$migration_dir"
  psql "$ADMIN_URL" -X -v ON_ERROR_STOP=1 -v upgrade_db="$upgrade_db" <<'SQL'
 SELECT format('DROP DATABASE %I', :'upgrade_db')\gexec
 SQL
@@ -28,7 +32,7 @@ SELECT count(*)||'|'||md5(jsonb_agg(to_jsonb(s) ORDER BY id)::text) FROM eogp.bo
 SQL
 )"
 [[ "$before" =~ ^[1-9][0-9]*\|[a-f0-9]{32}$ ]] || { echo 'Populated original confirmation evidence is required' >&2; exit 1; }
-bash "$ROOT_DIR/scripts/db/migrate.sh"
+MIGRATIONS_DIR="$migration_dir" bash "$ROOT_DIR/scripts/db/migrate.sh"
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f "$ROOT_DIR/tests/database/booking_commercial_source_backfill.sql"
 after="$(psql "$DATABASE_URL" -X -qAt -v ON_ERROR_STOP=1 <<'SQL'
 SET ROLE eventor_owner;

@@ -10543,6 +10543,7 @@ components:
       properties:
         proposedReferenceStartsAt: *id002
         reviewFingerprint:
+          description: Opaque actor/source-version/interval review; retain the exact body and key across uncertain retries. A new review is required after source changes.
           type: string
           pattern: ^[a-f0-9]{64}$
         reason:
@@ -10657,6 +10658,7 @@ components:
               items:
                 $ref: '#/components/schemas/BookingDateChangeBlock'
             reviewFingerprint:
+              description: Opaque review binding the actor, supported commercial-source identity and complete proposed intervals; never construct it in the client.
               type: string
               pattern: ^[a-f0-9]{64}$
     BookingDateChangeRecordedEnvelope:
