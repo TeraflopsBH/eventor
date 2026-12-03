@@ -1,6 +1,6 @@
 # ADR 0043 — Cancellation history and request-link source
 
-- Status: accepted bounded #112 implementation clarification; local verification passed, integration pending.
+- Status: accepted bounded #112 implementation clarification; verified integration in PR272.
 - Date: 2026-12-03.
 - Related: ADR0036–0042; amendment runtime audit; B13-BOOK-04.
 

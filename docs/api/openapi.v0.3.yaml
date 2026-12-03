@@ -578,6 +578,106 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         '500':
           $ref: '#/components/responses/InternalServerError'
+  /bookings/{bookingId}/date-change-requests/{requestId}/amendment-draft-context:
+    get:
+      tags:
+      - Booking Administration
+      operationId: readBookingAmendmentPreparation
+      summary: Review preparation of a separate date-amendment proposal
+      description: Requires current booking.manage for this booking and organization booking.draft.manage.
+        Preserves the confirmed booking, original answers and reservations. Only supported initial source
+        lineage and encrypted structured answers are admitted. Availability is advisory; preparation does
+        not issue an offer, accept terms, change the commercial head or make an amendment effective. No
+        encrypted source answers or private intake explanation are returned. Existing proposals remain retained.
+        Public offer issuance and ordinary booking confirmation are blocked for amendment proposals until
+        reviewed fulfillment exists.
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/PBookingId'
+      - name: requestId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Bounded advisory preparation context.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingAmendmentPreparationContextEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          description: Draft answer encryption is unavailable.
+  /bookings/{bookingId}/date-change-requests/{requestId}/amendment-draft:
+    post:
+      tags:
+      - Booking Administration
+      operationId: prepareBookingAmendmentDraft
+      summary: Prepare a separate date-amendment proposal draft
+      description: Requires current booking.manage for this booking and organization booking.draft.manage.
+        Preserves the confirmed booking, original answers and reservations. Only supported initial source
+        lineage and encrypted structured answers are admitted. Availability is advisory; preparation does
+        not issue an offer, accept terms, change the commercial head or make an amendment effective. No
+        encrypted source answers or private intake explanation are returned. Existing proposals remain retained.
+        Public offer issuance and ordinary booking confirmation are blocked for amendment proposals until
+        reviewed fulfillment exists.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/PBookingId'
+      - name: requestId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: Retained proposal preparation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingAmendmentPreparationEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          description: Draft answer encryption is unavailable.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PrepareBookingAmendmentRequest'
   "/organizations/{organizationId}/booking-references/search":
     post:
       tags: ["Booking Cancellation"]
@@ -10728,6 +10828,155 @@ components:
               items:
                 $ref: '#/components/schemas/BookingDateChangeBlock'
             reason: *id001
+    BookingAmendmentPreparationContextEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+      - data
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required:
+          - bookingId
+          - bookingCode
+          - requestId
+          - canPrepare
+          - advisoryOnly
+          - existingDraft
+          properties:
+            bookingId:
+              type: string
+              format: uuid
+            bookingCode:
+              type: string
+            requestId:
+              type: string
+              format: uuid
+            canPrepare:
+              type: boolean
+            advisoryOnly:
+              type: boolean
+              const: true
+            existingDraft:
+              type:
+              - object
+              - 'null'
+              additionalProperties: false
+              required:
+              - preparationId
+              - draftId
+              - preparedRevisionId
+              - draftStatus
+              - currentRevisionNumber
+              - preparedAt
+              properties:
+                preparationId:
+                  type: string
+                  format: uuid
+                draftId:
+                  type: string
+                  format: uuid
+                preparedRevisionId:
+                  type: string
+                  format: uuid
+                draftStatus:
+                  type: string
+                  enum:
+                  - draft
+                  - offered
+                  - confirmed
+                  - abandoned
+                currentRevisionNumber:
+                  type: integer
+                  minimum: 1
+                preparedAt:
+                  type: string
+                  format: date-time
+            requestedStart:
+              type: string
+              format: date-time
+            requestedEnd:
+              type: string
+              format: date-time
+            timezone:
+              type: string
+            spaceLineCount:
+              type: integer
+              minimum: 0
+              maximum: 50
+            resourceLineCount:
+              type: integer
+              minimum: 0
+              maximum: 100
+            blocks:
+              type: array
+              maxItems: 150
+              items:
+                $ref: '#/components/schemas/BookingDateChangeBlock'
+            reviewFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+    PrepareBookingAmendmentRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - reviewFingerprint
+      - reason
+      properties:
+        reviewFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 2000
+    BookingAmendmentPreparationEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+      - data
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required:
+          - preparationId
+          - bookingId
+          - bookingCode
+          - requestId
+          - draftId
+          - draftRevisionId
+          - draftRevisionNumber
+          - status
+          - effectiveAmendment
+          properties:
+            preparationId:
+              type: string
+              format: uuid
+            bookingId:
+              type: string
+              format: uuid
+            bookingCode:
+              type: string
+            requestId:
+              type: string
+              format: uuid
+            draftId:
+              type: string
+              format: uuid
+            draftRevisionId:
+              type: string
+              format: uuid
+            draftRevisionNumber:
+              type: integer
+              const: 1
+            status:
+              type: string
+              const: draft
+            effectiveAmendment:
+              type: boolean
+              const: false
     Problem:
       type: object
       required: [type, title, status, code, requestId]

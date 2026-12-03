@@ -1322,6 +1322,13 @@ export interface BookingDateContext {bookingId:string;bookingCode:string;booking
 export interface BookingDatePreview {bookingId:string;bookingCode:string;bookingRevision:number;sourceReferenceStartsAt:string;proposedReferenceStartsAt:string;available:boolean;blocks:BookingDateBlock[];reviewFingerprint:string}
 /** Keep the opaque source-version review and complete body/key fixed across uncertain replies. */
 export interface BookingDateInput {proposedReferenceStartsAt:string;reviewFingerprint:string;reason:string}
+export interface BookingAmendmentPreparationContext {
+  bookingId:string;bookingCode:string;requestId:string;canPrepare:boolean;advisoryOnly:true;
+  existingDraft:{preparationId:string;draftId:string;preparedRevisionId:string;draftStatus:"draft"|"offered"|"confirmed"|"abandoned";currentRevisionNumber:number;preparedAt:string}|null;
+  requestedStart?:string;requestedEnd?:string;timezone?:string;spaceLineCount?:number;resourceLineCount?:number;blocks?:BookingDateBlock[];reviewFingerprint?:string;
+}
+export interface BookingAmendmentPreparationInput {reviewFingerprint:string;reason:string}
+export interface BookingAmendmentPreparationResult {preparationId:string;bookingId:string;bookingCode:string;requestId:string;draftId:string;draftRevisionId:string;draftRevisionNumber:1;status:"draft";effectiveAmendment:false}
 export interface BookingDateDetail extends Omit<BookingDateResult,"blockCount"> {bookingCode:string;recordedByMembershipId:string;sourceBookingRevision:number;blocks:BookingDateBlock[];reason:string}
 export interface DisruptionCompletionReview {receipt:EventDisruptionNotice;eventTitle:string;eventRevision:number;eventStatus:OrganizerEvent["status"];canRecordCompletion:boolean;resolvedAt:string|null;completion:DisruptionCompletionEvidence|null;decisions:DisruptionCompletionCandidate[];nextOffset:number|null}
 export interface RecordDisruptionCompletionInput {expectedPlanRevision:number;decisionId:string;reviewFingerprint:string}
@@ -2412,6 +2419,8 @@ export const api = {
   readBookingDateContext:(bookingId:string,offset=0)=>request<Envelope<BookingDateContext>>(`/bookings/${encodeURIComponent(bookingId)}/date-change-requests?offset=${offset}`),
   previewBookingDate:(bookingId:string,proposedReferenceStartsAt:string)=>request<Envelope<BookingDatePreview>>(`/bookings/${encodeURIComponent(bookingId)}/date-change-requests/preview`,{method:"POST",body:{proposedReferenceStartsAt}}),
   recordBookingDate:(bookingId:string,body:BookingDateInput,idempotencyKey:string)=>request<Envelope<BookingDateResult>>(`/bookings/${encodeURIComponent(bookingId)}/date-change-requests`,{method:"POST",body,idempotent:true,idempotencyKey}),
+  readBookingAmendmentPreparation:(bookingId:string,requestId:string)=>request<Envelope<BookingAmendmentPreparationContext>>(`/bookings/${encodeURIComponent(bookingId)}/date-change-requests/${encodeURIComponent(requestId)}/amendment-draft-context`),
+  prepareBookingAmendmentDraft:(bookingId:string,requestId:string,body:BookingAmendmentPreparationInput,idempotencyKey:string)=>request<Envelope<BookingAmendmentPreparationResult>>(`/bookings/${encodeURIComponent(bookingId)}/date-change-requests/${encodeURIComponent(requestId)}/amendment-draft`,{method:"POST",body,idempotent:true,idempotencyKey}),
   readBookingDateDetail:(bookingId:string,requestId:string)=>request<Envelope<BookingDateDetail>>(`/bookings/${encodeURIComponent(bookingId)}/date-change-requests/${encodeURIComponent(requestId)}`),
   searchDisruptionBookings: (organizationId: string, query: string, offset: number) =>
     request<Envelope<{bookings: DisruptionBooking[]; nextOffset: number | null}>>(
