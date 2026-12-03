@@ -725,7 +725,7 @@ Private invoker `read_retained_initial_booking_policy` reads the exact compatibl
 
 Private `assert_booking_cancellation_capability_current_source` admits only a request-purpose capability with compatible supported current initial evidence and exact booking/snapshot/offer lineage. Request context and fresh submission call it before their existing final actual-clock checks; no read consumes a link. Committed submission retries still follow their original exact live-status-authority path before the new guard. Status context and specific status reads preserve existing booking/contact/action scope, including permitted same-contact history and denial of other contacts. No new table, grant, public shape, status lifetime, commercial agreement or head transition is activated. See [ADR0043](../decisions/0043-cancellation-history-and-request-link-source.md).
 
-### Separate date-amendment proposal preparation (migration225; local implementation)
+### Separate date-amendment proposal preparation (migration225; integrated in PR273)
 
 `booking_date_amendment_preparations` is a private append-only, forced-owner-RLS binding between a booking, reviewed date request, supported initial commercial version/snapshot, immutable original draft revision and a separate prepared draft/first revision. Typed tenant foreign keys and unique request/draft bindings preserve provenance and prevent duplicate proposal aggregates. Original and prepared encrypted snapshot hashes describe preparation; they do not establish customer review or acceptance. No existing records are backfilled or modified.
 
@@ -734,6 +734,6 @@ The context/creation/receipt commands require both current booking management fo
 Purpose guards on new public offer capabilities and ordinary booking records prevent accidental initial-booking fulfillment of a proposal. The existing issuer rechecks unchanged management authority and actual validity before credential insertion and return after the added purpose lookup. No new permission, public amendment capability, successor source, effective amendment, hold conversion, event change, notification or settlement is activated. Staff proposal navigation/editor integration and reviewed delivery/customer acceptance/fulfillment remain subsequent work. See [ADR0044](../decisions/0044-booking-date-amendment-draft-preparation.md).
 
 
-### Staff proposal capability (migration226; local implementation)
+### Staff proposal capability (migration226; integrated in PR274)
 
 The existing booking date-change context adds only `canPrepareAmendment`, evaluated from existing booking management plus independent organization draft management. It rechecks the independent draft deadline after its permission-row locks, catches absent/expired proposal authority as false while retaining the exact authorized booking history, then rechecks existing booking management before return. No table, permission, grant, signature, tenant projection or managed-platform authority changes. Request-specific preparation eligibility and the225 purpose/receipt guards remain separate and authoritative.

@@ -1,6 +1,6 @@
 # ADR 0044 — Booking date-amendment draft preparation
 
-- Status: accepted bounded #112 foundation;225 verified in PR273. Staff226 is locally verified/published in PR274; integration and effective amendment remain open.
+- Status: accepted bounded #112 foundation;225 verified in PR273. Staff226 is verified in PR274; effective amendment remains open.
 - Date: 2026-12-03.
 - Related: ADR0033/0036–0043; commercial workflow sections2–7; cancellation/disruption section7.2.
 
@@ -38,7 +38,7 @@ Populated224→225 preserves all1,099 snapshot lines (182 prior scoped tables ac
 
 This slice exposes the typed staff API/client foundation. It adds no staff screen or advertised complete amendment workflow. Staff capabilities/navigation, explicit review/retry controls and reuse of the canonical editor/pricing follow next, without inventing inquiry links or another draft aggregate. Customer delivery, pinned approval/acceptance, atomic reservation replacement and final integrated/browser/host acceptance remain separate gates.
 
-## Staff entry point (226; local implementation)
+## Staff entry point (226; integrated in PR274)
 
 The existing booking-date history additionally reports `canPrepareAmendment` from the existing combined preparation permission. Booking-only history remains available with a false flag; this does not infer authority from membership, platform status or organization-wide commercial access. The original reader signature, grants and history projection remain unchanged apart from this Boolean. Request-specific source eligibility still requires an explicit fresh preparation review.
 
