@@ -7010,7 +7010,7 @@ paths:
       tags: ["Booking Cancellation"]
       operationId: submitExternalBookingCancellationRequest
       summary: "Submit an authorized external booking cancellation request"
-      description: "The purpose-bound token is supplied in X-External-Booking-Token. A cancellation-request capability is single-use; retries with the same Idempotency-Key and payload replay the original result. A separate 30-day, contact-scoped status capability is returned for follow-up. Private explanations are encrypted before persistence."
+      description: "The purpose-bound token is supplied in X-External-Booking-Token. A cancellation-request capability is single-use; retries with the same Idempotency-Key and payload replay the original result. Fresh submission requires a request capability that remains valid after owning waits. A separate 30-day, contact-scoped status capability is returned for follow-up. Cached submission replies require that exact status capability to remain unrevoked and unexpired, even after the original request capability was consumed or expired. Replays do not extend its lifetime. Private explanations are encrypted before persistence."
       security: [{ BookingActionCapability: [] }]
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'

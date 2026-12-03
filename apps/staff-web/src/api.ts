@@ -2638,6 +2638,7 @@ export const api = {
       skipCsrf: true,
       extraHeaders: { "X-External-Booking-Action-Token": token },
     }),
+  /** Retry with the captured body/key; its exact status credential must still be live. */
   submitExternalBookingCancellationRequest: (
     token: string,
     body: { reasonCode: string; explanation?: string },

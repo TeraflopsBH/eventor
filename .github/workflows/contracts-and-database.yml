@@ -701,6 +701,9 @@ jobs:
       - name: Verify cancellation current authority after contended locks
         run: node apps/api/scripts/booking-cancellation-authority-concurrency-smoke.mjs
 
+      - name: Verify booking capability current authority and expiry
+        run: node apps/api/scripts/booking-capability-authority-concurrency-smoke.mjs
+
       - name: Verify reviewed provider notice delivery, fake SMTP and current authority
         run: node apps/api/scripts/booking-disruption-email-runtime-smoke.mjs
 
