@@ -7756,6 +7756,7 @@ paths:
     post:
       tags: ["Booking Cancellation"]
       operationId: decideBookingCancellationRequest
+      description: "Fresh approval checks the supported current initial source and any recorded request observation; incompatible sources require fresh review. Legacy unbound initial requests retain their existing behavior without acquiring invented evidence. Rejection, return-for-changes and authorized committed retries remain separate from new approval eligibility."
       summary: "Approve, reject or return a booking cancellation request for changes"
       security: [{ StaffSession: [], StaffCsrf: [] }]
       parameters:

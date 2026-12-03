@@ -43,6 +43,7 @@ try{
   const baseline=await own(async()=>{await owner.query("UPDATE eogp.user_role_grants SET expires_at=clock_timestamp()+interval '2 seconds' WHERE organization_id=$1 AND id=$2",[source.org,grant]);return snapshot();});
   await owner.query('BEGIN');await context(owner);
   if(lock==='source head'||lock==='source version')await owner.query(`SELECT 1 FROM eogp.${lock==='source head'?'booking_commercial_source_heads':'booking_commercial_source_versions'} WHERE organization_id=$1 AND booking_id=$2 FOR UPDATE`,[source.org,source.booking]);
+  else if(lock==='request source read')await owner.query('LOCK TABLE eogp.booking_cancellation_request_sources IN ACCESS EXCLUSIVE MODE');
   else if(lock.endsWith('source insertion'))await owner.query(`LOCK TABLE eogp.${{'request source insertion':'booking_cancellation_request_sources','effect source insertion':'booking_cancellation_effect_sources','capability source insertion':'booking_cancellation_capability_sources'}[lock]} IN SHARE MODE`);
   else if(lock==='request insertion')await owner.query('LOCK TABLE eogp.booking_cancellation_requests IN SHARE MODE');
   else if(lock==='effect insertion')await owner.query('LOCK TABLE eogp.booking_cancellation_effects IN SHARE MODE');
@@ -80,6 +81,7 @@ try{
  await expired('request authorization helper',authorizeSql,[source.org,source.booking,source.request,actor],'request');
  for(const decision of ['approved','rejected','returned_for_changes'])await expired('decision '+decision,decisionSql,[source.org,source.booking,source.request,actor,decision],'request');
  await expired('decision approved',decisionSql,[source.org,source.booking,source.request,actor,'approved'],'audit insertion');
+ for(const lock of ['booking','source head','source version','snapshot','request source read'])await expired('decision approved',decisionSql,[source.org,source.booking,source.request,actor,'approved'],lock);
  await runtime.query('BEGIN');await context(runtime);
  await assert.rejects(runtime.query(authorizeSql,[source.org,source.booking,randomUUID(),actor]),error=>error.code==='P0002');await runtime.query('ROLLBACK');
  await runtime.query('BEGIN');await context(runtime);
