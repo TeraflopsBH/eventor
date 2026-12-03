@@ -737,3 +737,10 @@ Purpose guards on new public offer capabilities and ordinary booking records pre
 ### Staff proposal capability (migration226; integrated in PR274)
 
 The existing booking date-change context adds only `canPrepareAmendment`, evaluated from existing booking management plus independent organization draft management. It rechecks the independent draft deadline after its permission-row locks, catches absent/expired proposal authority as false while retaining the exact authorized booking history, then rechecks existing booking management before return. No table, permission, grant, signature, tenant projection or managed-platform authority changes. Request-specific preparation eligibility and the225 purpose/receipt guards remain separate and authoritative.
+
+
+### Canonical draft offer discovery and catalogue creation time (migration227; local implementation)
+
+`get_booking_draft_offer_reference` is a runtime-only security-definer read for a known draft. Existing organization draft read/manage is mandatory; current organization booking management additionally permits discovering the canonical offer ID. Other draft readers get false/null. Current actor/tenant and unchanged grant predicates are rechecked after permission and metadata waits; no cross-tenant reference, raw table access or managed grant is introduced. Null is not a fabricated offer or customer action.
+
+The existing price-list reader previously projected an absent `created_at` column. A nullable column is added without a data backfill, followed by a default for subsequent inserts. Existing creation times remain unknown; revision/audit times are never substituted. The explicit collection contract/client permit historical null. Its existing projection/body is preserved except final unchanged management/actual-deadline checks before return. No price, policy, revision, booking, reservation or commercial head is rewritten. Canonical internal proposal pricing remains separate from delivery, formal approval/customer acceptance and effective replacement;225 purpose guards still block ordinary fulfillment.

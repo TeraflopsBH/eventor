@@ -207,3 +207,15 @@ Six observed natural-expiry waits cover context and retained receipt behind book
 
 
 `booking-amendment-capability-deadline-smoke.mjs` creates independent permanent exact-booking and expiring organization draft grants, observes the actual permission-row wait, lets only the draft grant expire naturally and asserts exactly unchanged booking history with false. Restoring that grant returns true. The original private226 draft reproduced stale true before the post-lock recheck; that failed trial is retained separately. This is the seventh owning expiry case for225/226, not additional effective-amendment acceptance.
+
+
+## Internal proposal pricing/discovery and actual catalogue times (227; local implementation)
+
+`booking-draft-offer-reference-smoke.mjs` prepares real canonical prices for a bound proposal, checks exact offer discovery under independent draft/commercial authority and current actor context, and verifies bounded no-store API output/strict input/runtime-only helper execution. Four observed natural-expiry cases cover management/read behind offer metadata and role-permission rows; management expiry hides the reference while retaining draft rights, whereas base read expiry denies42501/HTTP403. Restored authority succeeds. A fifth owning catalogue wait reproduced stale collection disclosure and now denies with restored success. Together225/226/227 have twelve actual proposal-related natural-expiry cases.
+
+The collection API is exercised with historical null/known dates, and actual create→read records a new catalogue's insertion time between server clock samples. Populated upgrade checks separately confirm historical creation times remain null and compare all old catalogue columns; other old rows/ledger/non-owning bodies/signatures/security/ACLs remain exact. The one changed old collection body is checked mechanically against062 except explicit final authority checks; its projection is unchanged.
+
+Production Chromium/Firefox tests select named published revisions without defaults, save/reopen the same internal price offer with exact policy/draft IDs, retain original commercial source and both same-type resource configurations, omit ordinary issue/email/approval-decision/confirmation controls and suppress pricing for draft-only discovery. Bosnian mobile editor/history, denied-proof cleanup, late responses and zero page errors remain checked. The tax zero-entry path reproduces and guards the string/number rendering correction. Existing fresh/full and exact-head/post-merge checks remain separate; no effective-amendment/release acceptance follows.
+
+
+The public `test-upgrade-000226-to-000227.sh` clones the populated221 checkpoint, advances only through226, inserts a synthetic old catalogue and runs227 through the real ledger runner. It requires every prior catalogue field to stay exact, the legacy time to remain null and a subsequent catalogue's default time to fall between actual server clock samples. The combined historical driver invokes this automatically; no old source migration is rewritten.

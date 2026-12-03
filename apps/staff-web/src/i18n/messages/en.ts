@@ -968,6 +968,7 @@ export default {
     }
 },
   bookingAmendment: {
+    "savePricing": "Save proposal prices",
     "pricingTitle": "Internal proposal pricing",
     "pricingHelp": "Prepare prices for this proposal revision. The original booking remains in effect. Customer delivery, formal approval and confirmation require separate reviewed steps.",
     "pricingUnavailable": "Current organization commercial authority is required to review proposal pricing.",
@@ -2318,6 +2319,7 @@ export default {
     "bookingDraftProjectionInvalid": "The booking draft data returned by the service is invalid.",
     "bookingDraftSnapshotInvalid": "The booking draft data could not be read safely.",
     "bookingDraftSnapshotUnsupported": "This booking draft uses an unsupported data format.",
+    "bookingOfferReferenceInvalid": "The proposal offer reference could not be read. Reload or contact the administrator.",
     "bookingOfferDecisionEncryptionUnavailable": "Customer decision protection is not configured. Contact the system administrator.",
     "customAudienceNotAllowed": "Participant IDs can only be supplied for a custom audience.",
     "customAudienceRequired": "Select at least one participant for the custom audience.",

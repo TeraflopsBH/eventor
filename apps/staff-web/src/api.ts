@@ -977,7 +977,7 @@ export interface BookingPriceList {
   scopeVenueId: string | null;
   scopeSpaceId: string | null;
   status: "active" | "retired";
-  createdAt: string;
+  createdAt: string | null;
   latestRevisionId: string | null;
   revisions: BookingPriceListRevision[];
 }

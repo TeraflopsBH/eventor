@@ -968,6 +968,7 @@ export default {
     }
 },
   bookingAmendment: {
+    "savePricing": "Sačuvaj cijene prijedloga",
     "pricingTitle": "Interna priprema cijena prijedloga",
     "pricingHelp": "Pripremite cijene za ovu reviziju prijedloga. Izvorna rezervacija ostaje na snazi. Slanje klijentu, formalno odobrenje i potvrda zahtijevaju zasebne pregledane korake.",
     "pricingUnavailable": "Za pregled cijena prijedloga potrebno je važeće komercijalno ovlaštenje organizacije.",
@@ -1746,9 +1747,9 @@ export default {
     "loadOffer": "Učitaj ponudu",
     "prepareSuccessor": "Pripremi narednu verziju ponude",
     "prepareFirst": "Pripremi prvu verziju ponude",
-    "priceListRevision": "UUID verzije cjenovnika",
-    "cancellationRevision": "UUID verzije pravila otkazivanja",
-    "approvalRevision": "UUID verzije pravila odobravanja",
+    "priceListRevision": "Verzija cjenovnika",
+    "cancellationRevision": "Verzija pravila otkazivanja",
+    "approvalRevision": "Verzija pravila odobravanja",
     "currency": "Valuta (ISO 4217)",
     "taxTreatment": "Porezni tretman",
     "chooseTax": "Odaberite porezni tretman…",
@@ -2319,6 +2320,7 @@ export default {
     "bookingDraftProjectionInvalid": "Podaci nacrta rezervacije koje je servis vratio nisu ispravni.",
     "bookingDraftSnapshotInvalid": "Podatke nacrta rezervacije nije moguće sigurno pročitati.",
     "bookingDraftSnapshotUnsupported": "Ovaj nacrt rezervacije koristi nepodržan format podataka.",
+    "bookingOfferReferenceInvalid": "Referencu ponude prijedloga nije moguće pročitati. Ponovo učitajte ili kontaktirajte administratora.",
     "bookingOfferDecisionEncryptionUnavailable": "Zaštita odluke korisnika nije podešena. Obratite se administratoru sistema.",
     "customAudienceNotAllowed": "ID-jevi učesnika mogu se navesti samo za prilagođenu publiku.",
     "customAudienceRequired": "Odaberite najmanje jednog učesnika za prilagođenu publiku.",

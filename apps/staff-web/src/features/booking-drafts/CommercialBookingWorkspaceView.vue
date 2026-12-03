@@ -91,22 +91,22 @@ const {prices:priceChoices,cancellations:cancellationChoices,approvals:approvalC
                 <p v-if="choicesLoaded&&(!priceChoices.length||!cancellationChoices.length||!approvalChoices.length)" role="status">{{t('commercialBooking.publishedChoicesMissing')}}</p>
                 <form class="draft-revision-form" @submit.prevent="saveBookingOfferRevision">
                   <div class="field-grid">
-                    <label>{{$t('commercialBooking.priceListRevision')}}<select v-model="bookingOfferCreateForm.priceListRevisionId" required :disabled="busy||choicesBusy||!choicesLoaded" @change="selectBookingOfferPrice">
+                    <label>{{$t('commercialBooking.priceListRevision')}}<select v-model="bookingOfferCreateForm.priceListRevisionId" :aria-label="t('commercialBooking.priceListRevision')" required :disabled="busy||choicesBusy||!choicesLoaded" @change="selectBookingOfferPrice">
                         <option value="">{{t('commercialBooking.choosePublishedRevision')}}</option>
                         <option v-if="bookingOfferCreateForm.priceListRevisionId&&!priceChoices.some(choice=>choice.revisionId===bookingOfferCreateForm.priceListRevisionId)" :value="bookingOfferCreateForm.priceListRevisionId" disabled>{{t('commercialBooking.savedRevisionUnavailable')}}</option>
-                        <option v-for="choice in priceChoices" :key="choice.revisionId" :value="choice.revisionId">{{choice.name}} · {{t('commercialBooking.revisionNumber',{number:choice.revisionNumber})}}</option>
+                        <option v-for="choice in priceChoices" :key="choice.revisionId" :value="choice.revisionId">{{choice.name}} ({{choice.code}}) · {{t('commercialBooking.revisionNumber',{number:choice.revisionNumber})}}</option>
                       </select>
                     </label>
-                    <label>{{$t('commercialBooking.cancellationRevision')}}<select v-model="bookingOfferCreateForm.cancellationPolicyRevisionId" required :disabled="busy||choicesBusy||!choicesLoaded">
+                    <label>{{$t('commercialBooking.cancellationRevision')}}<select v-model="bookingOfferCreateForm.cancellationPolicyRevisionId" :aria-label="t('commercialBooking.cancellationRevision')" required :disabled="busy||choicesBusy||!choicesLoaded">
                         <option value="">{{t('commercialBooking.choosePublishedRevision')}}</option>
                         <option v-if="bookingOfferCreateForm.cancellationPolicyRevisionId&&!cancellationChoices.some(choice=>choice.revisionId===bookingOfferCreateForm.cancellationPolicyRevisionId)" :value="bookingOfferCreateForm.cancellationPolicyRevisionId" disabled>{{t('commercialBooking.savedRevisionUnavailable')}}</option>
-                        <option v-for="choice in cancellationChoices" :key="choice.revisionId" :value="choice.revisionId">{{choice.name}} · {{t('commercialBooking.revisionNumber',{number:choice.revisionNumber})}}</option>
+                        <option v-for="choice in cancellationChoices" :key="choice.revisionId" :value="choice.revisionId">{{choice.name}} ({{choice.code}}) · {{t('commercialBooking.revisionNumber',{number:choice.revisionNumber})}}</option>
                       </select>
                     </label>
-                    <label>{{$t('commercialBooking.approvalRevision')}}<select v-model="bookingOfferCreateForm.approvalPolicyRevisionId" required :disabled="busy||choicesBusy||!choicesLoaded">
+                    <label>{{$t('commercialBooking.approvalRevision')}}<select v-model="bookingOfferCreateForm.approvalPolicyRevisionId" :aria-label="t('commercialBooking.approvalRevision')" required :disabled="busy||choicesBusy||!choicesLoaded">
                         <option value="">{{t('commercialBooking.choosePublishedRevision')}}</option>
                         <option v-if="bookingOfferCreateForm.approvalPolicyRevisionId&&!approvalChoices.some(choice=>choice.revisionId===bookingOfferCreateForm.approvalPolicyRevisionId)" :value="bookingOfferCreateForm.approvalPolicyRevisionId" disabled>{{t('commercialBooking.savedRevisionUnavailable')}}</option>
-                        <option v-for="choice in approvalChoices" :key="choice.revisionId" :value="choice.revisionId">{{choice.name}} · {{t('commercialBooking.revisionNumber',{number:choice.revisionNumber})}}</option>
+                        <option v-for="choice in approvalChoices" :key="choice.revisionId" :value="choice.revisionId">{{choice.name}} ({{choice.code}}) · {{t('commercialBooking.revisionNumber',{number:choice.revisionNumber})}}</option>
                       </select>
                     </label>
                     <label>{{$t('commercialBooking.currency')}}<input v-model="bookingOfferCreateForm.currency" type="text" required maxlength="3"  :placeholder="t('commercialBooking.currencyExamplePlaceholder')" />
@@ -122,23 +122,23 @@ const {prices:priceChoices,cancellations:cancellationChoices,approvals:approvalC
                     <label>{{$t('commercialBooking.validUntil')}}<input v-model="bookingOfferValidUntil" type="datetime-local" required />
                     </label>
                     <label>{{$t('commercialBooking.offerTaxAmount')}}
-                      <input v-model="bookingOfferTaxAmount" type="number" min="0" step="0.0001" required />
+                      <input :value="bookingOfferTaxAmount" @input="bookingOfferTaxAmount = ($event.target as HTMLInputElement).value" type="number" min="0" step="0.0001" required />
                     </label>
                   </div>
-                  <label>{{$t('commercialBooking.priceLineItems')}}<textarea v-model="bookingOfferLineItemsJson" rows="5" spellcheck="false" placeholder='[{"itemCode":"published-item-code","quantity":1}]'></textarea>
+                  <label>{{$t('commercialBooking.priceLineItems')}}<textarea v-model="bookingOfferLineItemsJson" :aria-label="t('commercialBooking.priceLineItems')" rows="5" spellcheck="false" placeholder='[{"itemCode":"published-item-code","quantity":1}]'></textarea>
                   </label>
-                  <label>{{$t('commercialBooking.manualAdjustments')}}<textarea v-model="bookingOfferAdjustmentsJson" rows="5" spellcheck="false" placeholder='[{"code":"adjustment-code","label":"Reasoned adjustment","kind":"discount","amount":0.01,"allocationMethod":"proportional_to_lines"}]'></textarea>
+                  <label>{{$t('commercialBooking.manualAdjustments')}}<textarea v-model="bookingOfferAdjustmentsJson" :aria-label="t('commercialBooking.manualAdjustments')" rows="5" spellcheck="false" placeholder='[{"code":"adjustment-code","label":"Reasoned adjustment","kind":"discount","amount":0.01,"allocationMethod":"proportional_to_lines"}]'></textarea>
                     <small>{{$t('commercialBooking.taxAllocationHelp')}}</small>
                   </label>
-                  <label>{{$t('commercialBooking.internalTaxReason')}}<textarea v-model="bookingOfferInternalReason" rows="2" maxlength="2000" required  :placeholder="t('commercialBooking.internalTaxReasonPlaceholder')"></textarea>
+                  <label>{{$t('commercialBooking.internalTaxReason')}}<textarea v-model="bookingOfferInternalReason" :aria-label="t('commercialBooking.internalTaxReason')" rows="2" maxlength="2000" required  :placeholder="t('commercialBooking.internalTaxReasonPlaceholder')"></textarea>
                   </label>
-                  <label v-if="bookingOffer" class="check-row">
+                  <label v-if="bookingOffer&&!preparationOnly" class="check-row">
                     <input v-model="bookingOfferSupersedeCurrent" type="checkbox" />
                     {{ t("commercialBooking.supersedeCurrent") }}
                   </label>
                   <div class="form-actions">
                     <button class="button button-primary" type="submit" :disabled="busy || choicesBusy || !choicesLoaded || !bookingOfferValidUntil || !bookingOfferTaxAmount.trim()">
-                      {{ bookingOffer ? t('commercialBooking.createSuccessor') : t('commercialBooking.prepareOffer') }}
+                      {{ preparationOnly ? t('bookingAmendment.savePricing') : bookingOffer ? t('commercialBooking.createSuccessor') : t('commercialBooking.prepareOffer') }}
                     </button>
                   </div>
                 </form>
