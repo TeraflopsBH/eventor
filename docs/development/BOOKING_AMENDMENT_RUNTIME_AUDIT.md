@@ -93,3 +93,8 @@ Bounded [ADR0040](../decisions/0040-cancellation-source-record-registration.md) 
 ## Pending cancellation approval adapter (223; integration pending)
 
 [ADR0042](../decisions/0042-cancellation-approval-source.md) guards only fresh approval against unsupported current or incompatible recorded source observations. It preserves legacy initial-only behavior without inventing source facts, separate rejection/return and retained committed receipts. Booking-before-request locks are required; actual API races cover orchestration as well as the SQL body. The existing request authorizer is a cache/replay callback, not a precheck on fresh commands, and remains unchanged. This is not customer acceptance or complete amended-source support; all remaining historical/capability/customer/approval/date/atomic replacement/recovery gates remain.
+
+
+## Retained history and external request-link adapter (224; integration pending)
+
+[ADR0043](../decisions/0043-cancellation-history-and-request-link-source.md) keeps queue/detail policy references and status-link terms independent of the current head. Known compatible recorded initial sources retain their original evidence; unknown recorded evidence stays unavailable, and no-observation legacy fields retain original-confirmation context without invented source facts. Current request-purpose context/fresh submission additionally check link source compatibility; committed retries stay before that gate. Existing status scope is booking/contact/action, not a new single-original-request restriction. Actual same-contact/other-contact tests preserve that distinction. Remaining amended-agreement/customer/pinned-approval/date/atomic replacement/recovery gates are unchanged.

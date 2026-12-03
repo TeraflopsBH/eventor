@@ -55,6 +55,7 @@ try{
   const args=makeArgs(deadline);await owner.query('BEGIN');await context(owner);
   const tableLock={lookup:'external_booking_action_capability_lookup',audit:'audit_events','request insertion':'booking_cancellation_requests',idempotency:'booking_cancellation_capability_idempotency'}[lock];
   if(lock==='source head'||lock==='source version')await owner.query(`SELECT 1 FROM eogp.${lock==='source head'?'booking_commercial_source_heads':'booking_commercial_source_versions'} WHERE organization_id=$1 AND booking_id=$2 FOR UPDATE`,[source.org,source.booking]);
+  else if(lock==='capability source read')await owner.query('LOCK TABLE eogp.booking_cancellation_capability_sources IN ACCESS EXCLUSIVE MODE');
   else if(lock.endsWith('source insertion'))await owner.query(`LOCK TABLE eogp.${{'request source insertion':'booking_cancellation_request_sources','effect source insertion':'booking_cancellation_effect_sources','capability source insertion':'booking_cancellation_capability_sources'}[lock]} IN SHARE MODE`);
   else if(tableLock)await owner.query(`LOCK TABLE eogp.${tableLock} IN SHARE MODE`);
   else if(lock==='contact')await owner.query('SELECT 1 FROM eogp.booking_party_contacts WHERE organization_id=$1 AND id=$2 FOR UPDATE',[source.org,source.contact]);
@@ -99,6 +100,9 @@ try{
  const requestToken=issued.json().data.token;source.capability=issued.json().data.capabilityId;source.token=hash(requestToken);requestExpiry=issued.json().data.expiresAt;
  await own(async()=>{const stored=(await owner.query('SELECT * FROM eogp.external_action_capabilities WHERE organization_id=$1 AND id=$2',[source.org,source.capability])).rows[0];assert.equal(stored.token_sha256,source.token);assert.ok(!JSON.stringify(stored).includes(requestToken),'raw credential was persisted');});
  for(const lock of ['capability','contact','booking','policy','request insertion','lookup','audit','idempotency','source head','source version','request source insertion','capability source insertion'])await expired('fresh external submission','request',submitSql,submitArgs,lock);
+ const resolveSql='SELECT eogp.resolve_external_booking_action_capability($1,$2) result';
+ for(const lock of ['booking','source head','source version','capability source read'])await expired('request context','request',resolveSql,()=>[source.token,'booking_cancellation_request'],lock);
+ await expired('fresh external submission','request',submitSql,submitArgs,'capability source read');
  const publicCalls=staffCalls,publicMutation={method:'POST',url:'/external/booking-actions/cancellation-requests',headers:{'x-external-booking-token':requestToken,'idempotency-key':randomUUID()},payload:{reasonCode:'schedule_change',explanation:'Synthetic confidential cancellation explanation'}};
  const first=await api.inject(publicMutation);assert.equal(first.statusCode,201,'public cancellation submission failed');assert.ok(!first.body.includes(publicMutation.payload.explanation));assert.match(first.headers['cache-control']??'',/no-store/);
  const statusRead={method:'GET',url:`/external/booking-actions/cancellation-requests/${first.json().data.requestId}`,headers:{'x-external-booking-token':first.json().data.statusToken}};
@@ -110,6 +114,7 @@ try{
  const again=await api.inject(publicMutation);assert.equal(again.statusCode,201,'safe consumed/expired request replay failed');assert.deepEqual({...again.json().data,replayed:false},first.json().data);
  assert.equal((await api.inject({...publicMutation,payload:{reasonCode:'different_reason'}})).statusCode,409,'different payload reused original key');
  for(const lock of ['capability','status capability'])await expired('cached external reply','status',submitSql,submitArgs,lock);
+ await expired('status context','status',resolveSql,()=>[source.statusToken,'booking_cancellation_status'],'capability source read');
  assert.equal(staffCalls,publicCalls,'public capability routes restored a staff session');
  await runtime.query('BEGIN');await context(runtime);await assert.rejects(runtime.query(submitSql,[source.token,source.key,source.payload,randomBytes(32).toString('hex')]),error=>error.code==='55000');await runtime.query('ROLLBACK');
  await own(()=>owner.query("UPDATE eogp.external_action_capabilities SET expires_at=clock_timestamp()-interval '1 second' WHERE organization_id=$1 AND id=$2",[source.org,source.statusCapability]));

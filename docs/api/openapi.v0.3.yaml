@@ -2699,6 +2699,7 @@ paths:
       tags: ["Booking Cancellation"]
       operationId: listBookingCancellationRequests
       summary: "List booking cancellation requests"
+      description: "History retains the recorded compatible source policy, or legacy original-confirmation context where no observation exists. Unknown recorded terms stay unavailable; current terms never replace historical evidence. Source context is not proof of customer review or consent. Existing booking review/approval authority is rechecked before return."
       security: [{ StaffSession: [] }]
       parameters:
         - $ref: '#/components/parameters/PBookingId'
@@ -7012,7 +7013,7 @@ paths:
       tags: ["Booking Cancellation"]
       operationId: submitExternalBookingCancellationRequest
       summary: "Submit an authorized external booking cancellation request"
-      description: "The purpose-bound token is supplied in X-External-Booking-Token. A cancellation-request capability is single-use; retries with the same Idempotency-Key and payload replay the original result. Fresh submission requires a request capability that remains valid after owning waits. A separate 30-day, contact-scoped status capability is returned for follow-up. Cached submission replies require that exact status capability to remain unrevoked and unexpired, even after the original request capability was consumed or expired. Replays do not extend its lifetime. Private explanations are encrypted before persistence."
+      description: "The purpose-bound token is supplied in X-External-Booking-Token. A cancellation-request capability is single-use; retries with the same Idempotency-Key and payload replay the original result. Fresh submission requires compatible supported current source evidence and a request capability that remains valid after owning waits. A separate 30-day, contact-scoped status capability is returned for follow-up. Cached submission replies retain their original evidence and require that exact status capability to remain unrevoked and unexpired, even after the original request capability was consumed or expired. Replays do not extend its lifetime. Private explanations are encrypted before persistence."
       security: [{ BookingActionCapability: [] }]
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -7089,7 +7090,7 @@ paths:
       tags: ["Booking Cancellation"]
       operationId: resolveExternalBookingAction
       summary: "Resolve an external booking action token without consuming it"
-      description: "The bootstrap token is supplied in X-External-Booking-Action-Token. Resolution returns a limited booking projection and the public terms from the confirmed booking snapshot; it does not consume the capability."
+      description: "The bootstrap token is supplied in X-External-Booking-Action-Token. Resolution is non-consuming. Request-purpose context checks the supported current link source; status-purpose context retains its recorded terms and existing booking/contact history scope. Missing observations retain legacy original-confirmation context without invented source facts; unknown recorded terms are unavailable. Status authority does not permit a new request or acceptance of replacement terms."
       security: [{ BookingActionBootstrap: [] }]
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -7791,6 +7792,7 @@ paths:
       tags: ["Booking Cancellation"]
       operationId: listOrganizationBookingCancellationRequests
       summary: "List the current organization's booking cancellation review queue"
+      description: "Returns retained request facts and source policy context, preserving legacy original-confirmation context and leaving unknown recorded terms unavailable. It never substitutes current terms for history or proves consent. The unchanged organization review/approval authority is rechecked before return."
       security: [{ StaffSession: [] }]
       parameters:
         - name: status

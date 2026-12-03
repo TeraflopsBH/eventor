@@ -63,3 +63,5 @@ Read both decisions. ADR 0025 is accepted and supersedes only the blanket manage
 | [0041 — supported current cancellation source](0041-supported-current-cancellation-source.md) | Accepted bounded implementation; integrated in PR270 | Initial-only current adapter for preview/execution/request policy/effect guard; original history and all amendment activation gates retained. |
 
 | [0042 — cancellation approval source](0042-cancellation-approval-source.md) | Accepted bounded implementation; local verification passed, integration pending | Fresh approval checks supported source compatibility; legacy facts, rejection/return and historical receipts remain distinct. |
+
+| [0043 — cancellation history and request-link source](0043-cancellation-history-and-request-link-source.md) | Accepted bounded implementation; local verification passed, integration pending | Retained policy context, compatible fresh links and unchanged status/contact history scope; no mutable head or amended agreement. |
