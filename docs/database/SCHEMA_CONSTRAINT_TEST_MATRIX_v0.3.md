@@ -174,7 +174,7 @@ Actual API coverage verifies staff issuance/revocation/cache/hash-only persisten
 Existing cancellation contention coverage adds six observed natural-expiry waits: staff insertion and effect execution each wait on the initial head, version and their source table. Existing capability coverage adds ten: staff issuance and target deadline each wait on head/version/capability source; external submission waits on head/version/request source/status-capability source. All rollback snapshots now include the three source tables. The original forty deadline cases and actual staff/public API checks remain intact. These checks grant no mutable-head, amendment, money-movement or deployment acceptance.
 
 
-## Supported current cancellation source (222; integration pending)
+## Supported current cancellation source (222; integrated in PR270)
 
 `booking-current-cancellation-source-smoke.mjs` retains genuine canonical confirmation/request/independent approval/cancellation commands. It checks exact original adapter rows and previews, legacy missing-head preview/policy/effective execution without invented metadata, unknown kind/version denial in current preview/policy/fresh execution and the actual pinned-effect trigger, inconsistent accepted-offer lineage, private helper ACL/tenant scope, and an unchanged historical effect retry under a rollback-only future-kind simulation. Catalog relaxations exist only within restored test savepoints. Four old bodies are mechanically identical apart from source selection; populated upgrades preserve all old data/ledger, non-owning bodies and every old routine's security/ACL metadata.
 

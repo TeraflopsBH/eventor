@@ -705,7 +705,7 @@ Parent AFTER INSERT hooks observe a compatible immutable initial source in the o
 Old request and credential source facts are not backfilled. Only exact recorded effect policy and serialized confirmed-price evidence can receive `legacy_effect_match`. Missing evidence remains unavailable. No current/historical reader, public projection, cancellation rule, credential lifetime, commercial head or effective amendment is changed. New registration waits precede the owning final permission/deadline checks; failure rolls back domain and metadata together. See [ADR0040](../decisions/0040-cancellation-source-record-registration.md).
 
 
-### Supported current cancellation terms (migration 222; integration pending)
+### Supported current cancellation terms (migration 222; integrated in PR270)
 
 The private invoker `lock_supported_current_cancellation_snapshot` share-locks booking, recorded head/version and original snapshot. A recorded source must be the matching initial_snapshot version1 with exact original snapshot and accepted-offer lineage. Unknown or inconsistent recorded sources fail closed. Missing head metadata preserves the legacy original-snapshot path, without creating a version or assigning consent/provenance. Missing original snapshots retain caller-specific domain errors.
 
