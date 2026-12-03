@@ -60,4 +60,6 @@ Read both decisions. ADR 0025 is accepted and supersedes only the blanket manage
 
 | [0040 — cancellation source-record registration](0040-cancellation-source-record-registration.md) | Accepted bounded implementation; integrated in PR269 | Private observations and exact legacy-effect indexing only; no invented old request/credential facts, current-terms redirection or mutable head. |
 
-| [0041 — supported current cancellation source](0041-supported-current-cancellation-source.md) | Accepted bounded implementation; local verification passed, integration pending | Initial-only current adapter for preview/execution/request policy/effect guard; original history and all amendment activation gates retained. |
+| [0041 — supported current cancellation source](0041-supported-current-cancellation-source.md) | Accepted bounded implementation; integrated in PR270 | Initial-only current adapter for preview/execution/request policy/effect guard; original history and all amendment activation gates retained. |
+
+| [0042 — cancellation approval source](0042-cancellation-approval-source.md) | Accepted bounded implementation; local verification passed, integration pending | Fresh approval checks supported source compatibility; legacy facts, rejection/return and historical receipts remain distinct. |

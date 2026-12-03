@@ -85,6 +85,11 @@ The continuing owning-routine review reproduced cancellation preview, fresh exec
 Bounded [ADR0040](../decisions/0040-cancellation-source-record-registration.md) registers new source observations and only exact legacy-effect evidence. It deliberately does not invent old request/credential version facts or activate any disposition in this table. Customer/approval evidence, atomic physical replacement and recovery remain owning gates.
 
 
-## Supported current cancellation adapter (222; integration pending)
+## Supported current cancellation adapter (222; integrated in PR270)
 
 [ADR0041](../decisions/0041-supported-current-cancellation-source.md) routes current preview, fresh execution, request-policy validation and pinned-effect policy validation through one private initial-only adapter. Recorded unknown/inconsistent sources are rejected; missing head metadata retains the legacy original-snapshot behavior without inventing a commercial version. Existing-effect retries keep their original receipt before current-source resolution. This partial adapter does not adapt historical projections, pending-request approvals, date handling or old credentials to an amended agreement. All remaining customer/approval/source/capability/atomic replacement and recovery dispositions above still apply before a mutable head.
+
+
+## Pending cancellation approval adapter (223; integration pending)
+
+[ADR0042](../decisions/0042-cancellation-approval-source.md) guards only fresh approval against unsupported current or incompatible recorded source observations. It preserves legacy initial-only behavior without inventing source facts, separate rejection/return and retained committed receipts. Booking-before-request locks are required; actual API races cover orchestration as well as the SQL body. The existing request authorizer is a cache/replay callback, not a precheck on fresh commands, and remains unchanged. This is not customer acceptance or complete amended-source support; all remaining historical/capability/customer/approval/date/atomic replacement/recovery gates remain.
