@@ -882,3 +882,8 @@ Fresh PostgreSQL18.6 combined historical/full migration and broad tenant/auth/re
 
 
 Final221 follow-up: added exact effect-source coverage over all indexed tenants under forced owner RLS, wired to CI and the public upgrade rehearsal. The rehearsal now commits two genuine canonical cancellations in distinct tenants and passed with two matching indexed effects (`booking221-final-legacy-upgrade.log`). A first attempt at reusing the canonical fixture for tenant2 retained its tenant2 negative-test context and correctly failed that assertion; the fixture adaptation now swaps both positive and negative contexts, leaving the assertion intact. That disposable failed clone was dropped. No application SQL correction or migration checksum rewrite occurred. Standalone coverage on the populated221 clone also passed. Full-chain tests remain valid for unchanged migration SQL; new two-tenant rehearsal was run directly against the guarded220 source.
+
+
+## 2026-12-03 — PR268 fully verified integration
+
+PR268 exact head `e0b135e69111ec643a462c6ce42ef7efc040f013` passed all five required checks/CLEAN: contracts47064943289 and secret history47064943259. Expected-head squash produced `79298c647bec09b0f31fc0e39f753b669143d0e0`; fetched main exactly matched the tested tree. All four post-merge contract/database jobs47069763992 and secret history47069763734 passed at the merged SHA. Schema220 is the verified baseline. Optional external probes remain skipped, with no acceptance credit. Published1–220 frozen. The pending221 child remains separate until its own exact-head/post-merge verification.

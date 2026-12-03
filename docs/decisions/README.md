@@ -52,7 +52,7 @@
 
 | [0038 — booking cancellation post-lock authority](0038-booking-cancellation-post-lock-authority.md) | Accepted bounded implementation; integrated in PR267 | Unchanged review/execute authority after waits and before protected replay/fresh returns; preserve business/source rules. |
 
-| [0039 — booking capability current authority](0039-booking-capability-current-authority.md) | Accepted bounded lifetime correction; local verification passed, integration pending | Existing manager/request/status/target deadlines after waits; retain exact scope, credential lineage and immutable receipts. |
+| [0039 — booking capability current authority](0039-booking-capability-current-authority.md) | Accepted bounded implementation; integrated in PR268 | Existing manager/request/status/target deadlines after waits; retain exact scope, credential lineage and immutable receipts. |
 
 ## Explicit transition — ADR 0015 → ADR 0025
 
