@@ -26,7 +26,17 @@ try{
  await owner.query("INSERT INTO eogp.user_role_grants(organization_id,membership_id,role_id,scope_kind,scope_booking_id,granted_by_membership_id) VALUES($1,$2,$3,'booking',$4,$2)",[org,actor,role,fixture.bookingId]);
  await owner.query("SELECT set_config('app.actor_membership_id',$1,true)",[actor]);assert.deepEqual(await read(actor),{...allowed,canPrepareAmendment:false});await owner.query('ROLLBACK');
  const hash=await argon2.hash('CI-only-password-2026',{type:argon2.argon2id});await auth.query('UPDATE eogp.users SET password_hash=$1 WHERE id=$2',[hash,fixture.userId]);
- const json=JSON.stringify({...fixture,organizationId:org});
+ await owner.query('BEGIN');await owner.query("SELECT set_config('app.organization_id',$1,true)",[org]);
+ const policies=(await owner.query(`SELECT
+ (SELECT n.id FROM eogp.booking_price_list_revisions n WHERE n.organization_id=$1 AND n.price_list_id=price.price_list_id AND n.state='published' ORDER BY n.revision_number DESC LIMIT 1) "priceRevisionId",
+ (SELECT n.id FROM eogp.cancellation_policy_revisions n WHERE n.organization_id=$1 AND n.cancellation_policy_id=cancel.cancellation_policy_id AND n.state='published' ORDER BY n.revision_number DESC LIMIT 1) "cancellationRevisionId",
+ (SELECT n.id FROM eogp.booking_approval_policy_revisions n WHERE n.organization_id=$1 AND n.policy_id=approval.policy_id AND n.state='published' ORDER BY n.revision_number DESC LIMIT 1) "approvalRevisionId"
+ FROM eogp.booking_records b JOIN eogp.booking_offer_revisions original ON original.organization_id=b.organization_id AND original.id=b.source_offer_revision_id
+ JOIN eogp.booking_price_list_revisions price ON price.organization_id=original.organization_id AND price.id=original.price_list_revision_id
+ JOIN eogp.cancellation_policy_revisions cancel ON cancel.organization_id=original.organization_id AND cancel.id=original.cancellation_policy_revision_id
+ JOIN eogp.booking_approval_policy_revisions approval ON approval.organization_id=original.organization_id AND approval.id=original.approval_policy_revision_id
+ WHERE b.organization_id=$1 AND b.id=$2`,[org,fixture.bookingId])).rows[0];assert.ok(policies?.priceRevisionId&&policies.cancellationRevisionId&&policies.approvalRevisionId);await owner.query('ROLLBACK');
+ const json=JSON.stringify({...fixture,...policies,organizationId:org});
  if(process.env.GITHUB_ENV)appendFileSync(process.env.GITHUB_ENV,'EVENTOR_AMENDMENT_BROWSER_FIXTURE='+json+'\n');
  if(process.env.EVENTOR_AMENDMENT_BROWSER_FIXTURE_FILE)writeFileSync(process.env.EVENTOR_AMENDMENT_BROWSER_FIXTURE_FILE,json+'\n',{mode:0o600});
  console.log('PASS server-derived proposal capability: independent organization draft authority required; exact-booking history retained; synthetic browser fixture ready');

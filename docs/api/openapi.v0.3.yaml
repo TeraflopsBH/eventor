@@ -1625,6 +1625,57 @@ paths:
         '422': { $ref: '#/components/responses/UnprocessableEntity' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '500': { $ref: '#/components/responses/InternalServerError' }
+  /booking-drafts/{draftId}/offer-reference:
+    get:
+      tags:
+      - Booking Administration
+      operationId: getBookingDraftOfferReference
+      summary: Read permitted canonical offer discovery metadata for a known draft
+      description: Requires current organization draft read/manage. Only current organization booking.manage
+        additionally enables commercial reference discovery. Draft-only readers receive canManageOffer false
+        and no offer ID. Authority is rechecked after relevant waits. Null means there is no matching permitted
+        reference. Existing canonical offer reads/writes retain their authority.
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/PDraftId'
+      responses:
+        '200':
+          description: Bounded current-authority metadata.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required:
+                    - draftId
+                    - canManageOffer
+                    - offerId
+                    properties:
+                      draftId:
+                        type: string
+                        format: uuid
+                      canManageOffer:
+                        type: boolean
+                      offerId:
+                        type:
+                        - string
+                        - 'null'
+                        format: uuid
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
   "/booking-drafts/{draftId}/allocation-options":
     get:
       tags: ["Booking Administration"]

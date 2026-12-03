@@ -13,12 +13,15 @@ type Workspace = ReturnType<typeof useBookingDraft> & ReturnType<typeof useBooki
 const props = defineProps<{
   section: "draft-editor" | "offer-workspace";
   workspace: Workspace;
+  preparationOnly?: boolean;
 }>();
 const { formatDate, formatMoney } = useInquiryPresentation();
 const { t } = useI18n();
 const commercialStatusLabel = (value: string): string => {
   const labels: Record<string, () => string> = {
     draft: () => t("commercialBooking.stateDraft"),
+    prepared: () => t("commercialBooking.statePrepared"),
+    withdrawn: () => t("commercialBooking.stateWithdrawn"),
     offered: () => t("commercialBooking.stateOffered"),
     confirmed: () => t("commercialBooking.stateConfirmed"),
     cancelled: () => t("commercialBooking.stateCancelled"),
@@ -68,13 +71,13 @@ const {prices:priceChoices,cancellations:cancellationChoices,approvals:approvalC
             <section v-if="bookingDraftDetail" class="inquiry-card booking-offer-workspace">
               <div class="inquiry-card-heading">
                 <div>
-                  <h4>{{ t('commercialBooking.offerWorkspace') }}</h4>
-                  <p class="fine-print">{{ t('commercialBooking.offerWorkspaceInfo') }}</p>
+                  <h4>{{ t(preparationOnly?'bookingAmendment.pricingTitle':'commercialBooking.offerWorkspace') }}</h4>
+                  <p class="fine-print">{{ t(preparationOnly?'bookingAmendment.pricingHelp':'commercialBooking.offerWorkspaceInfo') }}</p>
                 </div>
                 <span class="pill pill-neutral">{{ t('commercialBooking.explicitActions') }}</span>
               </div>
 
-              <div class="offer-load-row">
+              <div v-if="!preparationOnly" class="offer-load-row">
                 <label>{{$t('commercialBooking.offerUuid')}}<input v-model="bookingOfferIdInput" type="text" maxlength="36"  :placeholder="t('commercialBooking.loadOfferPlaceholder')" />
                 </label>
                 <button class="button button-secondary" type="button" :disabled="busy || !bookingOfferIdInput.trim()" @click="loadBookingOffer">{{ t('commercialBooking.loadOffer') }}</button>
@@ -163,20 +166,20 @@ const {prices:priceChoices,cancellations:cancellationChoices,approvals:approvalC
                   <pre>{{ JSON.stringify(bookingOffer.currentRevision.terms, null, 2) }}</pre>
                 </details>
 
-                <div class="offer-command-row">
+                <div v-if="!preparationOnly" class="offer-command-row">
                   <button v-if="bookingOffer.currentRevision.state === 'draft'" class="button button-secondary" type="button" :disabled="busy" @click="issueBookingOffer">{{ t('commercialBooking.issueToCustomer') }}</button>
                   <span v-else class="pill pill-neutral">{{ t("commercialBooking.thisRevisionState", { state: commercialStatusLabel(bookingOffer.currentRevision.state) }) }}</span>
                   <button class="button button-quiet" type="button" :disabled="busy" @click="loadBookingOffer">{{ t('commercialBooking.refreshOffer') }}</button>
                 </div>
 
-                <div v-if="bookingOfferAcceptanceToken" class="offer-capability-box">
+                <div v-if="!preparationOnly&&bookingOfferAcceptanceToken" class="offer-capability-box">
                   <strong>{{ t('commercialBooking.customerLink') }}</strong>
                   <p class="fine-print">{{$t('commercialBooking.bearerSecretInfo')}}</p>
                   <input :value="bookingOfferAcceptanceToken" type="password" readonly autocomplete="off" />
                   <div class="offer-command-row"><button class="button button-secondary" type="button" @click="copyBookingOfferCapability">{{ t('commercialBooking.copyCustomerLink') }}</button><button v-if="bookingOffer.currentRevision.state === 'issued'" class="button button-secondary" type="button" :disabled="busy" @click="emailBookingOffer">{{ t('commercialBooking.queueOfferEmail') }}</button></div>
                 </div>
 
-                <section class="offer-approval-list offer-email-history">
+                <section v-if="!preparationOnly" class="offer-approval-list offer-email-history">
                   <div class="inquiry-card-heading">
                     <div>
                       <h5>{{ t('commercialBooking.emailHistory') }}</h5>
@@ -273,7 +276,7 @@ const {prices:priceChoices,cancellations:cancellationChoices,approvals:approvalC
                         <small>{{ decision.membershipId }} · {{ formatDate(decision.decidedAt) }}</small>
                       </li>
                     </ol>
-                    <div v-if="canDecideBookingOfferRequirement(requirement)" class="operator-controls offer-approval-controls">
+                    <div v-if="!preparationOnly&&canDecideBookingOfferRequirement(requirement)" class="operator-controls offer-approval-controls">
                       <label>{{$t('commercialBooking.decision')}}<select v-model="bookingOfferApprovalDecisions[requirement.ruleCode]">
                           <option value="approved">{{ t('commercialBooking.approve') }}</option>
                           <option value="rejected">{{ t('commercialBooking.reject') }}</option>
@@ -288,7 +291,7 @@ const {prices:priceChoices,cancellations:cancellationChoices,approvals:approvalC
                   </article>
                 </div>
 
-                <div v-if="canConfirmBookingOffer" class="offer-confirm-box">
+                <div v-if="!preparationOnly&&canConfirmBookingOffer" class="offer-confirm-box">
                   <h5>{{ t('commercialBooking.confirmAccepted') }}</h5>
                   <p class="fine-print">{{$t('commercialBooking.confirmationInfo')}}</p>
                   <label>{{ t("commercialBooking.bookingConfirmationReason") }}

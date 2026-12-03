@@ -8,8 +8,9 @@ interface BookingOffersDependencies {
   clearMessages: () => void; showError: (error: unknown) => void;
   refreshBookingDraft: () => Promise<void>; refreshInquiryDetail: () => Promise<void>;
   translate: (key: string, params?: Record<string, string | number>) => string;
+  preparationOnly?: boolean;
 }
-export function useBookingOffers({ api, busy, pageError, pageNotice, principal, bookingDraftDetail, clearMessages, showError, refreshBookingDraft, refreshInquiryDetail, translate: t }: BookingOffersDependencies) {
+export function useBookingOffers({ api, busy, pageError, pageNotice, principal, bookingDraftDetail, clearMessages, showError, refreshBookingDraft, refreshInquiryDetail, translate: t, preparationOnly=false }: BookingOffersDependencies) {
 const catalogueChoices=useBookingOfferChoices(api,computed(()=>`${principal.value?.organizationId??""}:${principal.value?.membershipId??""}:${bookingDraftDetail.value?.draftId??""}`));
 async function loadBookingOfferChoices(){if(busy.value)return;clearMessages();try{await catalogueChoices.load();}catch(error){showError(error);}}
 function selectBookingOfferPrice(){const choice=catalogueChoices.prices.value.find(choice=>choice.revisionId===bookingOfferCreateForm.priceListRevisionId);if(choice){bookingOfferCreateForm.currency=choice.currency;bookingOfferCreateForm.taxBasis=choice.taxBasis;}}
@@ -121,7 +122,7 @@ async function refreshBookingOfferData(): Promise<void> {
   }
   bookingOffer.value = offerResult.data;
   bookingOfferApprovalStatus.value = approvalResult.data;
-  await refreshBookingOfferEmailData();
+  if(!preparationOnly)await refreshBookingOfferEmailData();
 }
 
 async function refreshBookingOfferEmailData(): Promise<void> {

@@ -4066,6 +4066,16 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
   },(request,reply)=>withRegistryRead(reply,registryPrincipal(request),
     "SELECT eogp.read_booking_commercial_source($1::uuid,$3::uuid,$2::uuid) AS result",[request.params.bookingId.toLowerCase()],commercialSourceProjection));
 
+  server.get<{Params:{draftId:string}}>("/booking-drafts/:draftId/offer-reference",{
+    preValidation:async request=>{if(Object.keys(request.query??{}).length||request.body!==undefined&&request.body!==null)throw new ApiError(400,"VALIDATION_FAILED","Offer reference reads do not accept body or query fields.");},
+    schema:{params:bookingDraftParams,querystring:{type:"object",additionalProperties:false,properties:{}}},
+  },(request,reply)=>withRegistryRead(reply,registryPrincipal(request),
+    "SELECT eogp.get_booking_draft_offer_reference($1::uuid,$3::uuid,$2::uuid) AS result",[request.params.draftId],value=>{
+      if(!value||typeof value!=="object"||Array.isArray(value))throw new ApiError(500,"BOOKING_OFFER_REFERENCE_INVALID","The draft offer reference could not be read.");
+      const data=value as Record<string,unknown>;
+      return {draftId:data.draftId,canManageOffer:data.canManageOffer,offerId:data.canManageOffer===true?data.offerId:null};
+    }));
+
   const bookingDatePath="/bookings/:bookingId/date-change-requests";
   server.get<{Params:{bookingId:string};Querystring:{offset?:number}}>(bookingDatePath,{
     schema:{params:bookingNoticeParams,querystring:{type:"object",additionalProperties:false,properties:{offset:{type:"integer",minimum:0,maximum:100000}}}},

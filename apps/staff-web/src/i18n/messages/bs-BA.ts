@@ -968,6 +968,10 @@ export default {
     }
 },
   bookingAmendment: {
+    "pricingTitle": "Interna priprema cijena prijedloga",
+    "pricingHelp": "Pripremite cijene za ovu reviziju prijedloga. Izvorna rezervacija ostaje na snazi. Slanje klijentu, formalno odobrenje i potvrda zahtijevaju zasebne pregledane korake.",
+    "pricingUnavailable": "Za pregled cijena prijedloga potrebno je važeće komercijalno ovlaštenje organizacije.",
+
     "open": "Pregledaj prijedlog izmjene",
     "review": "Pregled pripreme zasebnog prijedloga",
     "separation": "Izvorna rezervacija i zauzeti termini ostaju na snazi. Ovaj prijedlog ne šalje ponudu, ne evidentira saglasnost klijenta, ne mijenja događaj i ne provodi izmjenu rezervacije. Slanje i provođenje zahtijevaju naredne pregledane korake.",
@@ -1643,6 +1647,9 @@ export default {
     "annotationSaved": "Interna napomena je dodana. Vidljiva je samo ovlaštenom osoblju.",
   },
     commercialBooking: {
+    "statePrepared": "Pripremljeno",
+    "stateWithdrawn": "Povučeno",
+
     "loadPublishedChoices": "Učitaj objavljene cjenovnike i pravila",
     "publishedChoicesHelp": "Za novu ponudu odaberite imenovane objavljene revizije. Sačuvane ponude zadržavaju izvorne uslove. Odabir cjenovnika preuzima njegovu valutu i porezni tretman; server provjerava dostupnost i izračunava ponudu.",
     "publishedChoicesMissing": "Nedostaje obavezni objavljeni cjenovnik ili pravilo. Zatražite objavu od ovlaštenog administratora.",
