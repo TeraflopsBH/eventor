@@ -67,3 +67,5 @@ Read both decisions. ADR 0025 is accepted and supersedes only the blanket manage
 | [0043 — cancellation history and request-link source](0043-cancellation-history-and-request-link-source.md) | Accepted bounded implementation; verified integration in PR272 | Retained policy context, compatible fresh links and unchanged status/contact history scope; no mutable head or amended agreement. |
 
 | [0044 — date-amendment draft preparation](0044-booking-date-amendment-draft-preparation.md) | Accepted bounded foundation verified in PR273; staff226 verified in PR274 | Separate canonical encrypted proposal and private preparation provenance; original booking/reservations retained, public issuance and ordinary confirmation blocked; staff workflow/effective amendment remain open. |
+
+| [0045 — customer offer post-wait deadline](0045-booking-offer-customer-deadline.md) | Accepted bounded correction; local verification passed, integration pending | Refresh the fresh-action clock after owning locks; preserve exact committed receipts and ordinary expired410 transition. No amendment activation. |
