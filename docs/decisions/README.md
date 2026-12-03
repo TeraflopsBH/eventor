@@ -50,6 +50,8 @@
 
 | [0037 — date-request commercial source binding](0037-date-request-commercial-source-binding.md) | Accepted bounded implementation; local verification passed, integration pending | Preserve original request evidence; separately index exact initial source identity with legacy/new-review provenance. No effective amendment or head transition. |
 
+| [0038 — booking cancellation post-lock authority](0038-booking-cancellation-post-lock-authority.md) | Proposed; unpublished security correction under verification | Unchanged review/execute authority after waits and before protected replay/fresh returns; preserve business/source rules. |
+
 ## Explicit transition — ADR 0015 → ADR 0025
 
 Read both decisions. ADR 0025 is accepted and supersedes only the blanket managed non-platform permission provision of ADR 0015 as future design. Email-first authentication, actual actor, selected-tenant RLS, independent memberships, compatible host designation and workspace switching survive. Current deployed behavior is not changed by documentation: inventory effective direct and indirect access, approve exact allowlist and recovery, preserve independent roles, verify populated migration, revoke/re-evaluate affected sessions, and safely activate at PAC M0/M1. Until activation, do not pretend the new model is deployed or expand legacy grants. No other supersession inferred from a cross-reference. The 24 ADRs embedded in the approved Blueprint archive are the original pinned snapshot; ADR 0025 is a separately accepted companion, not an alteration of that snapshot.

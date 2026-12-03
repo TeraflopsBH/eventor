@@ -698,6 +698,9 @@ jobs:
       - name: Verify initial commercial source binding and current read authority
         run: node apps/api/scripts/booking-commercial-source-runtime-smoke.mjs
 
+      - name: Verify cancellation current authority after contended locks
+        run: node apps/api/scripts/booking-cancellation-authority-concurrency-smoke.mjs
+
       - name: Verify reviewed provider notice delivery, fake SMTP and current authority
         run: node apps/api/scripts/booking-disruption-email-runtime-smoke.mjs
 
