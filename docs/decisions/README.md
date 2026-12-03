@@ -1,6 +1,6 @@
 # Architectural decision status and supersession index
 
-**Date:** 2026-12-02. All36 decisions are accepted as design records. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
+**Date:** 2026-12-02. All37 decisions are accepted as design records. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
 
 | ADR | Design status | Relationship / implementation caveat |
 |---|---|---|
@@ -47,6 +47,8 @@
 | [0035 — reviewed provider notice email delivery](0035-reviewed-provider-notice-email-delivery.md) | Accepted; backend and staff controls integrated | Explicit booking-contact dispatch through existing SMTP, immutable revisions, fenced attempts and audited uncertainty reconciliation; no recipient policy or booking/event authority inferred. |
 
 | [0036 — initial booking commercial source ledger](0036-initial-booking-commercial-source-ledger.md) | Accepted bounded implementation; local verification passed, integration pending | Initial-snapshot version1 and immutable head only; no effective amendment, current-terms redirection or new managed authority. |
+
+| [0037 — date-request commercial source binding](0037-date-request-commercial-source-binding.md) | Accepted bounded implementation; local verification passed, integration pending | Preserve original request evidence; separately index exact initial source identity with legacy/new-review provenance. No effective amendment or head transition. |
 
 ## Explicit transition — ADR 0015 → ADR 0025
 

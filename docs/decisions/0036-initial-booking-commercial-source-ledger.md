@@ -1,6 +1,6 @@
 # ADR 0036 — Initial booking commercial source ledger
 
-- Status: accepted bounded implementation clarification under #112; locally verified, integration checks pending.
+- Status: accepted bounded implementation clarification under #112; locally verified and integrated in PR265.
 - Date: 2026-12-02.
 - Related: ADR 0032–0035; Blueprint v1.3 B13-BOOK-02–04; commercial workflow sections2–7; cancellation/disruption sections7.2 and10–12; amendment runtime audit.
 
