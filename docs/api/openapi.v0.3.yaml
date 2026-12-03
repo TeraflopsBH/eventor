@@ -2614,6 +2614,7 @@ paths:
       tags: ["Booking Cancellation"]
       operationId: executeBookingCancellation
       summary: "Execute an approved effective booking cancellation"
+      description: "Fresh execution uses the supported current commercial source and pinned policy. Unsupported or inconsistent recorded sources require a successor adapter. An authorized existing-effect retry retains its original historical receipt. No amendment or money movement is implied."
       security: [{ StaffSession: [], StaffCsrf: [] }]
       parameters:
         - $ref: '#/components/parameters/PBookingId'
@@ -2668,6 +2669,7 @@ paths:
       tags: ["Booking Cancellation"]
       operationId: previewBookingCancellationEffects
       summary: "Preview policy consequences and reservation effects"
+      description: "Reads the supported current commercial source without mutation. The initial agreement and legacy original-snapshot path remain supported; unknown or inconsistent recorded sources fail closed. This preview does not approve an amendment or move money."
       security: [{ StaffSession: [], StaffCsrf: [] }]
       parameters:
         - $ref: '#/components/parameters/PBookingId'

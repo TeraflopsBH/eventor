@@ -67,7 +67,7 @@ try{
   await own(async()=>assert.deepEqual(await snapshot(),baseline,'restored-authority rehearsal did not roll back'));
   console.log(`PASS cancellation ${label}/${lock}: observed natural expiry denies without protected receipt or partial effects; restored authority succeeds in rollback`);
  }
- for(const lock of ['booking','snapshot','policy'])await expired('preview',previewSql,[source.org,source.booking,actor,source.request],lock);
+ for(const lock of ['booking','snapshot','policy','source head','source version'])await expired('preview',previewSql,[source.org,source.booking,actor,source.request],lock);
  // Authorization calls must not overwrite the lookup result used by domain checks.
  await runtime.query('BEGIN');await context(runtime);
  await assert.rejects(runtime.query(previewSql,[source.org,source.booking,actor,randomUUID()]),error=>error.code==='P0002');await runtime.query('ROLLBACK');
