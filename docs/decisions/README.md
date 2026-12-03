@@ -64,4 +64,6 @@ Read both decisions. ADR 0025 is accepted and supersedes only the blanket manage
 
 | [0042 — cancellation approval source](0042-cancellation-approval-source.md) | Accepted bounded implementation; integrated in PR271 | Fresh approval checks supported source compatibility; legacy facts, rejection/return and historical receipts remain distinct. |
 
-| [0043 — cancellation history and request-link source](0043-cancellation-history-and-request-link-source.md) | Accepted bounded implementation; local verification passed, integration pending | Retained policy context, compatible fresh links and unchanged status/contact history scope; no mutable head or amended agreement. |
+| [0043 — cancellation history and request-link source](0043-cancellation-history-and-request-link-source.md) | Accepted bounded implementation; verified integration in PR272 | Retained policy context, compatible fresh links and unchanged status/contact history scope; no mutable head or amended agreement. |
+
+| [0044 — date-amendment draft preparation](0044-booking-date-amendment-draft-preparation.md) | Accepted bounded API/database foundation; local verification passed, integration pending | Separate canonical encrypted proposal and private preparation provenance; original booking/reservations retained, public issuance and ordinary confirmation blocked; staff workflow/effective amendment remain open. |

@@ -4105,6 +4105,64 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
         proposedReferenceStartsAt:data.proposedReferenceStartsAt,blocks:data.blocks,reason};
     }));
 
+  const amendmentParams={type:"object",additionalProperties:false,required:["bookingId","requestId"],properties:{bookingId:{type:"string",pattern:uuidPattern},requestId:{type:"string",pattern:uuidPattern}}} as const;
+  const amendmentPath=`${bookingDatePath}/:requestId/amendment-draft`;
+  const amendmentRecord=(value:unknown):Record<string,unknown>=>{
+    if(!value||typeof value!=="object"||Array.isArray(value))throw new ApiError(500,"BOOKING_AMENDMENT_PROJECTION_INVALID","The amendment preparation could not be read.");
+    return value as Record<string,unknown>;
+  };
+  const amendmentValues=(data:Record<string,unknown>,organizationId:string):Record<string,unknown>=>{
+    const key=dependencies.contactEncryptionKey;
+    if(!key||key.length!==32)throw new ApiError(503,"BOOKING_DRAFT_ENCRYPTION_UNAVAILABLE","Booking draft value encryption is not configured.");
+    let values:Record<string,unknown>;
+    try{
+      const projection=decryptBookingDraftProjection({currentRevision:{valuesSnapshot:data.sourceValuesSnapshot}},key,organizationId);
+      values=(projection.currentRevision as {values:Record<string,unknown>}).values;
+    }catch{throw new ApiError(409,"BOOKING_AMENDMENT_SOURCE_UNAVAILABLE","The original draft answers require explicit source review.");}
+    const requested=values.requested;
+    const normalized={...values,requested:{...(requested&&typeof requested==="object"&&!Array.isArray(requested)?requested:{}),startAt:data.requestedStart,endAt:data.requestedEnd,timezone:data.timezone}};
+    assertBoundedAnswerValues(normalized);
+    assertBoundedAnswerValues(data.spaceLines);
+    assertBoundedAnswerValues(data.resourceLines);
+    return normalized;
+  };
+  server.get<{Params:{bookingId:string;requestId:string}}>(`${amendmentPath}-context`,{
+    preValidation:async request=>{if(Object.keys(request.query??{}).length||request.body!==undefined&&request.body!==null)throw new ApiError(400,"VALIDATION_FAILED","Amendment preparation reads do not accept body or query fields.");},
+    schema:{params:amendmentParams,querystring:{type:"object",additionalProperties:false,properties:{}}},
+  },(request,reply)=>{
+    const principal=registryPrincipal(request);
+    return withRegistryRead(reply,principal,"SELECT eogp.read_booking_date_amendment_preparation($1::uuid,$3::uuid,$4::uuid,$2::uuid,false) AS result",[request.params.bookingId,request.params.requestId],value=>{
+      const data=amendmentRecord(value);
+      const base={bookingId:data.bookingId,bookingCode:data.bookingCode,requestId:data.requestId,canPrepare:data.canPrepare,advisoryOnly:true,existingDraft:data.existingDraft};
+      if(data.existingDraft)return base;
+      amendmentValues(data,principal.organizationId);
+      return {...base,requestedStart:data.requestedStart,requestedEnd:data.requestedEnd,timezone:data.timezone,
+        spaceLineCount:Array.isArray(data.spaceLines)?data.spaceLines.length:0,resourceLineCount:Array.isArray(data.resourceLines)?data.resourceLines.length:0,
+        blocks:data.blocks,reviewFingerprint:data.reviewFingerprint};
+    });
+  });
+  type PrepareAmendmentBody=JsonRequestBody<"/bookings/{bookingId}/date-change-requests/{requestId}/amendment-draft","post">;
+  server.post<{Params:{bookingId:string;requestId:string};Body:PrepareAmendmentBody}>(amendmentPath,{
+    preValidation:async request=>{if(Object.keys(request.query??{}).length||request.body&&typeof request.body==="object"&&Object.keys(request.body).some(key=>!["reviewFingerprint","reason"].includes(key)))throw new ApiError(400,"VALIDATION_FAILED","Unsupported amendment preparation fields.");},
+    schema:{params:amendmentParams,headers:idempotencyHeaders,body:{type:"object",additionalProperties:false,required:["reviewFingerprint","reason"],properties:{reviewFingerprint:{type:"string",pattern:"^[a-f0-9]{64}$"},reason:{type:"string",minLength:3,maxLength:2000}}}},
+  },(request,reply)=>{
+    const principal=registryPrincipal(request),reason=request.body.reason.trim();
+    if(reason.length<3||/[\p{Cs}\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/u.test(reason))throw new ApiError(422,"REASON_REQUIRED","Enter a valid internal explanation.");
+    const input={bookingId:request.params.bookingId.toLowerCase(),requestId:request.params.requestId.toLowerCase(),body:{...request.body,reason}};
+    const scope=[principal.organizationId,input.bookingId,input.requestId,principal.membershipId];
+    return withCommand(request,reply.header("cache-control","no-store, private"),"booking.date_amendment.prepare",input,async client=>{
+      // Take the owning update lock before decryption; concurrent preparations
+      // must not both take share locks and then attempt an upgrade.
+      const read=await client.query<ResultRow>("SELECT eogp.read_booking_date_amendment_preparation($1::uuid,$2::uuid,$3::uuid,$4::uuid,true) AS result",scope);
+      const data=amendmentRecord(read.rows[0]?.result);
+      if(data.existingDraft)throw new ApiError(409,"BOOKING_AMENDMENT_ALREADY_PREPARED","This date request already has a retained proposal draft.");
+      const values=amendmentValues(data,principal.organizationId);
+      const cipher=encryptContactValue(JSON.stringify(values),dependencies.contactEncryptionKey!,{organizationId:principal.organizationId,contactKind:"other"});
+      const result=await client.query<ResultRow>("SELECT eogp.create_booking_date_amendment_draft($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::text,$6::bytea,$7::text) AS result",[...scope,input.body.reviewFingerprint,cipher,reason]);
+      return amendmentRecord(result.rows[0]?.result);
+    },async client=>{await client.query("SELECT eogp.assert_booking_date_amendment_receipt($1::uuid,$2::uuid,$3::uuid,$4::uuid)",scope);},201);
+  });
+
   const noticeInput=(bodyKeys:readonly string[],queryKeys:readonly string[]=[])=>async(request:FastifyRequest)=>{
     for(const [value,keys] of [[request.body,bodyKeys],[request.query,queryKeys]] as const){
       if(value&&typeof value==="object"&&!Array.isArray(value)&&Object.keys(value).some(key=>!keys.includes(key)))throw new ApiError(400,"VALIDATION_FAILED","Unsupported booking notice delivery fields.");
