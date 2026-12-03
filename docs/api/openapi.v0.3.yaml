@@ -10670,6 +10670,7 @@ components:
           - bookingStatus
           - bookingRevision
           - canPrepare
+          - canPrepareAmendment
           - referenceStartsAt
           - referenceTimezone
           - blocks
@@ -10686,6 +10687,9 @@ components:
               minimum: 1
             canPrepare: &id006
               type: boolean
+            canPrepareAmendment:
+              type: boolean
+              description: Existing booking management and independent organization draft management are both currently available. Source eligibility still requires a request-specific review.
             referenceStartsAt: *id003
             referenceTimezone:
               type:

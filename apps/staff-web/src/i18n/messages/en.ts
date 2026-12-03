@@ -967,6 +967,22 @@ export default {
         "uncertain": "Submission uncertain; verification required"
     }
 },
+  bookingAmendment: {
+    "open": "Review an amendment proposal",
+    "review": "Review separate proposal preparation",
+    "separation": "The original booking and reservations remain in place. This proposal does not send an offer, record customer agreement, change an event or make an amendment effective. Delivery and fulfillment require further reviewed steps.",
+    "lines": "Planned configuration: {spaces} space lines and {resources} resource lines.",
+    "reason": "Reason for preparing this proposal",
+    "prepare": "Prepare separate proposal draft",
+    "retry": "Retry the same preparation",
+    "uncertain": "The result is unconfirmed. Retry the same preparation before starting another.",
+    "stale": "This review is no longer current. Reload and review the proposal again.",
+    "failed": "The proposal could not be loaded.",
+    "saved": "Separate proposal draft prepared",
+    "retained": "A proposal already exists for this request. Current revision: {revision}.",
+    "edit": "Open proposal draft",
+    "editor": "Amendment proposal draft"
+},
   bookingDate: {
       "title": "Booking date-change requests",
       "help": "Prepare a time-only request for this confirmed booking. Recording it does not change the booking or reserve a replacement.",
@@ -2271,6 +2287,9 @@ export default {
     "revision": "REVISION",
   },
   "apiErrors": {
+    "bookingAmendmentAlreadyPrepared": "This request already has a retained proposal draft. Reload its review.",
+    "bookingAmendmentSourceUnavailable": "The original proposal source requires a fresh review.",
+    "bookingAmendmentProjectionInvalid": "The proposal could not be read. Reload or contact the administrator.",
     "bookingCommercialSourceInvalid": "The recorded commercial source could not be read. Reload or contact the administrator.",
     "bookingNoticeContactUnavailable": "Booking contact details cannot currently be read securely. Ask an authorized administrator for help.",
     "bookingNoticeEmailUnavailable": "The notice, contact or email configuration needs a new review. Reload before trying again.",

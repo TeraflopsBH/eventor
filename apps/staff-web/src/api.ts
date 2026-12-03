@@ -1318,7 +1318,7 @@ export interface ReconcileBookingNoticeEmailInput {outcome:"confirmed_sent"|"con
 export interface BookingDateBlock {sourceKind:"space"|"resource";label:string;timezoneName:string;quantity:number|null;originalStartsAt:string;originalEndsAt:string;proposedStartsAt?:string|null;proposedEndsAt?:string|null;available?:boolean|null}
 export interface BookingDateResult {requestId:string;bookingId:string;status:"recorded";recordedAt:string;sourceReferenceStartsAt:string;proposedReferenceStartsAt:string;blockCount:number}
 export interface BookingDateHistory extends Omit<BookingDateResult,"bookingId"> {sourceBookingRevision:number;sourceChanged:boolean}
-export interface BookingDateContext {bookingId:string;bookingCode:string;bookingStatus:string;bookingRevision:number;canPrepare:boolean;referenceStartsAt:string|null;referenceTimezone:string|null;blocks:BookingDateBlock[];requests:BookingDateHistory[];nextOffset:number|null}
+export interface BookingDateContext {bookingId:string;bookingCode:string;bookingStatus:string;bookingRevision:number;canPrepare:boolean;canPrepareAmendment:boolean;referenceStartsAt:string|null;referenceTimezone:string|null;blocks:BookingDateBlock[];requests:BookingDateHistory[];nextOffset:number|null}
 export interface BookingDatePreview {bookingId:string;bookingCode:string;bookingRevision:number;sourceReferenceStartsAt:string;proposedReferenceStartsAt:string;available:boolean;blocks:BookingDateBlock[];reviewFingerprint:string}
 /** Keep the opaque source-version review and complete body/key fixed across uncertain replies. */
 export interface BookingDateInput {proposedReferenceStartsAt:string;reviewFingerprint:string;reason:string}

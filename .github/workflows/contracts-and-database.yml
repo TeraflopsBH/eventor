@@ -722,6 +722,22 @@ jobs:
       - name: Verify separate reviewed amendment proposal preparation
         run: node apps/api/scripts/booking-amendment-preparation-runtime-smoke.mjs
 
+      - name: Verify independent draft authority expiry preserves booking-only history
+        run: node apps/api/scripts/booking-amendment-capability-deadline-smoke.mjs
+
+      - name: Verify amendment proposal preparation and canonical editing in Chromium and Firefox
+        env:
+          EVENTOR_RUNTIME_DATABASE_URL: ${{ env.RUNTIME_URL }}
+          EVENTOR_AUTH_DATABASE_URL: ${{ env.AUTH_URL }}
+          EVENTOR_ALLOWED_ORIGINS: http://localhost:4173
+          EVENTOR_AUTH_FINGERPRINT_KEY: U1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1NTU1M=
+          EVENTOR_PUBLIC_INQUIRY_FINGERPRINT_KEY: ZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGRkZGQ=
+          EVENTOR_FIELD_ENCRYPTION_KEY: dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXU=
+          EVENTOR_CONTACT_ENCRYPTION_KEY: ${{ env.EVENTOR_CONTACT_ENCRYPTION_KEY }}
+          EVENTOR_DELIVERY_CREDENTIALS_KEY: ${{ env.EVENTOR_DELIVERY_CREDENTIALS_KEY }}
+          EVENTOR_BOOKING_CAPABILITY_KEY: JiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiY=
+        run: bash scripts/dev/run-booking-amendment-acceptance.sh
+
       - name: Verify reviewed provider notice delivery, fake SMTP and current authority
         run: node apps/api/scripts/booking-disruption-email-runtime-smoke.mjs
 

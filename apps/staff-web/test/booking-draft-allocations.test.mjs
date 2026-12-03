@@ -87,10 +87,14 @@ test("enforces resource catalogue membership, positive integer quantity and pool
   );
 });
 
-test("prevents duplicate resource-type lines and normalizes stored allocations", () => {
+test("retains separate resource configurations and checks their combined capacity", () => {
   assert.deepEqual(
-    validateBookingDraftAllocations([], [resource(), resource()], options),
-    { kind: "resourceDuplicate", index: 1 },
+    validateBookingDraftAllocations([], [resource({values:{fixture:"pool"}}), resource({values:{fixture:"unit"}})], options),
+    null,
+  );
+  assert.deepEqual(
+    validateBookingDraftAllocations([], [resource({requestedQuantity:200}), resource({requestedQuantity:200})], options),
+    {kind:"resourceCapacityExceeded",index:1,capacity:300},
   );
   const existingSpace = {
     spaceLineId: "line-space",
