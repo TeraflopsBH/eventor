@@ -1,6 +1,6 @@
 # ADR 0038 — Booking cancellation current authority after waits
 
-- Status: proposed bounded security correction under #112; owning verification pending.
+- Status: accepted bounded security correction under #112; locally verified, integration pending.
 - Date: 2026-12-03.
 - Related: ADR0032/0034; amendment source-transition audit; cancellation/disruption design.
 
@@ -8,7 +8,7 @@
 
 The continuing amendment audit reproduced preview returning protected policy/price facts, fresh cancellation with no future eligible reservations changing booking/request/effect facts, and existing-effect replay returning a receipt after the exact-booking grant expired behind an observed booking lock. Each used the actual production SQL predicate, a separate synthetic actor and natural wall-clock expiry in an isolated database; attempted runtime effects were rolled back. The ordinary reservation-release check cannot protect replay or cancellation without eligible future releases. Follow-through reproduced the same expiry behind request locks for approve/reject/return-for-changes and the request authorization helper, plus staff request submission behind a booking lock. Those isolated attempted writes also rolled back; the helper result is an authorization result, not evidence of an HTTP receipt disclosure.
 
-## Proposed bounded decision
+## Bounded decision
 
 Keep the unchanged organization/exact-booking cancellation.review and cancellation.execute predicates. Recheck preview authority after booking/snapshot/policy locks and before returning protected facts. Recheck execution authority after booking/request/snapshot/policy locks, after existing-effect lookup before replay, and after fresh effects/audit before return. Preserve every lookup's FOUND result before calling authorization, so missing data and business-state checks keep their existing meaning.
 

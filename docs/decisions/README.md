@@ -1,6 +1,6 @@
 # Architectural decision status and supersession index
 
-**Date:** 2026-12-02. All37 decisions are accepted as design records. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
+**Date:** 2026-12-02. All38 decisions are accepted as design records. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
 
 | ADR | Design status | Relationship / implementation caveat |
 |---|---|---|
@@ -50,7 +50,7 @@
 
 | [0037 — date-request commercial source binding](0037-date-request-commercial-source-binding.md) | Accepted bounded implementation; local verification passed, integration pending | Preserve original request evidence; separately index exact initial source identity with legacy/new-review provenance. No effective amendment or head transition. |
 
-| [0038 — booking cancellation post-lock authority](0038-booking-cancellation-post-lock-authority.md) | Proposed; unpublished security correction under verification | Unchanged review/execute authority after waits and before protected replay/fresh returns; preserve business/source rules. |
+| [0038 — booking cancellation post-lock authority](0038-booking-cancellation-post-lock-authority.md) | Accepted bounded security correction; local verification passed, integration pending | Unchanged review/execute authority after waits and before protected replay/fresh returns; preserve business/source rules. |
 
 ## Explicit transition — ADR 0015 → ADR 0025
 
