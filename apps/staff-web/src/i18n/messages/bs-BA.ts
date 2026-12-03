@@ -968,6 +968,11 @@ export default {
     }
 },
   bookingAmendment: {
+    "savePricing": "Sačuvaj cijene prijedloga",
+    "pricingTitle": "Interna priprema cijena prijedloga",
+    "pricingHelp": "Pripremite cijene za ovu reviziju prijedloga. Izvorna rezervacija ostaje na snazi. Slanje klijentu, formalno odobrenje i potvrda zahtijevaju zasebne pregledane korake.",
+    "pricingUnavailable": "Za pregled cijena prijedloga potrebno je važeće komercijalno ovlaštenje organizacije.",
+
     "open": "Pregledaj prijedlog izmjene",
     "review": "Pregled pripreme zasebnog prijedloga",
     "separation": "Izvorna rezervacija i zauzeti termini ostaju na snazi. Ovaj prijedlog ne šalje ponudu, ne evidentira saglasnost klijenta, ne mijenja događaj i ne provodi izmjenu rezervacije. Slanje i provođenje zahtijevaju naredne pregledane korake.",
@@ -1643,6 +1648,9 @@ export default {
     "annotationSaved": "Interna napomena je dodana. Vidljiva je samo ovlaštenom osoblju.",
   },
     commercialBooking: {
+    "statePrepared": "Pripremljeno",
+    "stateWithdrawn": "Povučeno",
+
     "loadPublishedChoices": "Učitaj objavljene cjenovnike i pravila",
     "publishedChoicesHelp": "Za novu ponudu odaberite imenovane objavljene revizije. Sačuvane ponude zadržavaju izvorne uslove. Odabir cjenovnika preuzima njegovu valutu i porezni tretman; server provjerava dostupnost i izračunava ponudu.",
     "publishedChoicesMissing": "Nedostaje obavezni objavljeni cjenovnik ili pravilo. Zatražite objavu od ovlaštenog administratora.",
@@ -1739,9 +1747,9 @@ export default {
     "loadOffer": "Učitaj ponudu",
     "prepareSuccessor": "Pripremi narednu verziju ponude",
     "prepareFirst": "Pripremi prvu verziju ponude",
-    "priceListRevision": "UUID verzije cjenovnika",
-    "cancellationRevision": "UUID verzije pravila otkazivanja",
-    "approvalRevision": "UUID verzije pravila odobravanja",
+    "priceListRevision": "Verzija cjenovnika",
+    "cancellationRevision": "Verzija pravila otkazivanja",
+    "approvalRevision": "Verzija pravila odobravanja",
     "currency": "Valuta (ISO 4217)",
     "taxTreatment": "Porezni tretman",
     "chooseTax": "Odaberite porezni tretman…",
@@ -2312,6 +2320,7 @@ export default {
     "bookingDraftProjectionInvalid": "Podaci nacrta rezervacije koje je servis vratio nisu ispravni.",
     "bookingDraftSnapshotInvalid": "Podatke nacrta rezervacije nije moguće sigurno pročitati.",
     "bookingDraftSnapshotUnsupported": "Ovaj nacrt rezervacije koristi nepodržan format podataka.",
+    "bookingOfferReferenceInvalid": "Referencu ponude prijedloga nije moguće pročitati. Ponovo učitajte ili kontaktirajte administratora.",
     "bookingOfferDecisionEncryptionUnavailable": "Zaštita odluke korisnika nije podešena. Obratite se administratoru sistema.",
     "customAudienceNotAllowed": "ID-jevi učesnika mogu se navesti samo za prilagođenu publiku.",
     "customAudienceRequired": "Odaberite najmanje jednog učesnika za prilagođenu publiku.",

@@ -977,7 +977,7 @@ export interface BookingPriceList {
   scopeVenueId: string | null;
   scopeSpaceId: string | null;
   status: "active" | "retired";
-  createdAt: string;
+  createdAt: string | null;
   latestRevisionId: string | null;
   revisions: BookingPriceListRevision[];
 }
@@ -2239,6 +2239,7 @@ export const api = {
   },
   getBookingInquiry: (inquiryId: string) =>
     request<Envelope<BookingInquiryDetail>>(`/booking-inquiries/${encodeURIComponent(inquiryId)}`),
+  getBookingDraftOfferReference:(draftId:string)=>request<Envelope<{draftId:string;canManageOffer:boolean;offerId:string|null}>>(`/booking-drafts/${encodeURIComponent(draftId)}/offer-reference`),
   getBookingDraft: (draftId: string) =>
     request<Envelope<BookingDraftDetail>>(`/booking-drafts/${encodeURIComponent(draftId)}`),
   getBookingDraftAllocationOptions: (draftId: string) =>

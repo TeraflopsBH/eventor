@@ -1,6 +1,6 @@
 # ADR 0044 — Booking date-amendment draft preparation
 
-- Status: accepted bounded #112 foundation;225 verified in PR273. Staff226 is locally verified/published in PR274; integration and effective amendment remain open.
+- Status: accepted bounded #112 foundation;225 verified in PR273. Staff226 is verified in PR274; effective amendment remains open.
 - Date: 2026-12-03.
 - Related: ADR0033/0036–0043; commercial workflow sections2–7; cancellation/disruption section7.2.
 
@@ -38,7 +38,7 @@ Populated224→225 preserves all1,099 snapshot lines (182 prior scoped tables ac
 
 This slice exposes the typed staff API/client foundation. It adds no staff screen or advertised complete amendment workflow. Staff capabilities/navigation, explicit review/retry controls and reuse of the canonical editor/pricing follow next, without inventing inquiry links or another draft aggregate. Customer delivery, pinned approval/acceptance, atomic reservation replacement and final integrated/browser/host acceptance remain separate gates.
 
-## Staff entry point (226; local implementation)
+## Staff entry point (226; integrated in PR274)
 
 The existing booking-date history additionally reports `canPrepareAmendment` from the existing combined preparation permission. Booking-only history remains available with a false flag; this does not infer authority from membership, platform status or organization-wide commercial access. The original reader signature, grants and history projection remain unchanged apart from this Boolean. Request-specific source eligibility still requires an explicit fresh preparation review.
 
@@ -52,3 +52,16 @@ Populated225→226 preserves1,105 snapshot lines including the private preparati
 
 
 The independent draft-grant deadline probe reproduced the new affordance returning true after natural expiry behind its own permission-row wait while booking management stayed valid.226 now re-evaluates the existing draft predicate after acquiring those locks, then rechecks booking management. The same observed wait returns exactly the retained booking context with false; restored draft authority returns true. No093 predicate, action permission, grant or unrelated routine changes. Together with225, seven observed natural-expiry cases cover this proposal slice. Each private SQL correction uses a new clone rather than changing a recorded ledger.
+
+
+## Internal proposal pricing and offer discovery (227; local implementation)
+
+Reuse canonical offer preparation/successor commands and the published catalogue choices. A draft-scoped reference read requires existing organization draft read/manage and returns an offer ID only with current organization commercial management. Missing commercial authority is a bounded false/null result rather than a repeated error for otherwise permitted draft readers. Tenant/actor and current permissions are checked before lookup and after owning permission/metadata waits using the existing093/048 predicates. New function execution is restricted to the runtime role; no staff permission definition, managed-role grant or raw table access is added.
+
+The proposal entry point verifies the prepared-draft binding after canonical draft/offer/reference reads and automatically reopens its associated offer. A preparation-only presentation reuses the existing controller and named published choices while omitting manual offer lookup, ordinary issuance/capability/delivery controls, approval decisions and confirmation. Existing approval requirements may be inspected;050 still requires issued/accepted state for decisions. Internal pricing neither delivers terms nor records customer agreement, changes original confirmation/source/holds or activates effective amendments. Approval-only readers and eventual fulfillment keep their separate owning authority and remaining gates.
+
+Actual browser execution exposed the existing price-list getter referring to an unstored catalogue creation timestamp.227 adds nullable `booking_price_lists.created_at` without backfilling any historical time, then sets a clock default only for later inserts. Old rows stay unknown, not inferred from revisions/audit/integration. The collection contract/client explicitly permit null; new inserts record their actual database insertion time. The restored reader retains its original projection/signature/security/ACL and unchanged organization management predicate, with final current-authority checks after catalogue waits. An observed natural expiry previously returned protected collection data and now denies; restored authority succeeds.
+
+The numeric tax input now preserves its raw string before the existing validation/calculation boundary, preventing Vue's automatic number conversion from breaking `.trim()` and rendering. Choice controls have explicit translated accessible names; catalogue names/codes/revision labels distinguish published choices without manual UUID entry. No new pricing, tax, cancellation or approval policy is inferred.
+
+Local owning evidence covers five new natural-expiry waits (independent management/read behind offer metadata/permission rows, plus catalogue collection), actor scope, raw helper ACLs, actual collection/create API timestamps and no-store/input projections. Chromium/Firefox production-build checks prepare and rediscover prices for revision2, retain both resource configurations and original commercial source, omit ordinary actions, quietly hide pricing for draft-only metadata, and retain Bosnian mobile/denial/late-reply behavior with no page JavaScript errors. Populated preservation compares all prior columns while separately asserting the added historical creation column stays null. The public226→227 clone rehearsal is part of the combined historical driver and checks unchanged old fields, unknown old creation time and actual new insertion time. Final fresh historical/full/RLS/auth/commercial/native checks passed; integration remains independent.

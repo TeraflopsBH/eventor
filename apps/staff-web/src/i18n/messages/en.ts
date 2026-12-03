@@ -968,6 +968,11 @@ export default {
     }
 },
   bookingAmendment: {
+    "savePricing": "Save proposal prices",
+    "pricingTitle": "Internal proposal pricing",
+    "pricingHelp": "Prepare prices for this proposal revision. The original booking remains in effect. Customer delivery, formal approval and confirmation require separate reviewed steps.",
+    "pricingUnavailable": "Current organization commercial authority is required to review proposal pricing.",
+
     "open": "Review an amendment proposal",
     "review": "Review separate proposal preparation",
     "separation": "The original booking and reservations remain in place. This proposal does not send an offer, record customer agreement, change an event or make an amendment effective. Delivery and fulfillment require further reviewed steps.",
@@ -1643,6 +1648,9 @@ export default {
     "annotationSaved": "Internal note added. It is visible only to authorized staff.",
   },
     commercialBooking: {
+    "statePrepared": "Prepared",
+    "stateWithdrawn": "Withdrawn",
+
     "loadPublishedChoices": "Load published price lists and policies",
     "publishedChoicesHelp": "Choose named published revisions for this new offer. Saved offers retain their original pinned terms. Selecting a price list copies its currency and tax treatment; the server validates availability and calculates the offer.",
     "publishedChoicesMissing": "A required published price list or policy is unavailable. Ask an authorized administrator to publish it.",
@@ -1739,9 +1747,9 @@ export default {
     "loadOffer": "Load offer",
     "prepareSuccessor": "Prepare successor offer revision",
     "prepareFirst": "Prepare first offer revision",
-    "priceListRevision": "Price-list revision UUID",
-    "cancellationRevision": "Cancellation-policy revision UUID",
-    "approvalRevision": "Approval-policy revision UUID",
+    "priceListRevision": "Price-list revision",
+    "cancellationRevision": "Cancellation-policy revision",
+    "approvalRevision": "Approval-policy revision",
     "currency": "Currency (ISO 4217)",
     "taxTreatment": "Tax treatment",
     "chooseTax": "Choose tax treatment…",
@@ -2311,6 +2319,7 @@ export default {
     "bookingDraftProjectionInvalid": "The booking draft data returned by the service is invalid.",
     "bookingDraftSnapshotInvalid": "The booking draft data could not be read safely.",
     "bookingDraftSnapshotUnsupported": "This booking draft uses an unsupported data format.",
+    "bookingOfferReferenceInvalid": "The proposal offer reference could not be read. Reload or contact the administrator.",
     "bookingOfferDecisionEncryptionUnavailable": "Customer decision protection is not configured. Contact the system administrator.",
     "customAudienceNotAllowed": "Participant IDs can only be supplied for a custom audience.",
     "customAudienceRequired": "Select at least one participant for the custom audience.",

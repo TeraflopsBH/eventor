@@ -1625,6 +1625,57 @@ paths:
         '422': { $ref: '#/components/responses/UnprocessableEntity' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '500': { $ref: '#/components/responses/InternalServerError' }
+  /booking-drafts/{draftId}/offer-reference:
+    get:
+      tags:
+      - Booking Administration
+      operationId: getBookingDraftOfferReference
+      summary: Read permitted canonical offer discovery metadata for a known draft
+      description: Requires current organization draft read/manage. Only current organization booking.manage
+        additionally enables commercial reference discovery. Draft-only readers receive canManageOffer false
+        and no offer ID. Authority is rechecked after relevant waits. Null means there is no matching permitted
+        reference. Existing canonical offer reads/writes retain their authority.
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/PDraftId'
+      responses:
+        '200':
+          description: Bounded current-authority metadata.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required:
+                    - draftId
+                    - canManageOffer
+                    - offerId
+                    properties:
+                      draftId:
+                        type: string
+                        format: uuid
+                      canManageOffer:
+                        type: boolean
+                      offerId:
+                        type:
+                        - string
+                        - 'null'
+                        format: uuid
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
   "/booking-drafts/{draftId}/allocation-options":
     get:
       tags: ["Booking Administration"]
@@ -2044,14 +2095,14 @@ paths:
       tags: ["Booking Administration"]
       operationId: getOrganizationBookingPriceLists
       summary: "List organization price lists and their revisions"
-      description: "Requires booking.manage. Returns organization-owned price lists, draft and published revision history, and item details. Published revisions are immutable."
+      description: "Requires booking.manage. Returns organization-owned price lists, draft and published revision history, and item details. Published revisions are immutable. Historical catalogue creation times are null when unrecorded; subsequent inserts record their actual insertion time."
       security: [{ StaffSession: [] }]
       responses:
         '200':
           description: "Organization price-list collection."
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/DataEnvelope' }
+              schema: { $ref: '#/components/schemas/BookingPriceListsEnvelope' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '500': { $ref: '#/components/responses/InternalServerError' }
@@ -10981,6 +11032,163 @@ components:
             effectiveAmendment:
               type: boolean
               const: false
+    BookingPriceListsEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+      - data
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - priceListId
+            - code
+            - name
+            - scopeKind
+            - scopeVenueId
+            - scopeSpaceId
+            - status
+            - createdAt
+            - latestRevisionId
+            - revisions
+            properties:
+              priceListId:
+                type: string
+                format: uuid
+              code:
+                type: string
+              name:
+                type: string
+              scopeKind:
+                type: string
+                enum:
+                - organization
+                - venue
+                - space
+              scopeVenueId:
+                type:
+                - string
+                - 'null'
+                format: uuid
+              scopeSpaceId:
+                type:
+                - string
+                - 'null'
+                format: uuid
+              status:
+                type: string
+                enum:
+                - active
+                - retired
+              createdAt:
+                type:
+                - string
+                - 'null'
+                format: date-time
+                description: Recorded catalogue insertion time from migration227 onward. Historical catalogues
+                  have null; no creation time is inferred from revisions or audit history.
+              latestRevisionId:
+                type:
+                - string
+                - 'null'
+                format: uuid
+              revisions:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required:
+                  - revisionId
+                  - revisionNumber
+                  - currency
+                  - taxBasis
+                  - taxProfileRevisionId
+                  - state
+                  - effectiveFrom
+                  - effectiveUntil
+                  - publishedAt
+                  - createdAt
+                  - items
+                  properties:
+                    revisionId:
+                      type: string
+                      format: uuid
+                    revisionNumber:
+                      type: integer
+                      minimum: 1
+                    currency:
+                      type: string
+                    taxBasis:
+                      type: string
+                      enum:
+                      - inclusive
+                      - exclusive
+                      - not_applicable
+                      - to_be_confirmed
+                    taxProfileRevisionId:
+                      type:
+                      - string
+                      - 'null'
+                      format: uuid
+                    state:
+                      type: string
+                      enum:
+                      - draft
+                      - published
+                      - retired
+                    effectiveFrom:
+                      type:
+                      - string
+                      - 'null'
+                      format: date-time
+                    effectiveUntil:
+                      type:
+                      - string
+                      - 'null'
+                      format: date-time
+                    publishedAt:
+                      type:
+                      - string
+                      - 'null'
+                      format: date-time
+                    createdAt:
+                      type: string
+                      format: date-time
+                    items:
+                      type: array
+                      items:
+                        type: object
+                        additionalProperties: false
+                        required:
+                        - itemCode
+                        - label
+                        - unit
+                        - unitAmount
+                        - taxCode
+                        - quantityMin
+                        - quantityMax
+                        properties:
+                          itemCode:
+                            type: string
+                          label:
+                            type: string
+                          unit:
+                            type: string
+                          unitAmount:
+                            type: number
+                          taxCode:
+                            type:
+                            - string
+                            - 'null'
+                          quantityMin:
+                            type: number
+                          quantityMax:
+                            type:
+                            - number
+                            - 'null'
     Problem:
       type: object
       required: [type, title, status, code, requestId]

@@ -725,6 +725,9 @@ jobs:
       - name: Verify independent draft authority expiry preserves booking-only history
         run: node apps/api/scripts/booking-amendment-capability-deadline-smoke.mjs
 
+      - name: Verify canonical draft offer reference and independent current commercial authority
+        run: node apps/api/scripts/booking-draft-offer-reference-smoke.mjs
+
       - name: Verify amendment proposal preparation and canonical editing in Chromium and Firefox
         env:
           EVENTOR_RUNTIME_DATABASE_URL: ${{ env.RUNTIME_URL }}
