@@ -219,3 +219,7 @@ Production Chromium/Firefox tests select named published revisions without defau
 
 
 The public `test-upgrade-000226-to-000227.sh` clones the populated221 checkpoint, advances only through226, inserts a synthetic old catalogue and runs227 through the real ledger runner. It requires every prior catalogue field to stay exact, the legacy time to remain null and a subsequent catalogue's default time to fall between actual server clock samples. The combined historical driver invokes this automatically; no old source migration is rewritten.
+
+## Customer offer deadline after waits (228)
+
+`apps/api/scripts/booking-offer-customer-deadline-smoke.mjs` uses genuine synthetic canonical issued offers and observes capability/offer/revision waits crossing offer or independently shorter capability deadlines for both decisions (12 cases). It requires expired transition/history exactly once, no accepted/rejected history, credential exhaustion/revocation and exact replay. Public API checks retain expired410/no-store, unexpired201, staff-session bypass and committed receipts after expiry. Populated preservation/fresh/integration receipts remain independent and belong in project state.
