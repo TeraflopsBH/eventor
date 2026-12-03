@@ -40,6 +40,9 @@ try{
  'resources',(SELECT jsonb_agg(to_jsonb(r) ORDER BY id) FROM eogp.resource_reservations r WHERE organization_id=$1 AND booking_id=$2),
  'initialSnapshot',(SELECT to_jsonb(r) FROM eogp.booking_confirmed_snapshots r WHERE organization_id=$1 AND booking_id=$2),
  'versions',(SELECT jsonb_agg(to_jsonb(r) ORDER BY id) FROM eogp.booking_commercial_source_versions r WHERE organization_id=$1 AND booking_id=$2),
+ 'requestSources',(SELECT jsonb_agg(to_jsonb(r) ORDER BY request_id) FROM eogp.booking_cancellation_request_sources r WHERE organization_id=$1 AND booking_id=$2),
+ 'effectSources',(SELECT jsonb_agg(to_jsonb(r) ORDER BY effect_id) FROM eogp.booking_cancellation_effect_sources r WHERE organization_id=$1 AND booking_id=$2),
+ 'capabilitySources',(SELECT jsonb_agg(to_jsonb(r) ORDER BY capability_id) FROM eogp.booking_cancellation_capability_sources r WHERE organization_id=$1 AND booking_id=$2),
  'head',(SELECT to_jsonb(r) FROM eogp.booking_commercial_source_heads r WHERE organization_id=$1 AND booking_id=$2)) data`,[source.org,source.booking,actor])).rows[0].data;
  const policy=(await own(async()=>(await owner.query('SELECT cancellation_policy_revision_id id FROM eogp.booking_confirmed_snapshots WHERE organization_id=$1 AND booking_id=$2',[source.org,source.booking])).rows[0])).id;
  async function expired(label,authority,sql,makeArgs,lock='booking'){
@@ -51,7 +54,9 @@ try{
   });
   const args=makeArgs(deadline);await owner.query('BEGIN');await context(owner);
   const tableLock={lookup:'external_booking_action_capability_lookup',audit:'audit_events','request insertion':'booking_cancellation_requests',idempotency:'booking_cancellation_capability_idempotency'}[lock];
-  if(tableLock)await owner.query(`LOCK TABLE eogp.${tableLock} IN SHARE MODE`);
+  if(lock==='source head'||lock==='source version')await owner.query(`SELECT 1 FROM eogp.${lock==='source head'?'booking_commercial_source_heads':'booking_commercial_source_versions'} WHERE organization_id=$1 AND booking_id=$2 FOR UPDATE`,[source.org,source.booking]);
+  else if(lock.endsWith('source insertion'))await owner.query(`LOCK TABLE eogp.${{'request source insertion':'booking_cancellation_request_sources','effect source insertion':'booking_cancellation_effect_sources','capability source insertion':'booking_cancellation_capability_sources'}[lock]} IN SHARE MODE`);
+  else if(tableLock)await owner.query(`LOCK TABLE eogp.${tableLock} IN SHARE MODE`);
   else if(lock==='contact')await owner.query('SELECT 1 FROM eogp.booking_party_contacts WHERE organization_id=$1 AND id=$2 FOR UPDATE',[source.org,source.contact]);
   else if(lock==='policy')await owner.query('SELECT 1 FROM eogp.cancellation_policy_revisions WHERE organization_id=$1 AND id=$2 FOR UPDATE',[source.org,policy]);
   else if(lock==='status capability')await owner.query('SELECT 1 FROM eogp.external_action_capabilities WHERE organization_id=$1 AND id=$2 FOR UPDATE',[source.org,source.statusCapability]);
@@ -81,8 +86,8 @@ try{
  await assert.rejects(runtime.query(revokeSql,[source.org,source.booking,randomUUID(),actor]),error=>error.code==='P0002');await runtime.query('ROLLBACK');
  console.log('PASS capability missing-contact and missing-capability errors survive authorization rechecks');
  const issueArgs=()=>[source.org,source.booking,source.contact,actor,randomBytes(32).toString('hex'),new Date(Date.now()+3600000).toISOString()];
- for(const lock of ['capability','contact','booking','lookup','audit'])await expired('issuance','member',issueSql,issueArgs,lock);
- for(const lock of ['booking','lookup'])await expired('issuance','target',issueSql,deadline=>[source.org,source.booking,source.contact,actor,randomBytes(32).toString('hex'),deadline],lock);
+ for(const lock of ['capability','contact','booking','lookup','audit','source head','source version','capability source insertion'])await expired('issuance','member',issueSql,issueArgs,lock);
+ for(const lock of ['booking','lookup','source head','source version','capability source insertion'])await expired('issuance','target',issueSql,deadline=>[source.org,source.booking,source.contact,actor,randomBytes(32).toString('hex'),deadline],lock);
  for(const lock of ['capability','audit'])await expired('revocation','member',revokeSql,()=>[source.org,source.booking,source.capability,actor],lock);
  let staffCalls=0;pool=new pg.Pool({connectionString:process.env.DATABASE_URL_RUNTIME??process.env.RUNTIME_URL,max:2});
  api=buildApi({pool,authenticateStaff:async()=>{staffCalls++;return{organizationId:source.org,membershipId:actor,userId:user};},verifyMutationOrigin:async()=>true,bookingCapabilityKey:Buffer.alloc(32,47),privateFieldEncryptionKey:Buffer.alloc(32,31)});
@@ -93,7 +98,7 @@ try{
  const issued=await api.inject(issueMutation);assert.equal(issued.statusCode,201,'staff issuance failed');assert.deepEqual((await api.inject(issueMutation)).json(),issued.json());
  const requestToken=issued.json().data.token;source.capability=issued.json().data.capabilityId;source.token=hash(requestToken);requestExpiry=issued.json().data.expiresAt;
  await own(async()=>{const stored=(await owner.query('SELECT * FROM eogp.external_action_capabilities WHERE organization_id=$1 AND id=$2',[source.org,source.capability])).rows[0];assert.equal(stored.token_sha256,source.token);assert.ok(!JSON.stringify(stored).includes(requestToken),'raw credential was persisted');});
- for(const lock of ['capability','contact','booking','policy','request insertion','lookup','audit','idempotency'])await expired('fresh external submission','request',submitSql,submitArgs,lock);
+ for(const lock of ['capability','contact','booking','policy','request insertion','lookup','audit','idempotency','source head','source version','request source insertion','capability source insertion'])await expired('fresh external submission','request',submitSql,submitArgs,lock);
  const publicCalls=staffCalls,publicMutation={method:'POST',url:'/external/booking-actions/cancellation-requests',headers:{'x-external-booking-token':requestToken,'idempotency-key':randomUUID()},payload:{reasonCode:'schedule_change',explanation:'Synthetic confidential cancellation explanation'}};
  const first=await api.inject(publicMutation);assert.equal(first.statusCode,201,'public cancellation submission failed');assert.ok(!first.body.includes(publicMutation.payload.explanation));assert.match(first.headers['cache-control']??'',/no-store/);
  const statusRead={method:'GET',url:`/external/booking-actions/cancellation-requests/${first.json().data.requestId}`,headers:{'x-external-booking-token':first.json().data.statusToken}};

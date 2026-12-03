@@ -46,14 +46,16 @@
 
 | [0035 — reviewed provider notice email delivery](0035-reviewed-provider-notice-email-delivery.md) | Accepted; backend and staff controls integrated | Explicit booking-contact dispatch through existing SMTP, immutable revisions, fenced attempts and audited uncertainty reconciliation; no recipient policy or booking/event authority inferred. |
 
-| [0036 — initial booking commercial source ledger](0036-initial-booking-commercial-source-ledger.md) | Accepted bounded implementation; local verification passed, integration pending | Initial-snapshot version1 and immutable head only; no effective amendment, current-terms redirection or new managed authority. |
+| [0036 — initial booking commercial source ledger](0036-initial-booking-commercial-source-ledger.md) | Accepted bounded implementation; integrated in PR265 | Initial-snapshot version1 and immutable head only; no effective amendment, current-terms redirection or new managed authority. |
 
-| [0037 — date-request commercial source binding](0037-date-request-commercial-source-binding.md) | Accepted bounded implementation; local verification passed, integration pending | Preserve original request evidence; separately index exact initial source identity with legacy/new-review provenance. No effective amendment or head transition. |
+| [0037 — date-request commercial source binding](0037-date-request-commercial-source-binding.md) | Accepted bounded implementation; integrated in PR266 | Preserve original request evidence; separately index exact initial source identity with legacy/new-review provenance. No effective amendment or head transition. |
 
-| [0038 — booking cancellation post-lock authority](0038-booking-cancellation-post-lock-authority.md) | Accepted bounded security correction; local verification passed, integration pending | Unchanged review/execute authority after waits and before protected replay/fresh returns; preserve business/source rules. |
+| [0038 — booking cancellation post-lock authority](0038-booking-cancellation-post-lock-authority.md) | Accepted bounded implementation; integrated in PR267 | Unchanged review/execute authority after waits and before protected replay/fresh returns; preserve business/source rules. |
 
-| [0039 — booking capability current authority](0039-booking-capability-current-authority.md) | Accepted bounded lifetime correction; local verification passed, integration pending | Existing manager/request/status/target deadlines after waits; retain exact scope, credential lineage and immutable receipts. |
+| [0039 — booking capability current authority](0039-booking-capability-current-authority.md) | Accepted bounded implementation; integrated in PR268 | Existing manager/request/status/target deadlines after waits; retain exact scope, credential lineage and immutable receipts. |
 
 ## Explicit transition — ADR 0015 → ADR 0025
 
 Read both decisions. ADR 0025 is accepted and supersedes only the blanket managed non-platform permission provision of ADR 0015 as future design. Email-first authentication, actual actor, selected-tenant RLS, independent memberships, compatible host designation and workspace switching survive. Current deployed behavior is not changed by documentation: inventory effective direct and indirect access, approve exact allowlist and recovery, preserve independent roles, verify populated migration, revoke/re-evaluate affected sessions, and safely activate at PAC M0/M1. Until activation, do not pretend the new model is deployed or expand legacy grants. No other supersession inferred from a cross-reference. The 24 ADRs embedded in the approved Blueprint archive are the original pinned snapshot; ADR 0025 is a separately accepted companion, not an alteration of that snapshot.
+
+| [0040 — cancellation source-record registration](0040-cancellation-source-record-registration.md) | Accepted bounded implementation; local verification passed, integration pending | Private observations and exact legacy-effect indexing only; no invented old request/credential facts, current-terms redirection or mutable head. |

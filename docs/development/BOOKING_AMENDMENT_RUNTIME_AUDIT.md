@@ -58,12 +58,28 @@ Wider source use also needs review: resource lines reach draft creation/read, po
 
 Remaining effective fulfillment must still preserve initial confirmation identity/replays, bind exact accepted customer and pinned approval evidence, distinguish current commercial source from immutable original/history, serialize cancellation/replacement, handle stale requests/capabilities explicitly and pass populated upgrade/recovery/authority/concurrency/browser verification. No new schema, public API, policy, permission, deployment or acceptance credit follows from this inventory.
 
-## Initial-source foundation (217; integration pending)
+## Initial-source foundation (217; integrated in PR265)
 
 [ADR 0036](../decisions/0036-initial-booking-commercial-source-ledger.md) accepts only an immutable original-source version1/head and a purpose-scoped metadata reader. Existing current/historical consumers are unchanged. The fresh217 catalog inventory matches13 direct snapshot-consumer body byte strings to repository sources and identifies19 conservative qualified callers, three related triggers and six snapshot foreign keys. The three additional direct consumers guard, initialize and read the initial ledger; the added hook calls the private initializer. Both reservation exclusions remain non-deferrable. Source matching is catalog navigation, not a complete dependency or activation proof.
 
 Before any effective amendment, retain all remaining source/customer/approval/cancellation/capability/reservation/recovery dispositions above. The version1 record alone does not establish amendment eligibility or authorize a head transition. Populated216→217 backfill uses the existing private organization index and retains forced owner RLS; a committed nonempty historical-upgrade rehearsal guards against silently omitting tenants.
 
-## Cancellation authority follow-up before source adapters (219; integration pending)
+## Cancellation authority follow-up before source adapters (219; integrated in PR267)
 
 The continuing owning-routine review reproduced cancellation preview, fresh execution without eligible future releases and existing-effect replay succeeding after an exact-booking grant naturally expired behind an observed booking lock. Rehearsals used isolated synthetic canonical commercial/approved-request data; attempted runtime effects rolled back and the isolated database was removed. The reservation-release check cannot protect the no-release or replay branches. Follow-through reproduced the same natural-expiry gap for approve/reject/return decisions and the request authorization helper behind a request lock, and staff submission behind a booking lock. All attempted writes rolled back. The helper result is not a demonstrated HTTP receipt disclosure. [ADR 0038](../decisions/0038-booking-cancellation-post-lock-authority.md) retains the existing predicates and business bodies while adding saved-lookup post-wait and final authority checks. This security correction precedes further source adapters; it does not activate commercial source transitions or change historical policy/effects.
+
+## Required source dispositions before a mutable head
+
+| Owning concern | Required disposition; not activated by the initial ledger |
+|---|---|
+| Initial confirmation and reservation conversion | Retain original accepted-offer/snapshot identity and exact initial retries. Never reinterpret them as amendment execution. |
+| Date intake | Keep its initial snapshot lineage and recorded version binding. A new agreement kind needs a reviewed adapter and new material review; old history stays pinned. |
+| New cancellation requests and previews | Use the supported current agreement and exact pinned policy/price; record source identity before mutation. Current singleton behavior remains until the successor is reviewed. |
+| Decisions and pending cancellation requests | Keep original request meaning; a stale or unbound request must not acquire approval for replacement terms. Define re-review/fresh-request handling before activation. |
+| Effective cancellation and pinned-policy trigger | Serialize with replacement, execute against the exact reviewed source/policy and preserve immutable consequences. Authorized existing-effect retries remain historical receipts. |
+| Cancellation history/detail | Read each retained request/effect's own evidence; current booking revision may guide actions but must not relabel old terms. Unrecorded legacy facts remain unavailable. |
+| Request credentials | Preserve exact booking/contact/action/lifetime authority and safe committed retries. Review unbound/older-source credentials before allowing any new action after amendment. |
+| Status credentials | Preserve read-only retained evidence under current credential validity, without granting new contractual action or silently presenting replacement terms as the old request's terms. |
+| Linked events, receipts and correspondence | Keep copied event history, acknowledgements and frozen messages separate from an effective booking amendment; existing source/contact/transport checks still apply. |
+
+Bounded [ADR0040](../decisions/0040-cancellation-source-record-registration.md) registers new source observations and only exact legacy-effect evidence. It deliberately does not invent old request/credential version facts or activate any disposition in this table. Customer/approval evidence, atomic physical replacement and recovery remain owning gates.

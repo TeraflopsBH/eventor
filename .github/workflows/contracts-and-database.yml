@@ -704,6 +704,12 @@ jobs:
       - name: Verify booking capability current authority and expiry
         run: node apps/api/scripts/booking-capability-authority-concurrency-smoke.mjs
 
+      - name: Verify private cancellation source registration
+        run: node apps/api/scripts/booking-cancellation-source-record-smoke.mjs
+
+      - name: Verify cancellation source coverage across indexed tenants
+        run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/booking_cancellation_source_coverage.sql
+
       - name: Verify reviewed provider notice delivery, fake SMTP and current authority
         run: node apps/api/scripts/booking-disruption-email-runtime-smoke.mjs
 
