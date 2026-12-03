@@ -17,8 +17,7 @@ export type BookingDraftAllocationIssue =
   | { kind: "spaceDuplicate"; index: number }
   | { kind: "resourceUnavailable"; index: number }
   | { kind: "resourceQuantityInvalid"; index: number }
-  | { kind: "resourceCapacityExceeded"; index: number; capacity: number }
-  | { kind: "resourceDuplicate"; index: number };
+  | { kind: "resourceCapacityExceeded"; index: number; capacity: number };
 
 const blockKinds = new Set(["setup", "rehearsal", "event_use", "teardown", "buffer"]);
 const hasExplicitOffset = (value: string): boolean =>
@@ -56,7 +55,7 @@ export function validateBookingDraftAllocations(
   }
 
   const knownResources = new Map(options.resources.map((resource) => [resource.resourceTypeId, resource]));
-  const seenResources = new Set<string>();
+  const requestedByResource = new Map<string, number>();
   for (let index = 0; index < resources.length; index += 1) {
     const line = resources[index];
     const resource = knownResources.get(line.resourceTypeId);
@@ -64,11 +63,11 @@ export function validateBookingDraftAllocations(
     if (!Number.isInteger(line.requestedQuantity) || line.requestedQuantity < 1) {
       return { kind: "resourceQuantityInvalid", index };
     }
-    if (line.requestedQuantity > resource.capacity) {
+    const totalRequested = (requestedByResource.get(line.resourceTypeId) ?? 0) + line.requestedQuantity;
+    if (totalRequested > resource.capacity) {
       return { kind: "resourceCapacityExceeded", index, capacity: resource.capacity };
     }
-    if (seenResources.has(line.resourceTypeId)) return { kind: "resourceDuplicate", index };
-    seenResources.add(line.resourceTypeId);
+    requestedByResource.set(line.resourceTypeId, totalRequested);
   }
   return null;
 }

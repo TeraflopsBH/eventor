@@ -6,6 +6,10 @@ repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 playwright_image='mcr.microsoft.com/playwright:v1.56.1-noble@sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a'
 
 case "${1:-}" in
+  booking-amendment)
+    script='booking-amendment-staff-browser-smoke.mjs'
+    base_url_env='EVENTOR_AMENDMENT_BROWSER_BASE_URL'
+    ;;
   booking-notice-email)
     script='booking-notice-email-browser-smoke.mjs'
     base_url_env='EVENTOR_NOTICE_EMAIL_BROWSER_BASE_URL'
@@ -115,14 +119,17 @@ case "${1:-}" in
     base_url_env='EVENTOR_RESTORATION_BROWSER_BASE_URL'
     ;;
   *)
-    printf 'Usage: bash scripts/dev/run-browser-smoke.sh {booking-notice-email|booking-date-change|disruption-completion|reviewed-event-change|disruption-response-plan|partner-notice-transfer|event-partner-booking|collaboration-grants|event-disruption-inbox|event-booking-links|registry-label-filter|registry-relationship-merge|registry-label-merge|event-guest-bulk-name-reset|event-rsvp-settings|workspace-access|registry-labels|staff-shell|session|guest-invitation|organization-access|booking-disruption|public-booking-cancellation|registry-contact-merge|registry-reference-merge|registry-restoration|event-guest-bulk-groups}\n' >&2
+    printf 'Usage: bash scripts/dev/run-browser-smoke.sh {booking-amendment|booking-notice-email|booking-date-change|disruption-completion|reviewed-event-change|disruption-response-plan|partner-notice-transfer|event-partner-booking|collaboration-grants|event-disruption-inbox|event-booking-links|registry-label-filter|registry-relationship-merge|registry-label-merge|event-guest-bulk-name-reset|event-rsvp-settings|workspace-access|registry-labels|staff-shell|session|guest-invitation|organization-access|booking-disruption|public-booking-cancellation|registry-contact-merge|registry-reference-merge|registry-restoration|event-guest-bulk-groups}\n' >&2
     exit 2
     ;;
 esac
 
 browser_env=()
+if [[ "${1:-}" == booking-amendment ]]; then
+  browser_env+=(--env "EVENTOR_AMENDMENT_BROWSER_FIXTURE=${EVENTOR_AMENDMENT_BROWSER_FIXTURE:?Prepare the synthetic amendment fixture}")
+fi
 if [[ -v "$base_url_env" ]]; then
-  browser_env=(--env "$base_url_env=${!base_url_env}")
+  browser_env+=(--env "$base_url_env=${!base_url_env}")
 fi
 
 docker run --rm --init --network host --shm-size=256m \

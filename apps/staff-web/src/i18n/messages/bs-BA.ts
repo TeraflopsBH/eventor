@@ -967,6 +967,22 @@ export default {
         "uncertain": "Predaja je neizvjesna; potrebna je provjera"
     }
 },
+  bookingAmendment: {
+    "open": "Pregledaj prijedlog izmjene",
+    "review": "Pregled pripreme zasebnog prijedloga",
+    "separation": "Izvorna rezervacija i zauzeti termini ostaju na snazi. Ovaj prijedlog ne šalje ponudu, ne evidentira saglasnost klijenta, ne mijenja događaj i ne provodi izmjenu rezervacije. Slanje i provođenje zahtijevaju naredne pregledane korake.",
+    "lines": "Planirana konfiguracija: {spaces} stavki prostora i {resources} stavki resursa.",
+    "reason": "Razlog pripreme ovog prijedloga",
+    "prepare": "Pripremi zaseban nacrt prijedloga",
+    "retry": "Ponovi istu pripremu",
+    "uncertain": "Ishod nije potvrđen. Ponovite istu pripremu prije pokretanja nove.",
+    "stale": "Ovaj pregled više nije važeći. Ponovo učitajte i pregledajte prijedlog.",
+    "failed": "Prijedlog nije moguće učitati.",
+    "saved": "Zaseban nacrt prijedloga je pripremljen",
+    "retained": "Za ovaj zahtjev već postoji prijedlog. Trenutna revizija: {revision}.",
+    "edit": "Otvori nacrt prijedloga",
+    "editor": "Nacrt prijedloga izmjene"
+},
   bookingDate: {
       "title": "Zahtjevi za promjenu termina rezervacije",
       "help": "Pripremite zahtjev za promjenu termina ove potvrđene rezervacije. Evidentiranje ne mijenja rezervaciju niti zauzima zamjenski termin.",
@@ -2272,6 +2288,9 @@ export default {
     "revision": "VERZIJA",
   },
   "apiErrors": {
+    "bookingAmendmentAlreadyPrepared": "Za ovaj zahtjev već postoji sačuvan nacrt prijedloga. Ponovo učitajte pregled.",
+    "bookingAmendmentSourceUnavailable": "Za izvorne podatke prijedloga potreban je novi pregled.",
+    "bookingAmendmentProjectionInvalid": "Prijedlog nije moguće pročitati. Ponovo učitajte ili kontaktirajte administratora.",
     "bookingCommercialSourceInvalid": "Zabilježeni komercijalni izvor nije pročitan. Ponovo učitajte ili kontaktirajte administratora.",
     "bookingNoticeContactUnavailable": "Podaci kontakta rezervacije trenutno se ne mogu sigurno pročitati. Zatražite pomoć ovlaštenog administratora.",
     "bookingNoticeEmailUnavailable": "Obavijest, kontakt ili postavke e-pošte zahtijevaju novi pregled. Ponovo učitajte prije novog pokušaja.",
