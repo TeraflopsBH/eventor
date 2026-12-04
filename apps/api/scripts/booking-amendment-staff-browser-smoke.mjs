@@ -59,6 +59,16 @@ for(const [index,engine] of [chromium,firefox].entries()){
   const reference=await context.request.get(base+'/api/booking-drafts/'+proposalDraftId+'/offer-reference');assert.equal(reference.status(),200);const offerId=(await reference.json()).data.offerId;assert.ok(offerId);
   const priced=await context.request.get(base+'/api/booking-offers/'+offerId);assert.equal(priced.status(),200,await priced.text());const terms=(await priced.json()).data.currentRevision;
   assert.equal(terms.state,'draft');assert.equal(terms.issuedAt,null);assert.equal(terms.acceptedAt,null);assert.equal(terms.draftRevisionId,(await readDraft()).currentRevision.revisionId);assert.equal(terms.priceListRevisionId,fixture.priceRevisionId);assert.equal(terms.cancellationPolicyRevisionId,fixture.cancellationRevisionId);assert.equal(terms.approvalPolicyRevisionId,fixture.approvalRevisionId);
+  const contextPath='**/api/booking-offers/'+offerId+'/amendment-review';
+  const checkedText='Saved proposal checked: offer revision 1, draft revision 2.';
+  await review.getByText(checkedText,{exact:true}).waitFor();
+  await page.route(contextPath,route=>route.fulfill({status:409,contentType:'application/problem+json',body:JSON.stringify({status:409,code:'BOOKING_AMENDMENT_SOURCE_UNAVAILABLE',title:'Stale',message:'Refresh required'})}));
+  await review.getByRole('button',{name:'Check saved proposal context',exact:true}).click();
+  await review.getByText('The saved proposal context needs a current check.',{exact:true}).waitFor();assert.equal(await review.getByText(checkedText,{exact:true}).count(),0);
+  await page.unroute(contextPath);await review.getByRole('button',{name:'Check saved proposal context',exact:true}).click();await review.getByText(checkedText,{exact:true}).waitFor();
+  await page.route(contextPath,async route=>{const result=await route.fetch(),body=await result.json();body.data.offerRevisionId=randomUUID();await route.fulfill({response:result,json:body});});
+  await review.getByRole('button',{name:'Check saved proposal context',exact:true}).click();await review.getByText('The saved proposal context needs a current check.',{exact:true}).waitFor();assert.equal(await review.getByText(checkedText,{exact:true}).count(),0);
+  await page.unroute(contextPath);await review.getByRole('button',{name:'Check saved proposal context',exact:true}).click();await review.getByText(checkedText,{exact:true}).waitFor();
   const proposedCard=review.locator('.amendment-review-card').last();
   assert.ok((await proposedCard.innerText()).includes(money(terms.totalAmount,terms.currency)));
   const sourcePath='**/api/bookings/'+fixture.bookingId+'/commercial-source';
@@ -99,6 +109,18 @@ for(const [index,engine] of [chromium,firefox].entries()){
   assert.equal(replaced.revisionHistory.find(row=>row.offerRevisionId===terms.offerRevisionId).state,'withdrawn');
   assert.ok(replaced.decisionHistory.some(row=>row.decision==='superseded'));
   assert.equal(await pricing.locator(ordinaryControls).count(),0);
+  await review.getByText('Saved proposal checked: offer revision 2, draft revision 3.',{exact:true}).waitFor();
+  await page.route(contextPath,route=>route.fulfill({status:403,contentType:'application/problem+json',body:JSON.stringify({status:403,code:'FORBIDDEN',title:'Denied',message:'Access denied'})}));
+  await review.getByRole('button',{name:'Check saved proposal context',exact:true}).click();await review.waitFor({state:'detached'});assert.equal(await pricing.count(),0);
+  await editor.getByRole('button',{name:'Save as revision 4',exact:true}).waitFor();await page.unroute(contextPath);
+  await editor.getByRole('button',{name:'Close',exact:true}).click();await editor.waitFor({state:'detached'});
+  await section.getByRole('button',{name:'Open proposal draft',exact:true}).click();await editor.waitFor();await review.getByText('Saved proposal checked: offer revision 2, draft revision 3.',{exact:true}).waitFor();
+  let releaseContext,contextReceived,contextDelivered;const contextGate=new Promise(resolve=>releaseContext=resolve),contextReady=new Promise(resolve=>contextReceived=resolve),contextDone=new Promise(resolve=>contextDelivered=resolve);
+  await page.route(contextPath,async route=>{const result=await route.fetch();contextReceived();await contextGate;try{await route.fulfill({response:result});}finally{contextDelivered();}});
+  await review.getByRole('button',{name:'Check saved proposal context',exact:true}).click();await contextReady;
+  try{await editor.getByRole('button',{name:'Close',exact:true}).click();await editor.waitFor({state:'detached'});}finally{releaseContext();}
+  await contextDone;assert.equal(await review.count(),0);await page.unroute(contextPath);
+  await section.getByRole('button',{name:'Open proposal draft',exact:true}).click();await editor.waitFor();await review.getByText('Saved proposal checked: offer revision 2, draft revision 3.',{exact:true}).waitFor();
   let releaseSource,sourceReceived,sourceDelivered;const sourceGate=new Promise(resolve=>releaseSource=resolve),sourceReady=new Promise(resolve=>sourceReceived=resolve),sourceDone=new Promise(resolve=>sourceDelivered=resolve);
   await page.route(sourcePath,async route=>{const result=await route.fetch();sourceReceived();await sourceGate;try{await route.fulfill({response:result});}finally{sourceDelivered();}});
   await review.getByRole('button',{name:'Refresh recorded terms',exact:true}).click();await sourceReady;
@@ -128,6 +150,6 @@ for(const [index,engine] of [chromium,firefox].entries()){
   await page.route('**/api'+path+'?*',async route=>{const result=await route.fetch();const body=await result.json();await route.fulfill({response:result,json:{...body,data:{...body.data,canPrepareAmendment:false}}});});
   await page.getByRole('button',{name:'Promjene rezervacija',exact:true}).click();await panel.getByLabel('Pretraga oznake rezervacije',{exact:true}).fill(fixture.bookingCode);await panel.getByRole('button',{name:'Pretraži',exact:true}).click();await panel.getByLabel('Rezervacija',{exact:true}).selectOption(fixture.bookingId);await date.getByRole('button',{name:'Otvori pregled promjene termina',exact:true}).click();
   await date.getByRole('heading',{name:'Evidentirani zahtjevi za promjenu termina',exact:true}).waitFor();assert.equal(await date.getByRole('button',{name:'Pregledaj prijedlog izmjene',exact:true}).count(),0);assert.ok(await date.getByRole('button',{name:'Pročitaj zahtjev i privatno obrazloženje',exact:true}).count()>0);
-  assert.deepEqual(pageErrors,[]);await context.close();console.log(`PASS ${engine.name()} amendment staff: review without write, exact lost-reply retry, canonical revision/reopen and named internal pricing/discovery, recorded/proposed review with exact decimals, unknown/currency/stale cues, explicit prepared-price replacement with retained history/consent reset and source denial/late cleanup, original source retained, no ordinary offer controls, Bosnian mobile dates, denied-proof cleanup, late-reply fencing and booking-only affordances`);
+  assert.deepEqual(pageErrors,[]);await context.close();console.log(`PASS ${engine.name()} amendment staff: review without write, exact lost-reply retry, canonical revision/reopen and named internal pricing/discovery, recorded/proposed review with exact decimals, unknown/currency/stale cues, exact server context binding with stale/mismatched/late cleanup, explicit prepared-price replacement with retained history/consent reset and source denial/late cleanup, original source retained, no ordinary offer controls, Bosnian mobile dates, denied-proof cleanup, late-reply fencing and booking-only affordances`);
  }finally{await browser.close();}
 }
