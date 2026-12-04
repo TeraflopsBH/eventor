@@ -1,3 +1,4 @@
+import {projectBookingAmendmentRecipientReview,projectBookingAmendmentRecipientReceipt} from './booking-amendment-recipient-authorization.js';
 import {projectBookingAmendmentCapacityReview} from "./booking-amendment-capacity-review.js";
 import {projectBookingAmendmentCustomerPreview} from "./booking-amendment-customer-preview.js";
 import {projectBookingAmendmentCommercialReview} from "./booking-amendment-commercial-review.js";
@@ -4232,6 +4233,41 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
     if(typeof value!=="string"||value.length>20000||!value.match(/^[a-f0-9]+$/)||value.length%2)return null;
     try{const text=decryptContactValue(Buffer.from(value,"hex"),dependencies.contactEncryptionKey,{organizationId,contactKind:kind});return kind==="email"?validateBookingDisruptionRecipient(text):text;}catch{return null;}
   };
+  const recipientPath="/booking-offers/:offerId/amendment-recipient-authorizations";
+  const recipientFingerprint={type:"string",pattern:"^[a-f0-9]{64}$"} as const;
+  const recipientInput=(keys:readonly string[],queryKeys:readonly string[]=[])=>async(request:FastifyRequest)=>{
+    for(const [value,allowed] of [[request.body,keys],[request.query,queryKeys]] as const)if(value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).some(key=>!allowed.includes(key)))throw new ApiError(400,'VALIDATION_FAILED','Unsupported amendment recipient fields.');
+  };
+  server.get<{Params:{offerId:string};Querystring:{offset?:number}}>("/booking-offers/:offerId/amendment-recipient-review",{
+    preValidation:recipientInput([],['offset']),schema:{params:bookingOfferParams,querystring:noticePageQuery},
+  },(request,reply)=>{
+    const principal=registryPrincipal(request);
+    return withRegistryRead(reply,principal,"SELECT eogp.read_booking_amendment_recipient_review($1::uuid,$3::uuid,$2::uuid,$4::integer) AS result",[request.params.offerId.toLowerCase(),request.query.offset??0],value=>{
+      try{return projectBookingAmendmentRecipientReview(value,(cipher,kind)=>noticeContact(cipher,principal.organizationId,kind));}
+      catch(error){if(error instanceof ApiError&&error.status===503)throw new ApiError(503,'BOOKING_AMENDMENT_RECIPIENT_UNAVAILABLE','Booking contact decryption is currently unavailable.');throw new ApiError(500,'BOOKING_AMENDMENT_RECIPIENT_INVALID','The amendment recipient review could not be read.');}
+    });
+  });
+  type RecipientAuthorizationBody=JsonRequestBody<"/booking-offers/{offerId}/amendment-recipient-authorizations","post">;
+  server.post<{Params:{offerId:string};Body:RecipientAuthorizationBody}>(recipientPath,{
+    preValidation:recipientInput(['contactId','selectionFingerprint','authorizationConfirmed']),
+    schema:{params:bookingOfferParams,headers:idempotencyHeaders,body:{type:'object',additionalProperties:false,required:['contactId','selectionFingerprint','authorizationConfirmed'],properties:{contactId:{type:'string',pattern:uuidPattern},selectionFingerprint:recipientFingerprint,authorizationConfirmed:{type:'boolean',const:true}}}},
+  },(request,reply)=>{
+    const principal=registryPrincipal(request),input={offerId:request.params.offerId.toLowerCase(),body:{...request.body,contactId:request.body.contactId.toLowerCase()}};
+    return withCommand(request,reply.header('cache-control','no-store, private'),'booking.amendment.recipient.authorize',input,async client=>{
+      const result=await client.query<ResultRow>("SELECT eogp.record_booking_amendment_recipient_authorization($1::uuid,$2::uuid,$3::uuid,'authorize',$4::uuid,$5::text,true) AS result",[principal.organizationId,input.offerId,principal.membershipId,input.body.contactId,input.body.selectionFingerprint]);
+      try{return projectBookingAmendmentRecipientReceipt(result.rows[0]?.result);}catch{throw new ApiError(500,'BOOKING_AMENDMENT_RECIPIENT_INVALID','The authorization receipt could not be read.');}
+    },async client=>{await client.query('SELECT eogp.assert_booking_amendment_recipient_receipt($1::uuid,$2::uuid,$3::uuid)',[principal.organizationId,input.offerId,principal.membershipId]);});
+  });
+  type RecipientWithdrawalBody=JsonRequestBody<"/booking-offers/{offerId}/amendment-recipient-authorizations/withdraw","post">;
+  server.post<{Params:{offerId:string};Body:RecipientWithdrawalBody}>(`${recipientPath}/withdraw`,{
+    preValidation:recipientInput(['withdrawalFingerprint']),schema:{params:bookingOfferParams,headers:idempotencyHeaders,body:{type:'object',additionalProperties:false,required:['withdrawalFingerprint'],properties:{withdrawalFingerprint:recipientFingerprint}}},
+  },(request,reply)=>{
+    const principal=registryPrincipal(request),input={offerId:request.params.offerId.toLowerCase(),body:request.body};
+    return withCommand(request,reply.header('cache-control','no-store, private'),'booking.amendment.recipient.withdraw',input,async client=>{
+      const result=await client.query<ResultRow>("SELECT eogp.record_booking_amendment_recipient_authorization($1::uuid,$2::uuid,$3::uuid,'withdraw',NULL,$4::text,false) AS result",[principal.organizationId,input.offerId,principal.membershipId,input.body.withdrawalFingerprint]);
+      try{return projectBookingAmendmentRecipientReceipt(result.rows[0]?.result);}catch{throw new ApiError(500,'BOOKING_AMENDMENT_RECIPIENT_INVALID','The withdrawal receipt could not be read.');}
+    },async client=>{await client.query('SELECT eogp.assert_booking_amendment_recipient_receipt($1::uuid,$2::uuid,$3::uuid)',[principal.organizationId,input.offerId,principal.membershipId]);});
+  });
   const noticeMessage=(value:unknown)=>{try{return renderBookingDisruptionEmail(noticeRecord(value) as unknown as BookingDisruptionEmailFacts);}catch{return null;}};
   const noticePreview=(value:unknown,organizationId:string)=>{
     const data=noticeRecord(value),facts=noticeRecord(data.facts),sender=noticeRecord(data.sender),name=noticeContact(data.contactDisplayNameCiphertext,organizationId,"other"),email=noticeContact(data.recipientCiphertext,organizationId,"email");

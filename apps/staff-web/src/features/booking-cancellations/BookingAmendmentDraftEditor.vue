@@ -2,6 +2,7 @@
 import {computed,nextTick,onBeforeUnmount,onMounted,ref,watch} from "vue";
 import {useI18n} from "vue-i18n";
 import {api,ApiError,type BookingCommercialSource,type BookingAmendmentCommercialReview as BoundCommercialReview,type BookingAmendmentCustomerPreview,type BookingAmendmentCapacityReview} from "../../api";
+import BookingAmendmentRecipientAuthorization from "./BookingAmendmentRecipientAuthorization.vue";
 import BookingAmendmentCommercialReview from "./BookingAmendmentCommercialReview.vue";
 import {formatApiError} from "../../i18n/api-errors";
 import {useBookingOffers} from "../booking-offers/useBookingOffers";
@@ -106,6 +107,8 @@ async function loadCapacityReview(){
   else{if(failure instanceof ApiError&&failure.status===409){boundReview.value=null;customerPreview.value=null;}capacityError.value=failure instanceof ApiError?formatApiError(failure,t):t('bookingAmendment.failed');}
  }}finally{if(active&&request===capacityRead)capacityLoading.value=false;}
 }
+async function recipientReference(){const reference=await offerReference();return reference.canManageOffer&&reference.offerId===offers.bookingOffer.value?.offerId;}
+function recipientStale(failure:ApiError){boundReview.value=null;customerPreview.value=null;reviewError.value=formatApiError(failure,t);}
 async function loadCommercialReference(){
  try{const reference=await offerReference();if(!active)return;commercialVisible.value=reference.canManageOffer;
   if(reference.canManageOffer&&reference.offerId){offers.bookingOfferIdInput.value=reference.offerId;await offers.loadBookingOffer();}
@@ -127,6 +130,7 @@ onBeforeUnmount(()=>{active=false;sourceRead++;reviewRead++;capacityRead++;capac
   <BookingDraftEditor :workspace="workspace"/>
   <p v-if="commercialError" role="alert" class="form-error">{{commercialError}}</p>
   <BookingAmendmentCommercialReview v-if="commercialVisible&&state.detail.value" :source="recordedSource" :offer="offers.bookingOffer.value" :draft-revision-id="state.detail.value.currentRevision?.revisionId??''" :loading="sourceLoading" :error="sourceError" :bound-review="boundReview" :customer-preview="customerPreview" :capacity-review="capacityReview" :capacity-loading="capacityLoading" :capacity-error="capacityError" :review-loading="reviewLoading" :review-error="reviewError" :disabled="busy||disabled" @refresh="loadRecordedSource" @review="loadBoundReview" @capacity="loadCapacityReview"/>
+  <BookingAmendmentRecipientAuthorization v-if="commercialVisible&&boundReview" :key="reviewContext+boundReview.reviewFingerprint" :context="boundReview" :disabled="busy||disabled" :check-reference="recipientReference" @busy="busy=$event" @denied="commercialFailure" @stale="recipientStale"/>
   <CommercialBookingWorkspaceView v-if="commercialVisible&&state.detail.value" section="offer-workspace" :workspace="workspace" preparation-only/>
  </section>
 </template>

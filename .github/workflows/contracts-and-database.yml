@@ -713,6 +713,9 @@ jobs:
       - name: Verify date-only amendment capacity and unsupported physical plans
         run: node apps/api/scripts/booking-amendment-commercial-review-smoke.mjs --capacity-review
 
+      - name: Verify explicit amendment recipient authorization and retained receipts
+        run: node apps/api/scripts/booking-amendment-recipient-authorization-smoke.mjs --synthetic-only
+
       - name: Probe rollback-only reservation replacement mechanics
         run: node apps/api/scripts/booking-amendment-reservation-atomicity-probe.mjs --rollback-only
 

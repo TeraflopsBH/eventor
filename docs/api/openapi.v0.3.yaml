@@ -42,6 +42,113 @@ tags:
   - name: Jobs
   - name: Audit
 paths:
+  /booking-offers/{offerId}/amendment-recipient-review:
+    get:
+      tags: [Booking Administration]
+      operationId: readBookingAmendmentRecipientReview
+      summary: Review explicit recipient selection for an exact saved amendment
+      description: >-
+        Requires current organization booking management for a known current priced
+        amendment. Contact role, primary status and email do not grant agreement
+        authority. Staff explicitly attest to the exact proposal and contact snapshot.
+        Stale selection or revision requires fresh review. Records and withdrawals
+        preserve history; no link, mail, customer decision or effective amendment.
+        Contact access is separate from independent commercial approval reads.
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/POfferId'
+      - name: offset
+        in: query
+        schema: { type: integer, minimum: 0, maximum: 100000, default: 0 }
+      responses:
+        '200':
+          description: Privately non-cacheable recorded receipt or current review.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BookingAmendmentRecipientReviewEnvelope' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /booking-offers/{offerId}/amendment-recipient-authorizations:
+    post:
+      tags: [Booking Administration]
+      operationId: recordBookingAmendmentRecipientAuthorization
+      summary: Record explicit staff attestation for the selected booking contact
+      description: >-
+        Requires current organization booking management for a known current priced
+        amendment. Contact role, primary status and email do not grant agreement
+        authority. Staff explicitly attest to the exact proposal and contact snapshot.
+        Stale selection or revision requires fresh review. Records and withdrawals
+        preserve history; no link, mail, customer decision or effective amendment.
+        Contact access is separate from independent commercial approval reads.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/POfferId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BookingAmendmentRecipientAuthorizationBody' }
+      responses:
+        '201':
+          description: Privately non-cacheable recorded receipt or current review.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BookingAmendmentRecipientReceiptEnvelope' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /booking-offers/{offerId}/amendment-recipient-authorizations/withdraw:
+    post:
+      tags: [Booking Administration]
+      operationId: withdrawBookingAmendmentRecipientAuthorization
+      summary: Withdraw the latest recorded amendment recipient selection
+      description: >-
+        Requires current organization booking management for a known current priced
+        amendment. Contact role, primary status and email do not grant agreement
+        authority. Staff explicitly attest to the exact proposal and contact snapshot.
+        Stale selection or revision requires fresh review. Records and withdrawals
+        preserve history; no link, mail, customer decision or effective amendment.
+        Contact access is separate from independent commercial approval reads.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/POfferId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BookingAmendmentRecipientWithdrawalBody' }
+      responses:
+        '201':
+          description: Privately non-cacheable recorded receipt or current review.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BookingAmendmentRecipientReceiptEnvelope' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /booking-offers/{offerId}/amendment-customer-preview:
     get:
       tags: [Booking Administration]
@@ -10243,6 +10350,82 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    BookingAmendmentRecipientAuthorizationBody:
+      type: object
+      additionalProperties: false
+      required: [contactId, selectionFingerprint, authorizationConfirmed]
+      properties:
+        contactId: { type: string, format: uuid }
+        selectionFingerprint: { type: string, pattern: '^[a-f0-9]{64}$' }
+        authorizationConfirmed: { type: boolean, const: true }
+    BookingAmendmentRecipientWithdrawalBody:
+      type: object
+      additionalProperties: false
+      required: [withdrawalFingerprint]
+      properties:
+        withdrawalFingerprint: { type: string, pattern: '^[a-f0-9]{64}$' }
+    BookingAmendmentRecipientReceiptEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [eventId, action, contactId, offerId, offerRevisionId, recordedAt, linkIssued, effectiveAmendment]
+          properties:
+            eventId: { type: string, format: uuid }
+            action: { type: string, enum: [authorize, withdraw] }
+            contactId: { type: string, format: uuid }
+            offerId: { type: string, format: uuid }
+            offerRevisionId: { type: string, format: uuid }
+            recordedAt: { type: string, format: date-time }
+            linkIssued: { type: boolean, const: false }
+            effectiveAmendment: { type: boolean, const: false }
+    BookingAmendmentRecipientChoice:
+      type: object
+      additionalProperties: false
+      required: [contactId, partyRole, isPrimary, displayName, email, selectionFingerprint]
+      properties:
+        contactId: { type: string, format: uuid }
+        partyRole: { type: string, enum: [requester, organizer, contracting_party, payer, billing_contact, authorized_booking_contact] }
+        isPrimary: { type: boolean }
+        displayName: { type: [string, "null"], maxLength: 1000 }
+        email: { type: [string, "null"], maxLength: 320 }
+        selectionFingerprint: { type: string, pattern: '^[a-f0-9]{64}$' }
+    BookingAmendmentRecipientReviewEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [reviewContext, contacts, nextOffset, latestSelection, withdrawalFingerprint, requiresExplicitAuthorization, linkIssued, effectiveAmendment]
+          properties:
+            reviewContext: { $ref: '#/components/schemas/BookingAmendmentCommercialReviewEnvelope/properties/data' }
+            contacts:
+              type: array
+              maxItems: 50
+              items: { $ref: '#/components/schemas/BookingAmendmentRecipientChoice' }
+            nextOffset: { type: [integer, "null"], minimum: 0, maximum: 100000 }
+            latestSelection:
+              type: [object, "null"]
+              additionalProperties: false
+              required: [eventId, action, contactId, offerRevisionId, recordedAt, displayName, email, isCurrent]
+              properties:
+                eventId: { type: string, format: uuid }
+                action: { type: string, enum: [authorize, withdraw] }
+                contactId: { type: string, format: uuid }
+                offerRevisionId: { type: string, format: uuid }
+                recordedAt: { type: string, format: date-time }
+                displayName: { type: [string, "null"], maxLength: 1000 }
+                email: { type: [string, "null"], maxLength: 320 }
+                isCurrent: { type: boolean }
+            withdrawalFingerprint: { type: [string, "null"], pattern: '^[a-f0-9]{64}$' }
+            requiresExplicitAuthorization: { type: boolean, const: true }
+            linkIssued: { type: boolean, const: false }
+            effectiveAmendment: { type: boolean, const: false }
     BookingAmendmentCapacityReviewEnvelope:
       type: object
       additionalProperties: false

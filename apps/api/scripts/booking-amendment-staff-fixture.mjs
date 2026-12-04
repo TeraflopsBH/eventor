@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,createHmac} from 'node:crypto';
+import {encryptContactValue} from '../dist/src/contact-crypto.js';
 import {writeFileSync,appendFileSync} from 'node:fs';
 import pg from 'pg';
 import argon2 from 'argon2';
@@ -36,7 +37,10 @@ try{
  JOIN eogp.cancellation_policy_revisions cancel ON cancel.organization_id=original.organization_id AND cancel.id=original.cancellation_policy_revision_id
  JOIN eogp.booking_approval_policy_revisions approval ON approval.organization_id=original.organization_id AND approval.id=original.approval_policy_revision_id
  WHERE b.organization_id=$1 AND b.id=$2`,[org,fixture.bookingId])).rows[0];assert.ok(policies?.priceRevisionId&&policies.cancellationRevisionId&&policies.approvalRevisionId);await owner.query('ROLLBACK');
- const json=JSON.stringify({...fixture,...policies,organizationId:org});
+ const recipientContactId=randomUUID(),contactKey=Buffer.alloc(32,81),email=`agreement-${recipientContactId}@example.invalid`;
+ await owner.query('BEGIN');await owner.query("SELECT set_config('app.organization_id',$1,true),set_config('app.actor_membership_id',$2,true)",[org,fixture.membershipId]);
+ await owner.query("INSERT INTO eogp.booking_party_contacts(id,organization_id,booking_id,party_role,display_name_ciphertext,email_hash,email_ciphertext,is_primary) VALUES($1,$2,$3,'payer',$4,$5,$6,true)",[recipientContactId,org,fixture.bookingId,encryptContactValue('Synthetic booking agreement contact',contactKey,{organizationId:org,contactKind:'other'}),createHmac('sha256',contactKey).update(email).digest('hex'),encryptContactValue(email,contactKey,{organizationId:org,contactKind:'email'})]);await owner.query('COMMIT');
+ const json=JSON.stringify({...fixture,...policies,recipientContactId,organizationId:org});
  if(process.env.GITHUB_ENV)appendFileSync(process.env.GITHUB_ENV,'EVENTOR_AMENDMENT_BROWSER_FIXTURE='+json+'\n');
  if(process.env.EVENTOR_AMENDMENT_BROWSER_FIXTURE_FILE)writeFileSync(process.env.EVENTOR_AMENDMENT_BROWSER_FIXTURE_FILE,json+'\n',{mode:0o600});
  console.log('PASS server-derived proposal capability: independent organization draft authority required; exact-booking history retained; synthetic browser fixture ready');

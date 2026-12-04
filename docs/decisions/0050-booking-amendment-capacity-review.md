@@ -1,6 +1,6 @@
 # ADR 0050 — Current date-only amendment capacity review
 
-- Status: accepted bounded #112 advisory foundation; local and exact-head verification passed; PR285 merged with tested/merged tree equality; post-merge verification pending.
+- Status: accepted bounded #112 advisory foundation; local, exact-head and post-merge verification passed through PR285; see project state for receipts.
 - Date: 2026-12-04.
 - Related: ADR0032–0033/0044/0047–0049; Blueprint B13-BOOK-03/04.
 
@@ -14,7 +14,7 @@ Return only current commercial context, supported/available state, stable reason
 
 ## Remaining gates
 
-This is the existing advisory availability model applied to an exact saved proposal. It creates no hold, releases no original protection and defines no commercial no-hold issuance policy. A later effective transaction must independently serialize current space/unit/pool capacity and source/customer/approval evidence, atomically replace protection, and pass rollback/recovery with explicit human commit. Recipient/agreement authority remains a separate pending owner decision. No public credential, agreement kind, source-head transition, reservation mutation, managed grant or deployment acceptance is activated.
+This is the existing advisory availability model applied to an exact saved proposal. It creates no hold, releases no original protection and defines no commercial no-hold issuance policy. A later effective transaction must independently serialize current space/unit/pool capacity and source/customer/approval evidence, atomically replace protection, and pass rollback/recovery with explicit human commit. The owner selected explicit per-amendment recipient attestation in ADR0051; its implementation and public agreement remain separate gates. No public credential, agreement kind, source-head transition, reservation mutation, managed grant or deployment acceptance is activated.
 
 ## Verification requirements
 
