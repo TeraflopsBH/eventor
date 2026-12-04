@@ -3,20 +3,30 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {encryptContactValue} from '../dist/src/contact-crypto.js';
-export async function createAmendmentCommercialFixture(owner,{org,key,sourceSeconds=null,targetSeconds=null}){
+async function initialFixtureSql(owner,{org,key,sourceSeconds=null,confirmed=true}){
  assert.equal(org,'11111111-1111-4111-8111-111111111111');
  await owner.query("SELECT set_config('app.organization_id',$1,false)",[org]);
  assert.match((await owner.query('SELECT slug FROM eogp.organizations WHERE id=$1',[org])).rows[0]?.slug??'',/^ci[-_]/);
  const values={fixture:'synthetic bound commercial review',requested:{},answer:'Synthetic retained answer'};
  const envelope={schemaVersion:1,encryption:'ECP1',contactKind:'other',ciphertextBase64:encryptContactValue(JSON.stringify(values),key,{organizationId:org,contactKind:'other'}).toString('base64')};
  let sql=await readFile(new URL('../../../tests/database/booking_commercial_end_to_end_snapshot_smoke.sql',import.meta.url),'utf8');
- const end="  v_booking_id:=(v_confirmation->>'bookingId')::uuid;";assert.equal(sql.split(end).length,2);sql=sql.slice(0,sql.indexOf(end)+end.length);
+ const end=confirmed?"  v_booking_id:=(v_confirmation->>'bookingId')::uuid;":"  v_confirmation:=eogp.confirm_booking_from_offer(";assert.equal(sql.split(end).length,2);sql=sql.slice(0,sql.indexOf(end)+(confirmed?end.length:0));
  for(const id of ['dddddddd-4444-4444-8444-dddddddddddd','dddddddd-dddd-4ddd-8ddd-dddddddddddd','cccccccc-3333-4333-8333-cccccccccccc','cccccccc-cccc-4ccc-8ccc-cccccccccccc'])sql=sql.replaceAll(id,randomUUID());
  const tag=randomUUID().slice(0,8);sql=sql.replaceAll('CI-',`CI-${tag}-`).replaceAll('ci-',`ci-${tag}-`).split('\n').filter(line=>!line.startsWith('\\')).join('\n');
  const columns='id,organization_id,draft_id,revision_number,values_snapshot,timezone_name,';assert.equal(sql.split(columns).length,2);sql=sql.replace(columns,'id,organization_id,draft_id,revision_number,values_snapshot,requested_start,requested_end,timezone_name,');
  const original="v_draft_revision_id,v_org,v_draft_id,1,'{\"fixture\":\"commercial-snapshot\"}',";assert.equal(sql.split(original).length,2);sql=sql.replace(original,`v_draft_revision_id,v_org,v_draft_id,1,'${JSON.stringify(envelope).replaceAll("'","''")}',v_space_starts_at,v_space_ends_at,`);
  if(sourceSeconds!==null){sql=sql.replace("v_space_starts_at timestamptz := clock_timestamp()+interval '10 days';",`v_space_starts_at timestamptz := clock_timestamp()+interval '${sourceSeconds} seconds';`).replace("v_space_ends_at timestamptz := clock_timestamp()+interval '10 days 8 hours';",`v_space_ends_at timestamptz := clock_timestamp()+interval '${sourceSeconds} seconds 8 hours';`);}
  sql+="\n PERFORM set_config('app.ci_bound_review',jsonb_build_object('booking',v_booking_id,'creator',v_creator,'originalDraft',v_draft_id,'originalRevision',v_draft_revision_id,'price',v_price_revision_2,'policy',v_cancellation_revision_2,'approval',v_approval_revision_2)::text,false);END;$test$;";
+ return{sql,values};
+}
+
+export async function createUnconfirmedCommercialFixture(owner,{org,key}){
+ const {sql}=await initialFixtureSql(owner,{org,key,confirmed:false});
+ await owner.query(sql);const source=(await owner.query("SELECT current_setting('app.ci_bound_review')::jsonb data")).rows[0].data;await owner.query('COMMIT');return source;
+}
+
+export async function createAmendmentCommercialFixture(owner,{org,key,sourceSeconds=null,targetSeconds=null}){
+ const {sql,values}=await initialFixtureSql(owner,{org,key,sourceSeconds});
  await owner.query(sql);const s=(await owner.query("SELECT current_setting('app.ci_bound_review')::jsonb data")).rows[0].data;
  await owner.query("SELECT set_config('app.organization_id',$1,true),set_config('app.actor_membership_id',$2,true)",[org,s.creator]);
  const target=(await owner.query(`SELECT (clock_timestamp()+interval '${targetSeconds===null?'20 days':targetSeconds+' seconds'}')::text at`)).rows[0].at;
