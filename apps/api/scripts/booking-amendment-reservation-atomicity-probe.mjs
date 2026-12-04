@@ -41,6 +41,58 @@ async function candidate(){
  const counts=(await writer.query("SELECT (SELECT count(*)::integer FROM eogp.venue_space_time_blocks WHERE organization_id=$1 AND booking_id=$2 AND status='confirmed') spaces,(SELECT count(*)::integer FROM eogp.resource_reservations WHERE organization_id=$1 AND booking_id=$2 AND status='confirmed') resources",[org,source.booking])).rows[0];
  assert.deepEqual(counts,{spaces:spaces.length,resources:resources.length});return counts;
 }
+async function waitForBlock(client,blocker){
+ for(let n=0;n<150;n++){
+  const row=(await reader.query('SELECT wait_event_type,pg_blocking_pids(pid) blockers FROM pg_stat_activity WHERE pid=$1',[client.processID])).rows[0];
+  if(row?.wait_event_type==='Lock'&&row.blockers.includes(blocker.processID))return;
+  await new Promise(resolve=>setTimeout(resolve,20));
+ }
+ assert.fail('Expected independently observed lock wait');
+}
+async function expiryOrdering(before){
+ const resource=before.resources.find(r=>r.resource_pool_id);assert.ok(resource,'Synthetic pooled resource required');
+ const reserve=(client,tag)=>client.query(`SELECT eogp.reserve_pooled_resource($1,$2,$3,NULL,NULL,
+  $4::timestamptz+interval '40 days',$5::timestamptz+interval '40 days',1,
+  clock_timestamp()+interval '1 hour',$6)`,[org,resource.resource_pool_id,source.draft,resource.starts_at,resource.ends_at,tag]);
+ await writer.query('BEGIN');await context(writer);
+ const held=(await writer.query(`SELECT eogp.reserve_pooled_resource($1,$2,$3,NULL,NULL,
+  $4::timestamptz+interval '40 days',$5::timestamptz+interval '40 days',1,
+  clock_timestamp()+interval '2 seconds',$6) id`,[org,resource.resource_pool_id,source.draft,resource.starts_at,resource.ends_at,'ci-expiry-fixture-'+randomUUID()])).rows[0].id;
+ await writer.query('COMMIT');
+ // Reproduce an unsafe prospective row-first replacement, not a staff command.
+ await writer.query('BEGIN');await context(writer);
+ await writer.query('SELECT id FROM eogp.resource_reservations WHERE organization_id=$1 AND id=$2 FOR UPDATE',[org,held]);
+ const deadline=Date.now()+5000;
+ while(!(await writer.query('SELECT expires_at<=clock_timestamp() expired FROM eogp.resource_reservations WHERE organization_id=$1 AND id=$2',[org,held])).rows[0].expired){
+  assert.ok(Date.now()<deadline,'Synthetic hold must expire naturally');await new Promise(resolve=>setTimeout(resolve,20));
+ }
+ await contender.query('BEGIN');await context(contender);
+ const pending=reserve(contender,'ci-expiry-contender-'+randomUUID()).then(result=>({result}),error=>({error}));
+ try{
+  await waitForBlock(contender,writer);
+  const other=await reserve(writer,'ci-expiry-row-first-'+randomUUID()).then(result=>({result}),error=>({error}));
+  // PostgreSQL may choose either transaction as victim. Roll back the survivor.
+  await writer.query('ROLLBACK');const outcome=await pending;
+  assert.ok([other.error?.code,outcome.error?.code].includes('40P01'),'Observed row/pool cycle must produce a deadlock');
+  for(const value of [other,outcome])if(value.error)assert.equal(value.error.code,'40P01');
+ }finally{await writer.query('ROLLBACK');await contender.query('ROLLBACK');}
+ assert.deepEqual(await originalDomain(),before);
+ // Pool first removes this exact cycle: cleanup and both reservations roll back.
+ await writer.query('BEGIN');await context(writer);
+ await writer.query('SELECT id FROM eogp.resource_pools WHERE organization_id=$1 AND id=$2 FOR UPDATE',[org,resource.resource_pool_id]);
+ await contender.query('BEGIN');await context(contender);
+ const ordered=reserve(contender,'ci-expiry-ordered-contender-'+randomUUID()).then(result=>({result}),error=>({error}));
+ try{
+  await waitForBlock(contender,writer);
+  await writer.query('SELECT id FROM eogp.resource_reservations WHERE organization_id=$1 AND id=$2 FOR UPDATE',[org,held]);
+  await reserve(writer,'ci-expiry-pool-first-'+randomUUID());await writer.query('ROLLBACK');
+  const outcome=await ordered;assert.equal(outcome.error,undefined);assert.equal(outcome.result.rowCount,1);
+ }finally{await writer.query('ROLLBACK');await contender.query('ROLLBACK');}
+ assert.deepEqual(await originalDomain(),before);
+ await writer.query('BEGIN READ ONLY');await context(writer);
+ try{assert.equal((await writer.query('SELECT status FROM eogp.resource_reservations WHERE organization_id=$1 AND id=$2',[org,held])).rows[0].status,'held');}finally{await writer.query('ROLLBACK');}
+ console.log('PASS observed synthetic row/pool expiry deadlock; pool-first control completes; all attempts roll back and original protection is unchanged');
+}
 try{
  await Promise.all([writer.connect(),reader.connect(),contender.connect()]);for(const c of [writer,reader,contender]){await c.query('SET ROLE eventor_owner');await c.query("SET timezone='UTC'");await c.query("SET statement_timeout='10s'");}
  await reader.query('RESET ROLE');
@@ -72,5 +124,6 @@ try{
   await candidate();assert.deepEqual(await originalDomain(),before);await assert.rejects(writer.query(`SET CONSTRAINTS eogp.${hook} IMMEDIATE`),e=>e.code==='23514'&&e.message==='Synthetic deferred replacement failure');
  }finally{await writer.query('ROLLBACK');await writer.query(`DROP TRIGGER IF EXISTS ${hook} ON eogp.resource_reservations`);await writer.query(`DROP FUNCTION IF EXISTS eogp.${hook}()`);}
  assert.deepEqual(await originalDomain(),before);console.log('PASS deferred failure rollback preserves original booking/source/history/protection; no candidate was committed');
+ await expiryOrdering(before);
  console.log('LIMIT engineering mechanics only: no authorization/customer/approval/source activation, global lock-order, live fulfillment or recovery acceptance');
 }finally{await writer.query('ROLLBACK').catch(()=>{});await contender.query('ROLLBACK').catch(()=>{});await reader.query('ROLLBACK').catch(()=>{});await Promise.allSettled([writer.end(),reader.end(),contender.end()]);}

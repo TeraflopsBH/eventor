@@ -173,7 +173,7 @@ For the independent reservation-mechanics probe, select a disposable synthetic d
 node apps/api/scripts/booking-amendment-reservation-atomicity-probe.mjs --rollback-only
 ```
 
-The explicit opt-in and synthetic CI-tenant guard are required. It accepts no existing booking ID. Fixture setup commits its own synthetic confirmation; candidate replacements always roll back. The probe observes original committed protection from a separate forced-RLS read-only connection, an original-slot contender, immediate exclusion failure and a deferred failure. This is engineering evidence for transaction mechanics, separate from staff authority, source/customer/approval activation, global lock ordering, effective fulfillment and recovery acceptance.
+The explicit opt-in and synthetic CI-tenant guard are required. It accepts no existing booking ID. Fixture setup commits its own synthetic confirmation; candidate replacements always roll back. The probe observes original committed protection from a separate forced-RLS read-only connection, an original-slot contender, immediate exclusion failure and a deferred failure. It also observes a prospective row-first/pool-expiry deadlock and a pool-first control, rolling back both participants and checking unchanged original facts. This is engineering evidence for transaction mechanics, separate from staff authority, source/customer/approval activation, global lock ordering, effective fulfillment and recovery acceptance.
 
 Use focused local checks during development, then run `check.sh full` before a
 pull request. This is the full application check, not complete CI parity.
