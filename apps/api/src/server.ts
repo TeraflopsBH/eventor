@@ -1,3 +1,4 @@
+import {projectBookingAmendmentCommercialReview} from "./booking-amendment-commercial-review.js";
 import {projectBookingCommercialSource} from "./booking-commercial-source.js";
 import {renderBookingDisruptionEmail,validateBookingDisruptionRecipient,type BookingDisruptionEmailFacts} from "./booking-disruption-email.js";
 import { availableStaffCapabilities, availableStaffWorkspaces, type WorkspaceGrant } from "./staff-workspaces.js";
@@ -4068,6 +4069,15 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
     schema:{params:bookingNoticeParams,querystring:{type:"object",additionalProperties:false,properties:{}}},
   },(request,reply)=>withRegistryRead(reply,registryPrincipal(request),
     "SELECT eogp.read_booking_commercial_source($1::uuid,$3::uuid,$2::uuid) AS result",[request.params.bookingId.toLowerCase()],commercialSourceProjection));
+
+  server.get<{Params:{offerId:string}}>("/booking-offers/:offerId/amendment-review",{
+    preValidation:async request=>{if(Object.keys(request.query??{}).length||request.body!==undefined&&request.body!==null)throw new ApiError(400,"VALIDATION_FAILED","Commercial reviews do not accept body or query fields.");},
+    schema:{params:bookingOfferParams,querystring:{type:"object",additionalProperties:false,properties:{}}},
+  },(request,reply)=>withRegistryRead(reply,registryPrincipal(request),
+    "SELECT eogp.read_booking_amendment_commercial_review($1::uuid,$3::uuid,$2::uuid) AS result",[request.params.offerId.toLowerCase()],value=>{
+      try{return projectBookingAmendmentCommercialReview(value);}
+      catch{throw new ApiError(500,"BOOKING_AMENDMENT_COMMERCIAL_REVIEW_INVALID","The amendment commercial review could not be read.");}
+    }));
 
   server.get<{Params:{draftId:string}}>("/booking-drafts/:draftId/offer-reference",{
     preValidation:async request=>{if(Object.keys(request.query??{}).length||request.body!==undefined&&request.body!==null)throw new ApiError(400,"VALIDATION_FAILED","Offer reference reads do not accept body or query fields.");},

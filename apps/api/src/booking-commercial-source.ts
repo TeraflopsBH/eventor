@@ -34,3 +34,6 @@ export function projectBookingCommercialSource(value:unknown):Result{
  return{bookingId:id(row.bookingId),bookingCode:row.bookingCode as string|null,bookingStatus:row.bookingStatus as Result["bookingStatus"],
   bookingRevision:row.bookingRevision,currentSource:row.currentSource===null?null:source(row.currentSource)};
 }
+
+// Share the existing strict calendar/decimal boundary with commercial review.
+export {timestamp as requireCommercialTimestamp,decimal as requireCommercialDecimal};

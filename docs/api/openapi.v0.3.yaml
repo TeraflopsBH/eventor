@@ -42,6 +42,37 @@ tags:
   - name: Jobs
   - name: Audit
 paths:
+  /booking-offers/{offerId}/amendment-review:
+    get:
+      tags: [Booking Administration]
+      operationId: readBookingAmendmentCommercialReview
+      summary: Read exact current commercial context for a known amendment offer
+      description: >-
+        Requires current organization booking.manage, booking.approve or booking.confirm.
+        Binds the actor, supported current initial source, date request, preparation,
+        current draft and exact internally prepared offer revision. Returns bounded
+        metadata and decimal strings; no private answers, explanations or contacts.
+        The stable fingerprint is commercial context only, not issuance, recipient,
+        availability, customer/approval evidence or effective replacement authority.
+        Owning waits and actual validity are checked before returning. No body/query fields.
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/POfferId'
+      responses:
+        '200':
+          description: Exact advisory commercial context, privately non-cacheable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingAmendmentCommercialReviewEnvelope'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /bookings/{bookingId}/commercial-source:
     get:
       tags: [Booking Administration]
@@ -10155,6 +10186,42 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    BookingAmendmentCommercialReviewEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [bookingId, requestId, preparationId, sourceVersionId, sourceSnapshotId, sourceOfferRevisionId, sourceDraftRevisionId, draftId, draftRevisionId, offerId, offerRevisionId, priceListRevisionId, cancellationPolicyRevisionId, approvalPolicyRevisionId, bookingRevision, draftRevisionNumber, offerRevisionNumber, bookingCode, priceSummary, requestedStart, requestedEnd, timezone, validUntil, reviewFingerprint, advisoryOnly, effectiveAmendment]
+          properties:
+            bookingId: { type: string, format: uuid }
+            requestId: { type: string, format: uuid }
+            preparationId: { type: string, format: uuid }
+            sourceVersionId: { type: string, format: uuid }
+            sourceSnapshotId: { type: string, format: uuid }
+            sourceOfferRevisionId: { type: string, format: uuid }
+            sourceDraftRevisionId: { type: string, format: uuid }
+            draftId: { type: string, format: uuid }
+            draftRevisionId: { type: string, format: uuid }
+            offerId: { type: string, format: uuid }
+            offerRevisionId: { type: string, format: uuid }
+            priceListRevisionId: { type: string, format: uuid }
+            cancellationPolicyRevisionId: { type: string, format: uuid }
+            approvalPolicyRevisionId: { type: string, format: uuid }
+            bookingRevision: { type: integer, minimum: 1 }
+            draftRevisionNumber: { type: integer, minimum: 1 }
+            offerRevisionNumber: { type: integer, minimum: 1 }
+            bookingCode: { type: [string, 'null'], minLength: 1, maxLength: 80 }
+            priceSummary: { $ref: '#/components/schemas/BookingCommercialPriceSummary' }
+            requestedStart: { type: string, format: date-time }
+            requestedEnd: { type: string, format: date-time }
+            timezone: { type: string, minLength: 1, maxLength: 100 }
+            validUntil: { type: string, format: date-time }
+            reviewFingerprint: { type: string, pattern: '^[a-f0-9]{64}$' }
+            advisoryOnly: { type: boolean, const: true }
+            effectiveAmendment: { type: boolean, const: false }
     BookingCommercialPriceSummary:
       type: object
       additionalProperties: false

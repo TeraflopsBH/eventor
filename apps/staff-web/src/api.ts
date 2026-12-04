@@ -1304,6 +1304,13 @@ export interface DisruptionCompletionEvidence {completionId:string;recordedAt:st
 export interface BookingCommercialPriceSummary {currency:string;subtotal:string;taxAmount:string;totalAmount:string}
 export interface BookingRecordedCommercialSource {versionId:string;versionNumber:1;sourceKind:"initial_snapshot";initialSnapshotId:string;offerId:string;offerRevisionId:string;draftRevisionId:string;cancellationPolicyRevisionId:string|null;snapshotSha256:string;ledgerRegisteredAt:string;confirmationRecordedAt:string|null;priceSummary:BookingCommercialPriceSummary|null}
 export interface BookingCommercialSource {bookingId:string;bookingCode:string|null;bookingStatus:"confirmed"|"completed"|"cancelled"|"closed";bookingRevision:number;currentSource:BookingRecordedCommercialSource|null}
+export interface BookingAmendmentCommercialReview {
+ bookingId:string;bookingCode:string|null;bookingRevision:number;requestId:string;preparationId:string;
+ sourceVersionId:string;sourceSnapshotId:string;sourceOfferRevisionId:string;sourceDraftRevisionId:string;
+ draftId:string;draftRevisionId:string;draftRevisionNumber:number;offerId:string;offerRevisionId:string;offerRevisionNumber:number;
+ priceListRevisionId:string;cancellationPolicyRevisionId:string;approvalPolicyRevisionId:string;priceSummary:BookingCommercialPriceSummary;
+ requestedStart:string;requestedEnd:string;timezone:string;validUntil:string;reviewFingerprint:string;advisoryOnly:true;effectiveAmendment:false;
+}
 export type BookingNoticeEmailStatus="queued"|"sending"|"sent"|"failed"|"uncertain";
 export type BookingContactRole="requester"|"organizer"|"contracting_party"|"payer"|"billing_contact"|"authorized_booking_contact";
 export interface BookingNoticeEmailContact {contactId:string;partyRole:BookingContactRole;displayName:string|null;email:string|null;isPrimary:boolean;usable:boolean}
@@ -2410,6 +2417,7 @@ export const api = {
       { method: "POST", body: {}, idempotent: true },
     ),
 
+  readBookingAmendmentCommercialReview:(offerId:string)=>request<Envelope<BookingAmendmentCommercialReview>>(`/booking-offers/${encodeURIComponent(offerId)}/amendment-review`),
   readBookingCommercialSource:(bookingId:string)=>request<Envelope<BookingCommercialSource>>(`/bookings/${encodeURIComponent(bookingId)}/commercial-source`),
   getBookingNoticeEmailContacts:(bookingId:string,offset=0)=>request<Envelope<{contacts:BookingNoticeEmailContact[];nextOffset:number|null}>>(`/bookings/${encodeURIComponent(bookingId)}/notice-email-contacts?offset=${offset}`),
   previewBookingNoticeEmail:(bookingId:string,noticeId:string,contactId:string,locale:"en"|"bs-BA")=>request<Envelope<BookingNoticeEmailPreview>>(`/bookings/${encodeURIComponent(bookingId)}/disruption-notices/${encodeURIComponent(noticeId)}/email-deliveries/preview`,{method:"POST",body:{contactId,locale}}),

@@ -2333,6 +2333,7 @@ export default {
     "bookingDraftProjectionInvalid": "Podaci nacrta rezervacije koje je servis vratio nisu ispravni.",
     "bookingDraftSnapshotInvalid": "Podatke nacrta rezervacije nije moguće sigurno pročitati.",
     "bookingDraftSnapshotUnsupported": "Ovaj nacrt rezervacije koristi nepodržan format podataka.",
+    "bookingAmendmentCommercialReviewInvalid": "Pregled tačnog prijedloga nije moguće pročitati. Ponovo učitajte ili kontaktirajte administratora.",
     "bookingOfferReferenceInvalid": "Referencu ponude prijedloga nije moguće pročitati. Ponovo učitajte ili kontaktirajte administratora.",
     "bookingOfferDecisionEncryptionUnavailable": "Zaštita odluke korisnika nije podešena. Obratite se administratoru sistema.",
     "customAudienceNotAllowed": "ID-jevi učesnika mogu se navesti samo za prilagođenu publiku.",
