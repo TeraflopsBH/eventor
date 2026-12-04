@@ -1,6 +1,6 @@
 # ADR 0053 — Draft parent before resource reservation catalog locks
 
-- Status: accepted bounded concurrency clarification under #112; local verification passed; integration pending.
+- Status: accepted bounded concurrency clarification under #112; PR290 merged after all five exact-head checks and tested/merged tree equality; post-merge verification pending.
 - Date:2026-12-04.
 - Related: ADR0032/0034/0052; Blueprint B13-BOOK-01/03; commercial workflow section6.
 

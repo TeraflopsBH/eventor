@@ -1,6 +1,6 @@
 # ADR 0052 — Catalog locks before initial reservation conversion
 
-- Status: accepted bounded concurrency correction under #112; PR289 merged after all five exact-head checks and tested/merged tree equality; post-merge verification pending.
+- Status: accepted bounded concurrency correction under #112; verified integration in PR289; all five exact-head/post-merge checks passed with tested/merged tree equality.
 - Date: 2026-12-04.
 - Related: ADR0006/0032/0034; Blueprint B13-BOOK-01/03; commercial workflow section6; amendment runtime audit.
 

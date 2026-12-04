@@ -1,4 +1,4 @@
-import {projectBookingAmendmentRecipientReview,projectBookingAmendmentRecipientReceipt} from './booking-amendment-recipient-authorization.js';
+import {projectBookingAmendmentRecipientReview,projectBookingAmendmentRecipientReceipt,projectBookingAmendmentRecipientHistory} from './booking-amendment-recipient-authorization.js';
 import {projectBookingAmendmentCapacityReview} from "./booking-amendment-capacity-review.js";
 import {projectBookingAmendmentCustomerPreview} from "./booking-amendment-customer-preview.js";
 import {projectBookingAmendmentCommercialReview} from "./booking-amendment-commercial-review.js";
@@ -4238,6 +4238,15 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
   const recipientInput=(keys:readonly string[],queryKeys:readonly string[]=[])=>async(request:FastifyRequest)=>{
     for(const [value,allowed] of [[request.body,keys],[request.query,queryKeys]] as const)if(value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).some(key=>!allowed.includes(key)))throw new ApiError(400,'VALIDATION_FAILED','Unsupported amendment recipient fields.');
   };
+  server.get<{Params:{offerId:string};Querystring:{beforeEventId?:string}}>("/booking-offers/:offerId/amendment-recipient-history",{
+    preValidation:recipientInput([],['beforeEventId']),schema:{params:bookingOfferParams,querystring:{type:'object',additionalProperties:false,properties:{beforeEventId:{type:'string',pattern:uuidPattern}}}},
+  },(request,reply)=>{
+    const principal=registryPrincipal(request);
+    return withRegistryRead(reply,principal,"SELECT eogp.read_booking_amendment_recipient_history($1::uuid,$3::uuid,$2::uuid,$4::uuid) AS result",[request.params.offerId.toLowerCase(),request.query.beforeEventId?.toLowerCase()??null],value=>{
+      try{return projectBookingAmendmentRecipientHistory(value,(cipher,kind)=>noticeContact(cipher,principal.organizationId,kind));}
+      catch(error){if(error instanceof ApiError&&error.status===503)throw new ApiError(503,'BOOKING_AMENDMENT_RECIPIENT_HISTORY_UNAVAILABLE','Recorded contact decryption is currently unavailable.');throw new ApiError(500,'BOOKING_AMENDMENT_RECIPIENT_HISTORY_INVALID','The amendment recipient history could not be read.');}
+    });
+  });
   server.get<{Params:{offerId:string};Querystring:{offset?:number}}>("/booking-offers/:offerId/amendment-recipient-review",{
     preValidation:recipientInput([],['offset']),schema:{params:bookingOfferParams,querystring:noticePageQuery},
   },(request,reply)=>{

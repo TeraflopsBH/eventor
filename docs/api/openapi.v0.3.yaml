@@ -42,6 +42,37 @@ tags:
   - name: Jobs
   - name: Audit
 paths:
+  /booking-offers/{offerId}/amendment-recipient-history:
+    get:
+      tags: [Booking Administration]
+      operationId: getBookingAmendmentRecipientHistory
+      summary: Read retained amendment recipient authorization history
+      description: >-
+        Current organization booking.manage is required. Returns immutable recorded
+        contact snapshots for this known amendment offer, including older revisions
+        and expired current contexts. This historical evidence grants no action
+        authority and returns no current selection or withdrawal proof. Pages use an
+        exclusive same-offer event cursor; concurrent appends do not repeat older pages.
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/POfferId'
+      - name: beforeEventId
+        in: query
+        schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Privately non-cacheable retained history.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BookingAmendmentRecipientHistoryEnvelope' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /booking-offers/{offerId}/amendment-recipient-review:
     get:
       tags: [Booking Administration]
@@ -10382,6 +10413,37 @@ components:
             recordedAt: { type: string, format: date-time }
             linkIssued: { type: boolean, const: false }
             effectiveAmendment: { type: boolean, const: false }
+    BookingAmendmentRecipientHistoryEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [offerId, bookingId, historicalOnly, entries, nextBeforeEventId]
+          properties:
+            offerId: { type: string, format: uuid }
+            bookingId: { type: string, format: uuid }
+            historicalOnly: { type: boolean, const: true }
+            nextBeforeEventId: { type: [string, "null"], format: uuid }
+            entries:
+              type: array
+              maxItems: 20
+              items:
+                type: object
+                additionalProperties: false
+                required: [eventId, action, contactId, offerRevisionId, offerRevisionNumber, recordedByMembershipId, recordedAt, displayName, email]
+                properties:
+                  eventId: { type: string, format: uuid }
+                  action: { type: string, enum: [authorize, withdraw] }
+                  contactId: { type: string, format: uuid }
+                  offerRevisionId: { type: string, format: uuid }
+                  offerRevisionNumber: { type: integer, minimum: 1 }
+                  recordedByMembershipId: { type: string, format: uuid }
+                  recordedAt: { type: string, format: date-time }
+                  displayName: { type: [string, "null"], maxLength: 1000 }
+                  email: { type: [string, "null"], maxLength: 320 }
     BookingAmendmentRecipientChoice:
       type: object
       additionalProperties: false

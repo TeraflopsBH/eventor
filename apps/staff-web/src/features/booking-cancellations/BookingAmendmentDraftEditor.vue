@@ -3,6 +3,7 @@ import {computed,nextTick,onBeforeUnmount,onMounted,ref,watch} from "vue";
 import {useI18n} from "vue-i18n";
 import {api,ApiError,type BookingCommercialSource,type BookingAmendmentCommercialReview as BoundCommercialReview,type BookingAmendmentCustomerPreview,type BookingAmendmentCapacityReview} from "../../api";
 import BookingAmendmentRecipientAuthorization from "./BookingAmendmentRecipientAuthorization.vue";
+import BookingAmendmentRecipientHistory from "./BookingAmendmentRecipientHistory.vue";
 import BookingAmendmentCommercialReview from "./BookingAmendmentCommercialReview.vue";
 import {formatApiError} from "../../i18n/api-errors";
 import {useBookingOffers} from "../booking-offers/useBookingOffers";
@@ -131,6 +132,7 @@ onBeforeUnmount(()=>{active=false;sourceRead++;reviewRead++;capacityRead++;capac
   <p v-if="commercialError" role="alert" class="form-error">{{commercialError}}</p>
   <BookingAmendmentCommercialReview v-if="commercialVisible&&state.detail.value" :source="recordedSource" :offer="offers.bookingOffer.value" :draft-revision-id="state.detail.value.currentRevision?.revisionId??''" :loading="sourceLoading" :error="sourceError" :bound-review="boundReview" :customer-preview="customerPreview" :capacity-review="capacityReview" :capacity-loading="capacityLoading" :capacity-error="capacityError" :review-loading="reviewLoading" :review-error="reviewError" :disabled="busy||disabled" @refresh="loadRecordedSource" @review="loadBoundReview" @capacity="loadCapacityReview"/>
   <BookingAmendmentRecipientAuthorization v-if="commercialVisible&&boundReview" :key="reviewContext+boundReview.reviewFingerprint" :context="boundReview" :disabled="busy||disabled" :check-reference="recipientReference" @busy="busy=$event" @denied="commercialFailure" @stale="recipientStale"/>
+  <BookingAmendmentRecipientHistory v-if="commercialVisible&&offers.bookingOffer.value" :organization-id="organizationId" :booking-id="bookingId" :offer-id="offers.bookingOffer.value.offerId" :disabled="busy||disabled" @denied="commercialFailure"/>
   <CommercialBookingWorkspaceView v-if="commercialVisible&&state.detail.value" section="offer-workspace" :workspace="workspace" preparation-only/>
  </section>
 </template>
