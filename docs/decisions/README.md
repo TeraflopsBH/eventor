@@ -1,6 +1,6 @@
 # Architectural decision status and supersession index
 
-**Date:** 2026-12-04. All52 decisions are accepted as design records. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
+**Date:** 2026-12-04. All53 decisions are accepted as design records. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
 
 | ADR | Design status | Relationship / implementation caveat |
 |---|---|---|
@@ -82,3 +82,5 @@ Read both decisions. ADR 0025 is accepted and supersedes only the blanket manage
 | [0051 — explicit amendment recipient authorization](0051-booking-amendment-recipient-authorization.md) | Accepted owner policy; verified integration in PR287 | Explicit per-amendment staff attestation, exact contact/proposal binding and retained withdrawal history; no public agreement or fulfillment activation. |
 
 | [0052 — booking confirmation catalog lock order](0052-booking-confirmation-catalog-lock-order.md) | Accepted bounded correction; local verification passed, integration pending | Acquire held-resource units then pools before initial conversion rows; preserve exact authority and expiry rollback. |
+
+| [0053 — draft reservation parent order](0053-booking-draft-reservation-parent-order.md) | Accepted bounded clarification; local verification passed, integration pending | Draft-target resource primitives serialize on the draft before catalog locks; preserve book/maintenance targets and existing eligibility. |

@@ -722,6 +722,11 @@ jobs:
       - name: Verify initial confirmation catalog ordering and natural hold expiry
         run: node apps/api/scripts/booking-confirmation-pool-ordering-probe.mjs --rollback-only --expect-ordered
 
+      - name: Verify same-draft reservation parent ordering and hold deadlines
+        run: |
+          psql "$RUNTIME_URL" -X -v ON_ERROR_STOP=1 -f tests/database/booking_draft_reservation_parent_smoke.sql
+          node apps/api/scripts/booking-confirmation-parent-ordering-probe.mjs --rollback-only --expect-ordered
+
       - name: Probe rollback-only reservation replacement mechanics
         run: node apps/api/scripts/booking-amendment-reservation-atomicity-probe.mjs --rollback-only
 

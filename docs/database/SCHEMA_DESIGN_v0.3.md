@@ -794,3 +794,7 @@ No public credential, ordinary-offer purpose guard, approval/customer decision, 
 ## Initial confirmation catalog ordering (private235)
 
 [ADR0052](../decisions/0052-booking-confirmation-catalog-lock-order.md) adds a private current-confirmation-authority helper and changes only `confirm_booking_reservations` and `reserve_resource_unit` bodies. Conversion locks held-resource units by ID, then their pools by ID before reservation cleanup/conversion; the unit primitive explicitly locks unit then pool. Existing source binding, organization/exact-booking authority, command signatures/ACLs, ordinary confirmation count guard and historical records remain intact. No new table, public API or amendment fulfillment is introduced. Published1–234 remain frozen.
+
+## Draft reservation parent ordering (private236)
+
+[ADR0053](../decisions/0053-booking-draft-reservation-parent-order.md) adds a private invoker helper to lock the immutable revision's tenant-qualified draft root before draft-target resource reservation catalog locks. Only the two resource primitives receive conditional calls, before their existing future-expiry checks. No new state eligibility or authority is inferred; booking/maintenance targets and existing signatures/ACLs/security remain unchanged. No table/data backfill/API change; published1–235 remain frozen.
