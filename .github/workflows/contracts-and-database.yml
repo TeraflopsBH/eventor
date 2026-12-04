@@ -620,6 +620,9 @@ jobs:
       - name: Verify booking reservation authority after contended locks
         run: node apps/api/scripts/booking-reservation-authority-concurrency-smoke.mjs
 
+      - name: Verify private current-schema confirmation authority helper
+        run: psql "$RUNTIME_URL" -X -v ON_ERROR_STOP=1 -f tests/database/booking_confirmation_catalog_order_smoke.sql
+
       - name: Verify permission-gated booking reservation conversion as runtime
         run: psql "$RUNTIME_URL" -X -v ON_ERROR_STOP=1 -f tests/database/booking_confirmation_runtime_smoke.sql
 
