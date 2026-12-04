@@ -1,6 +1,6 @@
 # ADR 0051 — Explicit authorization of an amendment recipient
 
-- Status: accepted owner-approved bounded foundation; local verification passed; integration pending.
+- Status: accepted owner-approved bounded foundation; local and exact-head verification passed; PR287 merged with tested/merged tree equality; post-merge verification pending.
 - Date: 2026-12-04.
 - Related: ADR0033/0044/0047–0050; commercial workflow sections2–7; Blueprint B13-BOOK-02–04 and B13-CID.
 

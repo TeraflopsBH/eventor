@@ -1275,3 +1275,7 @@ The unpublished test-only follow-up observed actual reserve_resource_unit retain
 ## 2026-12-04 — Recipient287 CI environment correction
 
 Initial exact4ad contracts47376214521 reached the new native recipient step and failed because CI exportsRUNTIME_URL while that script selected onlyDATABASE_URL_RUNTIME; the other four required checks passed. The script-only fallback was verified locally withDATABASE_URL_RUNTIMEunset andRUNTIME_URLset: actual exit0 and21 observed native/HTTP passes. It was appended to the published287 branch at066d41c8fc06ec3a70e73b3f8d7c430b67810b0e. Fresh contracts47379946451/secrets47379946460 are required before integration. SQL1–234 is unchanged/frozen. The unpublished unit/pool child carried the same correction, rebased only unpublished work and proved full old-child tree equality. No failed CI or optional skip is acceptance credit.
+
+## 2026-12-04 — Recipient287 expected-head integration
+
+All five exact-head checks passed/CLEAN at066d41c8fc06ec3a70e73b3f8d7c430b67810b0e (contracts47379946451/secrets47379946460). Fresh head/base07137/CLEAN and all required passes were captured in the same call as expected-head squash to4e07fb88a51e64d67b0adc948ff6525fbf1138fe. Fetched main matches the tested whole tree. Both unpublished unit/pool and confirmation-investigation children rebased with full old-tree equality. Post-merge287 checks remain pending; the verified baseline stays286 until they pass. No SQL1–234 changed.
