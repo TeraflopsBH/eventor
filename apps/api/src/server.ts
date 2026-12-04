@@ -1,3 +1,4 @@
+import {projectBookingAmendmentCapacityReview} from "./booking-amendment-capacity-review.js";
 import {projectBookingAmendmentCustomerPreview} from "./booking-amendment-customer-preview.js";
 import {projectBookingAmendmentCommercialReview} from "./booking-amendment-commercial-review.js";
 import {projectBookingCommercialSource} from "./booking-commercial-source.js";
@@ -4078,6 +4079,15 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
     "SELECT eogp.read_booking_amendment_customer_preview($1::uuid,$3::uuid,$2::uuid) AS result",[request.params.offerId.toLowerCase()],value=>{
       try{return projectBookingAmendmentCustomerPreview(value);}
       catch{throw new ApiError(500,"BOOKING_AMENDMENT_CUSTOMER_PREVIEW_INVALID","The customer-facing amendment preview could not be read.");}
+    }));
+
+  server.get<{Params:{offerId:string}}>("/booking-offers/:offerId/amendment-capacity-review",{
+    preValidation:async request=>{if(Object.keys(request.query??{}).length||request.body!==undefined&&request.body!==null)throw new ApiError(400,"VALIDATION_FAILED","Commercial reviews do not accept body or query fields.");},
+    schema:{params:bookingOfferParams,querystring:{type:"object",additionalProperties:false,properties:{}}},
+  },(request,reply)=>withRegistryRead(reply,registryPrincipal(request),
+    "SELECT eogp.read_booking_amendment_capacity_review($1::uuid,$3::uuid,$2::uuid) AS result",[request.params.offerId.toLowerCase()],value=>{
+      try{return projectBookingAmendmentCapacityReview(value);}
+      catch{throw new ApiError(500,"BOOKING_AMENDMENT_CAPACITY_REVIEW_INVALID","The amendment capacity review could not be read.");}
     }));
 
   server.get<{Params:{offerId:string}}>("/booking-offers/:offerId/amendment-review",{

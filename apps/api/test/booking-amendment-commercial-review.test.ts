@@ -3,12 +3,7 @@ import test from "node:test";
 import type {Pool} from "pg";
 import {buildApi} from "../src/server.js";
 import {projectBookingAmendmentCommercialReview} from "../src/booking-amendment-commercial-review.js";
-const org="10000000-0000-0000-0000-00000000000a",actor="30000000-0000-0000-0000-00000000000a",offer="23000000-0000-4000-8000-00000000000a";
-function raw(){return{bookingId:org,bookingCode:"SYNTHETIC-REVIEW",bookingRevision:1,requestId:org,preparationId:org,sourceVersionId:org,sourceSnapshotId:org,sourceOfferRevisionId:org,sourceDraftRevisionId:org,
- draftId:org,draftRevisionId:org,draftRevisionNumber:3,offerId:offer,offerRevisionId:org,offerRevisionNumber:2,priceListRevisionId:org,cancellationPolicyRevisionId:org,approvalPolicyRevisionId:org,
- priceSummary:{currency:"EUR",subtotal:"9007199254740993.01",taxAmount:"0.00",totalAmount:"9007199254740993.01",privateCanary:"PRIVATE-REVIEW-CANARY"},
- requestedStart:"2027-02-21T12:30:00.123456+00:00",requestedEnd:"2027-02-21T14:30:00+00:00",timezone:"Europe/Sarajevo",validUntil:"2027-01-01T00:00:00Z",reviewFingerprint:"a".repeat(64),advisoryOnly:true,effectiveAmendment:false,
- sourceData:{privateAnswers:"PRIVATE-REVIEW-CANARY"},privateExplanation:"PRIVATE-REVIEW-CANARY"};}
+import {org,actor,offer,amendmentReviewRaw as raw} from "./fixtures/booking-amendment-review.js";
 test("amendment commercial review scopes the actor, remains read-only/no-store and projects exact decimal metadata",async()=>{
  let reads=0,denied=false;
  const client={async query(sql:string,values:readonly unknown[]=[]){assert.ok(!sql.includes("idempotency_records"));

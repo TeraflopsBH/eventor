@@ -67,6 +67,12 @@ for(const [index,engine] of [chromium,firefox].entries()){
   assert.equal(await customerTerms.locator('article').count(),2);assert.ok(!(await customerTerms.innerText()).includes('Keep this original answer'));
   assert.ok(!(await customerTerms.innerText()).includes('ciphertextBase64'));assert.ok((await customerTerms.locator('article').first().innerText()).includes(money(recordedPrice.totalAmount,recordedPrice.currency)));
 
+  const capacityPath='**/api/booking-offers/'+offerId+'/amendment-capacity-review';
+  const checkCapacity=()=>review.getByRole('button',{name:'Recheck date-only capacity',exact:true}).click();
+  await checkCapacity();await review.getByText('At the last review, the existing reservation footprint fits the proposed dates.',{exact:true}).waitFor();
+  await page.route(capacityPath,async route=>{const result=await route.fetch(),body=await result.json();body.data.supported=false;body.data.available=null;body.data.reasonCodes=['proposal_plan_changed'];await route.fulfill({response:result,json:body});});
+  await checkCapacity();await review.getByText('The physical plan has changed. Date-only capacity review does not cover this proposal.',{exact:true}).waitFor();await page.unroute(capacityPath);
+  await checkCapacity();await review.getByText('At the last review, the existing reservation footprint fits the proposed dates.',{exact:true}).waitFor();
   await page.route(contextPath,route=>route.fulfill({status:409,contentType:'application/problem+json',body:JSON.stringify({status:409,code:'BOOKING_AMENDMENT_SOURCE_UNAVAILABLE',title:'Stale',message:'Refresh required'})}));
   await review.getByRole('button',{name:'Check saved proposal context',exact:true}).click();
   await review.getByText('The saved proposal context needs a current check.',{exact:true}).waitFor();assert.equal(await review.getByText(checkedText,{exact:true}).count(),0);assert.equal(await customerTerms.count(),0);
@@ -120,6 +126,15 @@ for(const [index,engine] of [chromium,firefox].entries()){
   await editor.getByRole('button',{name:'Save as revision 4',exact:true}).waitFor();await page.unroute(contextPath);
   await editor.getByRole('button',{name:'Close',exact:true}).click();await editor.waitFor({state:'detached'});
   await section.getByRole('button',{name:'Open proposal draft',exact:true}).click();await editor.waitFor();await review.getByText('Saved proposal checked: offer revision 2, draft revision 3.',{exact:true}).waitFor();
+  await page.route(capacityPath,route=>route.fulfill({status:403,contentType:'application/problem+json',body:JSON.stringify({status:403,code:'FORBIDDEN',title:'Denied',message:'Access denied'})}));
+  await checkCapacity();await review.waitFor({state:'detached'});assert.equal(await pricing.count(),0);await editor.getByRole('button',{name:'Save as revision 4',exact:true}).waitFor();await page.unroute(capacityPath);
+  await editor.getByRole('button',{name:'Close',exact:true}).click();await editor.waitFor({state:'detached'});await section.getByRole('button',{name:'Open proposal draft',exact:true}).click();await editor.waitFor();await review.getByText('Saved proposal checked: offer revision 2, draft revision 3.',{exact:true}).waitFor();
+  let releaseCapacity,capacityReceived,capacityDelivered;const capacityGate=new Promise(resolve=>releaseCapacity=resolve),capacityReady=new Promise(resolve=>capacityReceived=resolve),capacityDone=new Promise(resolve=>capacityDelivered=resolve);
+  await page.route(capacityPath,async route=>{const result=await route.fetch();capacityReceived();await capacityGate;try{await route.fulfill({response:result});}finally{capacityDelivered();}});
+  await checkCapacity();await capacityReady;
+  try{await editor.getByRole('button',{name:'Close',exact:true}).click();await editor.waitFor({state:'detached'});}finally{releaseCapacity();}
+  await capacityDone;assert.equal(await review.count(),0);await page.unroute(capacityPath);
+  await section.getByRole('button',{name:'Open proposal draft',exact:true}).click();await editor.waitFor();await review.getByText('Saved proposal checked: offer revision 2, draft revision 3.',{exact:true}).waitFor();
   let releaseContext,contextReceived,contextDelivered;const contextGate=new Promise(resolve=>releaseContext=resolve),contextReady=new Promise(resolve=>contextReceived=resolve),contextDone=new Promise(resolve=>contextDelivered=resolve);
   await page.route(contextPath,async route=>{const result=await route.fetch();contextReceived();await contextGate;try{await route.fulfill({response:result});}finally{contextDelivered();}});
   await review.getByRole('button',{name:'Check saved proposal context',exact:true}).click();await contextReady;
@@ -156,6 +171,6 @@ for(const [index,engine] of [chromium,firefox].entries()){
   await page.route('**/api'+path+'?*',async route=>{const result=await route.fetch();const body=await result.json();await route.fulfill({response:result,json:{...body,data:{...body.data,canPrepareAmendment:false}}});});
   await page.getByRole('button',{name:'Promjene rezervacija',exact:true}).click();await panel.getByLabel('Pretraga oznake rezervacije',{exact:true}).fill(fixture.bookingCode);await panel.getByRole('button',{name:'Pretraži',exact:true}).click();await panel.getByLabel('Rezervacija',{exact:true}).selectOption(fixture.bookingId);await date.getByRole('button',{name:'Otvori pregled promjene termina',exact:true}).click();
   await date.getByRole('heading',{name:'Evidentirani zahtjevi za promjenu termina',exact:true}).waitFor();assert.equal(await date.getByRole('button',{name:'Pregledaj prijedlog izmjene',exact:true}).count(),0);assert.ok(await date.getByRole('button',{name:'Pročitaj zahtjev i privatno obrazloženje',exact:true}).count()>0);
-  assert.deepEqual(pageErrors,[]);await context.close();console.log(`PASS ${engine.name()} amendment staff: review without write, exact lost-reply retry, canonical revision/reopen and named internal pricing/discovery, recorded/proposed review with exact decimals, unknown/currency/stale cues, exact server context and customer-facing original/proposed terms with stale/mismatched/late cleanup, explicit prepared-price replacement with retained history/consent reset and source denial/late cleanup, original source retained, no ordinary offer controls, Bosnian mobile dates, denied-proof cleanup, late-reply fencing and booking-only affordances`);
+  assert.deepEqual(pageErrors,[]);await context.close();console.log(`PASS ${engine.name()} amendment staff: review without write, exact lost-reply retry, canonical revision/reopen and named internal pricing/discovery, recorded/proposed review with exact decimals, unknown/currency/stale cues, date-only capacity/unsupported/late cleanup and exact server/customer context with stale/mismatched cleanup, explicit prepared-price replacement with retained history/consent reset and source denial/late cleanup, original source retained, no ordinary offer controls, Bosnian mobile dates, denied-proof cleanup, late-reply fencing and booking-only affordances`);
  }finally{await browser.close();}
 }

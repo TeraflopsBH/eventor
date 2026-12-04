@@ -77,3 +77,5 @@ Read both decisions. ADR 0025 is accepted and supersedes only the blanket manage
 | [0048 — immutable offer space display labels](0048-booking-offer-space-label-snapshots.md) | Accepted bounded correction; local verification passed, integration pending | Snapshot new priced space labels and preserve unknown historical evidence; no amendment activation. |
 
 | [0049 — exact amendment customer-facing preview](0049-booking-amendment-customer-preview.md) | Accepted bounded read foundation; local verification passed, integration pending | Shared snapshot-only customer terms and exact original/proposal context; no recipient, issuance or fulfillment activation. |
+
+| [0050 — current date-only amendment capacity review](0050-booking-amendment-capacity-review.md) | Accepted bounded advisory foundation; local verification passed, integration pending | Reuse current source/target capacity owners for an exact physical time shift; no hold, action, recipient or effective replacement. |

@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import {computed} from "vue";
 import {useI18n} from "vue-i18n";
-import type {BookingCommercialSource,BookingOfferRecord,BookingAmendmentCommercialReview,BookingAmendmentCustomerPreview} from "../../api";
+import type {BookingCommercialSource,BookingOfferRecord,BookingAmendmentCommercialReview,BookingAmendmentCustomerPreview,BookingAmendmentCapacityReview} from "../../api";
 import BookingAmendmentCustomerTerms from "./BookingAmendmentCustomerTerms.vue";
 import {resolveLocale} from "../../i18n";
 import {formatDateTime} from "../../i18n/format";
 import {formatRecordedMoney} from "./amendment-review-presentation";
-const props=defineProps<{source:BookingCommercialSource|null;offer:BookingOfferRecord|null;draftRevisionId:string;loading:boolean;error:string;disabled:boolean;boundReview:BookingAmendmentCommercialReview|null;customerPreview:BookingAmendmentCustomerPreview["customerPreview"]|null;reviewLoading:boolean;reviewError:string}>();
-const emit=defineEmits<{refresh:[];review:[]}>();
+const props=defineProps<{source:BookingCommercialSource|null;offer:BookingOfferRecord|null;draftRevisionId:string;loading:boolean;error:string;disabled:boolean;boundReview:BookingAmendmentCommercialReview|null;customerPreview:BookingAmendmentCustomerPreview["customerPreview"]|null;reviewLoading:boolean;reviewError:string;capacityReview:BookingAmendmentCapacityReview|null;capacityLoading:boolean;capacityError:string}>();
+const emit=defineEmits<{refresh:[];review:[];capacity:[]}>();
 const {t,locale}=useI18n();
 const original=computed(()=>props.source?.currentSource?.priceSummary??null);
 const proposal=computed(()=>props.offer?.currentRevision??null);
@@ -64,6 +64,13 @@ function date(value:unknown):string{
     <BookingAmendmentCustomerTerms :preview="customerPreview"/>
    </details>
    <button type="button" class="button button-secondary" :disabled="loading||reviewLoading||disabled" @click="emit('review')">{{t('bookingAmendment.checkContext')}}</button>
+  </div>
+  <div v-if="proposal&&!stale" class="amendment-capacity-review" :aria-busy="capacityLoading">
+   <h6>{{t('bookingAmendment.capacityTitle')}}</h6><p>{{t('bookingAmendment.capacityHelp')}}</p>
+   <p v-if="capacityLoading" role="status">{{t('bookingAmendment.capacityChecking')}}</p>
+   <p v-else-if="capacityReview" role="status">{{t(!capacityReview.supported?'bookingAmendment.capacityUnsupported':capacityReview.available?'bookingAmendment.capacityAvailable':'bookingAmendment.capacityUnavailable')}}</p>
+   <p v-if="capacityError" role="alert" class="form-error">{{capacityError}}</p>
+   <button type="button" class="button button-secondary" :disabled="loading||reviewLoading||capacityLoading||disabled||!boundReview" @click="emit('capacity')">{{t('bookingAmendment.capacityCheck')}}</button>
   </div>
   <button type="button" class="button button-secondary" :disabled="loading||disabled" @click="emit('refresh')">{{t('bookingAmendment.refreshRecordedTerms')}}</button>
  </section>

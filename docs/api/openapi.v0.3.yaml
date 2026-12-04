@@ -70,6 +70,35 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '500': { $ref: '#/components/responses/InternalServerError' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /booking-offers/{offerId}/amendment-capacity-review:
+    get:
+      tags: [Booking Administration]
+      operationId: readBookingAmendmentCapacityReview
+      summary: Review current advisory date-only capacity for an exact saved proposal
+      description: >-
+        Existing independent organization commercial readers may review current feasibility
+        of a known proposal whose physical plan remains the exact recorded time shift.
+        Changed plans return unsupported/unknown availability. Reuses the existing
+        advisory capacity owner; no hold, action authority, recipient or release.
+        Private source/configuration/conflict records are excluded. No body/query fields.
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/POfferId'
+      responses:
+        '200':
+          description: Exact advisory commercial context, privately non-cacheable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingAmendmentCapacityReviewEnvelope'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /booking-offers/{offerId}/amendment-review:
     get:
       tags: [Booking Administration]
@@ -10214,6 +10243,26 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    BookingAmendmentCapacityReviewEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [reviewContext, supported, available, reasonCodes, reviewFingerprint, advisoryOnly, createsHold]
+          properties:
+            reviewContext: { $ref: '#/components/schemas/BookingAmendmentCommercialReviewEnvelope/properties/data' }
+            supported: { type: boolean }
+            available: { type: [boolean, "null"] }
+            reasonCodes:
+              type: array
+              maxItems: 1
+              items: { type: string, enum: [proposal_plan_changed] }
+            reviewFingerprint: { type: string, pattern: '^[a-f0-9]{64}$' }
+            advisoryOnly: { type: boolean, const: true }
+            createsHold: { type: boolean, const: false }
     BookingAmendmentCustomerPreviewEnvelope:
       type: object
       additionalProperties: false
