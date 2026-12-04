@@ -1297,3 +1297,8 @@ Private235 navigation follow-up:37 selected commercial owners/34 literal bodies,
 ##2026-12-04 — recipient287 post-merge baseline verified
 
 Fresh exact-commit check-run read at4e07fb88a51e64d67b0adc948ff6525fbf1138fe showed all five completed/success (OpenAPI, staff build/tests, systemd, PostgreSQL migrations/RLS/concurrency/browser, reachable-history secrets). Post contracts47384344817 and secrets47384344531 passed. Earlier same-exec expected-head merge at066d41c8fc06ec3a70e73b3f8d7c430b67810b0e and full-tree equality stand. Baseline advanced from286/schema233 to287/schema234 only after these results. Unit/pool288 still awaited its database check; private235 local tests and populated atomicity follow-up passed (`booking235-populated-atomicity.log`), without integration or broader acceptance credit.
+
+
+##2026-12-04 — ordering288 exact-head integration;235 carried intact
+
+Fresh all five required completed/success checks at7b2e6af0ff73ace8232275c8727c582c5c35d3d0 (contracts47385647680/secrets47385647703), correct base4e07fb88a51e64d67b0adc948ff6525fbf1138fe and CLEAN were inspected in the same execution as expected-head squash. Optional HTTPS/SMTP checks were skipped and receive no credit. PR288 merged at e83a82a63ce178166619a979e80ba5f7885bb2f9. Fetched main/whole tested-tree equality passed. Only the unpublished235 child was rebased; full pre/post-rebase child tree equality passed. Baseline remains verified287 pending288 post-merge checks. No published branch was rewritten.
