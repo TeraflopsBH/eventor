@@ -1,6 +1,6 @@
 # ADR 0055 — Exact amendment agreement issue context
 
-- Status: accepted bounded private context clarification under #112; local implementation and verification passed; integration pending.
+- Status: accepted bounded private context clarification under #112; local implementation and verification passed; merged PR292 after all five exact-head checks and whole-tree equality; post-merge verification pending.
 - Date:2026-12-04.
 - Related: ADR0047/0049–0051/0054; commercial workflow sections3–6.
 

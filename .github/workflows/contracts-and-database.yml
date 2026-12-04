@@ -725,6 +725,9 @@ jobs:
       - name: Verify private amendment agreement context and post-wait deadlines
         run: node apps/api/scripts/booking-amendment-agreement-context-smoke.mjs --synthetic-only
 
+      - name: Verify private amendment issue bindings and retained revocation
+        run: node apps/api/scripts/booking-amendment-issue-binding-smoke.mjs --synthetic-only
+
       - name: Verify initial confirmation catalog ordering and natural hold expiry
         run: node apps/api/scripts/booking-confirmation-pool-ordering-probe.mjs --rollback-only --expect-ordered
 
