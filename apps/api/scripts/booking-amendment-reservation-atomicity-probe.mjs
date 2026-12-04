@@ -49,15 +49,18 @@ async function waitForBlock(client,blocker){
  }
  assert.fail('Expected independently observed lock wait');
 }
-async function expiryOrdering(before){
- const resource=before.resources.find(r=>r.resource_pool_id);assert.ok(resource,'Synthetic pooled resource required');
+async function expiryOrdering(before,unit=false){
+ const resource=before.resources.find(r=>unit?r.resource_unit_id:r.resource_pool_id);assert.ok(resource,'Synthetic reservation required');
+ const pool=unit?(await writer.query('SELECT resource_pool_id FROM eogp.resource_units WHERE organization_id=$1 AND id=$2',[org,resource.resource_unit_id])).rows[0].resource_pool_id:resource.resource_pool_id;
  const reserve=(client,tag)=>client.query(`SELECT eogp.reserve_pooled_resource($1,$2,$3,NULL,NULL,
   $4::timestamptz+interval '40 days',$5::timestamptz+interval '40 days',1,
-  clock_timestamp()+interval '1 hour',$6)`,[org,resource.resource_pool_id,source.draft,resource.starts_at,resource.ends_at,tag]);
+  clock_timestamp()+interval '1 hour',$6)`,[org,pool,source.draft,resource.starts_at,resource.ends_at,tag]);
  await writer.query('BEGIN');await context(writer);
- const held=(await writer.query(`SELECT eogp.reserve_pooled_resource($1,$2,$3,NULL,NULL,
+ const held=(await writer.query(unit?`SELECT eogp.reserve_resource_unit($1,$2,$3,NULL,NULL,NULL,
+  $4::timestamptz+interval '40 days',$5::timestamptz+interval '40 days',
+  clock_timestamp()+interval '2 seconds',$6) id`:`SELECT eogp.reserve_pooled_resource($1,$2,$3,NULL,NULL,
   $4::timestamptz+interval '40 days',$5::timestamptz+interval '40 days',1,
-  clock_timestamp()+interval '2 seconds',$6) id`,[org,resource.resource_pool_id,source.draft,resource.starts_at,resource.ends_at,'ci-expiry-fixture-'+randomUUID()])).rows[0].id;
+  clock_timestamp()+interval '2 seconds',$6) id`,[org,unit?resource.resource_unit_id:pool,source.draft,resource.starts_at,resource.ends_at,'ci-expiry-fixture-'+randomUUID()])).rows[0].id;
  await writer.query('COMMIT');
  // Reproduce an unsafe prospective row-first replacement, not a staff command.
  await writer.query('BEGIN');await context(writer);
@@ -79,7 +82,7 @@ async function expiryOrdering(before){
  assert.deepEqual(await originalDomain(),before);
  // Pool first removes this exact cycle: cleanup and both reservations roll back.
  await writer.query('BEGIN');await context(writer);
- await writer.query('SELECT id FROM eogp.resource_pools WHERE organization_id=$1 AND id=$2 FOR UPDATE',[org,resource.resource_pool_id]);
+ await writer.query('SELECT id FROM eogp.resource_pools WHERE organization_id=$1 AND id=$2 FOR UPDATE',[org,pool]);
  await contender.query('BEGIN');await context(contender);
  const ordered=reserve(contender,'ci-expiry-ordered-contender-'+randomUUID()).then(result=>({result}),error=>({error}));
  try{
@@ -91,7 +94,7 @@ async function expiryOrdering(before){
  assert.deepEqual(await originalDomain(),before);
  await writer.query('BEGIN READ ONLY');await context(writer);
  try{assert.equal((await writer.query('SELECT status FROM eogp.resource_reservations WHERE organization_id=$1 AND id=$2',[org,held])).rows[0].status,'held');}finally{await writer.query('ROLLBACK');}
- console.log('PASS observed synthetic row/pool expiry deadlock; pool-first control completes; all attempts roll back and original protection is unchanged');
+ console.log(`PASS observed synthetic ${unit?'named-unit':'pooled'} row/pool expiry deadlock; pool-first control completes; all attempts roll back and original protection is unchanged`);
 }
 try{
  await Promise.all([writer.connect(),reader.connect(),contender.connect()]);for(const c of [writer,reader,contender]){await c.query('SET ROLE eventor_owner');await c.query("SET timezone='UTC'");await c.query("SET statement_timeout='10s'");}
@@ -125,5 +128,6 @@ try{
  }finally{await writer.query('ROLLBACK');await writer.query(`DROP TRIGGER IF EXISTS ${hook} ON eogp.resource_reservations`);await writer.query(`DROP FUNCTION IF EXISTS eogp.${hook}()`);}
  assert.deepEqual(await originalDomain(),before);console.log('PASS deferred failure rollback preserves original booking/source/history/protection; no candidate was committed');
  await expiryOrdering(before);
+ await expiryOrdering(before,true);
  console.log('LIMIT engineering mechanics only: no authorization/customer/approval/source activation, global lock-order, live fulfillment or recovery acceptance');
 }finally{await writer.query('ROLLBACK').catch(()=>{});await contender.query('ROLLBACK').catch(()=>{});await reader.query('ROLLBACK').catch(()=>{});await Promise.allSettled([writer.end(),reader.end(),contender.end()]);}
