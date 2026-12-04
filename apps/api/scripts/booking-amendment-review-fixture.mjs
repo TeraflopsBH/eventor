@@ -1,0 +1,30 @@
+// Shared canonical synthetic fixture; no caller-supplied booking or live tenant.
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {randomUUID} from 'node:crypto';
+import {encryptContactValue} from '../dist/src/contact-crypto.js';
+export async function createAmendmentCommercialFixture(owner,{org,key,sourceSeconds=null,targetSeconds=null}){
+ assert.equal(org,'11111111-1111-4111-8111-111111111111');
+ await owner.query("SELECT set_config('app.organization_id',$1,false)",[org]);
+ assert.match((await owner.query('SELECT slug FROM eogp.organizations WHERE id=$1',[org])).rows[0]?.slug??'',/^ci[-_]/);
+ const values={fixture:'synthetic bound commercial review',requested:{},answer:'Synthetic retained answer'};
+ const envelope={schemaVersion:1,encryption:'ECP1',contactKind:'other',ciphertextBase64:encryptContactValue(JSON.stringify(values),key,{organizationId:org,contactKind:'other'}).toString('base64')};
+ let sql=await readFile(new URL('../../../tests/database/booking_commercial_end_to_end_snapshot_smoke.sql',import.meta.url),'utf8');
+ const end="  v_booking_id:=(v_confirmation->>'bookingId')::uuid;";assert.equal(sql.split(end).length,2);sql=sql.slice(0,sql.indexOf(end)+end.length);
+ for(const id of ['dddddddd-4444-4444-8444-dddddddddddd','dddddddd-dddd-4ddd-8ddd-dddddddddddd','cccccccc-3333-4333-8333-cccccccccccc','cccccccc-cccc-4ccc-8ccc-cccccccccccc'])sql=sql.replaceAll(id,randomUUID());
+ const tag=randomUUID().slice(0,8);sql=sql.replaceAll('CI-',`CI-${tag}-`).replaceAll('ci-',`ci-${tag}-`).split('\n').filter(line=>!line.startsWith('\\')).join('\n');
+ const columns='id,organization_id,draft_id,revision_number,values_snapshot,timezone_name,';assert.equal(sql.split(columns).length,2);sql=sql.replace(columns,'id,organization_id,draft_id,revision_number,values_snapshot,requested_start,requested_end,timezone_name,');
+ const original="v_draft_revision_id,v_org,v_draft_id,1,'{\"fixture\":\"commercial-snapshot\"}',";assert.equal(sql.split(original).length,2);sql=sql.replace(original,`v_draft_revision_id,v_org,v_draft_id,1,'${JSON.stringify(envelope).replaceAll("'","''")}',v_space_starts_at,v_space_ends_at,`);
+ if(sourceSeconds!==null){sql=sql.replace("v_space_starts_at timestamptz := clock_timestamp()+interval '10 days';",`v_space_starts_at timestamptz := clock_timestamp()+interval '${sourceSeconds} seconds';`).replace("v_space_ends_at timestamptz := clock_timestamp()+interval '10 days 8 hours';",`v_space_ends_at timestamptz := clock_timestamp()+interval '${sourceSeconds} seconds 8 hours';`);}
+ sql+="\n PERFORM set_config('app.ci_bound_review',jsonb_build_object('booking',v_booking_id,'creator',v_creator,'originalDraft',v_draft_id,'originalRevision',v_draft_revision_id,'price',v_price_revision_2,'policy',v_cancellation_revision_2,'approval',v_approval_revision_2)::text,false);END;$test$;";
+ await owner.query(sql);const s=(await owner.query("SELECT current_setting('app.ci_bound_review')::jsonb data")).rows[0].data;
+ await owner.query("SELECT set_config('app.organization_id',$1,true),set_config('app.actor_membership_id',$2,true)",[org,s.creator]);
+ const target=(await owner.query(`SELECT (clock_timestamp()+interval '${targetSeconds===null?'20 days':targetSeconds+' seconds'}')::text at`)).rows[0].at;
+ const preview=(await owner.query('SELECT eogp.preview_booking_date_change($1,$2,$3,$4) result',[org,s.booking,s.creator,target])).rows[0].result;assert.equal(preview.available,true);
+ const request=(await owner.query('SELECT eogp.record_booking_date_change($1,$2,$3,$4,$5,$6) result',[org,s.booking,s.creator,target,preview.reviewFingerprint,Buffer.concat([Buffer.from('EV1'),Buffer.alloc(40,8)])])).rows[0].result;
+ const preparation=(await owner.query('SELECT eogp.read_booking_date_amendment_preparation($1,$2,$3,$4,true) result',[org,s.booking,request.requestId,s.creator])).rows[0].result;
+ const encrypted=encryptContactValue(JSON.stringify({...values,requested:{startAt:preparation.requestedStart,endAt:preparation.requestedEnd,timezone:preparation.timezone}}),key,{organizationId:org,contactKind:'other'});
+ const created=(await owner.query("SELECT eogp.create_booking_date_amendment_draft($1,$2,$3,$4,$5,$6,'Synthetic exact commercial context') result",[org,s.booking,request.requestId,s.creator,preparation.reviewFingerprint,encrypted])).rows[0].result;
+ const priced=(await owner.query("SELECT eogp.save_booking_offer_revision($1,$2,$3,NULL,$4,$5,$6,'USD','exclusive',clock_timestamp()+interval '2 days','[{\"itemCode\":\"ROOM\",\"quantity\":1}]','[]',0,'Synthetic bound review prices',false) result",[org,created.draftRevisionId,s.creator,s.price,s.policy,s.approval])).rows[0].result;
+ await owner.query('COMMIT');return{...s,request:request.requestId,draft:created.draftId,draftRevision:created.draftRevisionId,offer:priced.offerId,offerRevision:priced.offerRevisionId};
+}
