@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import pg from 'pg';
 import {createUnconfirmedCommercialFixture} from './booking-amendment-review-fixture.mjs';
-assert.deepEqual(process.argv.slice(2),['--rollback-only']);
+const orderedMode=process.argv.includes('--expect-ordered');
+assert.deepEqual(process.argv.slice(2),orderedMode?['--rollback-only','--expect-ordered']:['--rollback-only']);
 const runtimeUrl=process.env.DATABASE_URL_RUNTIME??process.env.RUNTIME_URL;
 assert.ok(process.env.MIGRATOR_URL&&runtimeUrl,'Set isolated synthetic migrator/runtime connections');
 const org='11111111-1111-4111-8111-111111111111',key=Buffer.alloc(32,81);
@@ -39,14 +40,24 @@ try{
  await confirmer.query('BEGIN');await context(confirmer,a);const pending=confirm(a).then(result=>({result}),error=>({error}));
  try{
   await waitBlocked(confirmer,allocator);assert.deepEqual(await domain(a),beforeA);
-  await allocator.query('SAVEPOINT confirmation_row_observation');await assert.rejects(allocator.query('SELECT id FROM eogp.resource_reservations WHERE organization_id=$1 AND id=$2 FOR UPDATE NOWAIT',[org,resource.id]),e=>e.code==='55P03');await allocator.query('ROLLBACK TO SAVEPOINT confirmation_row_observation');
+  await allocator.query('SAVEPOINT confirmation_row_observation');
+  if(orderedMode)assert.equal((await allocator.query('SELECT id FROM eogp.resource_reservations WHERE organization_id=$1 AND id=$2 FOR UPDATE NOWAIT',[org,resource.id])).rowCount,1);
+  else await assert.rejects(allocator.query('SELECT id FROM eogp.resource_reservations WHERE organization_id=$1 AND id=$2 FOR UPDATE NOWAIT',[org,resource.id]),e=>e.code==='55P03');
+  await allocator.query('ROLLBACK TO SAVEPOINT confirmation_row_observation');
   const ms=(await observer.query('SELECT greatest(0,extract(epoch FROM $1::timestamptz-clock_timestamp())*1000)::float8 ms',[expiry])).rows[0].ms;await new Promise(resolve=>setTimeout(resolve,ms+80));
   const other=await allocate(b,resource).then(result=>({result}),error=>({error}));await allocator.query('ROLLBACK');const outcome=await pending;
-  assert.ok([other.error?.code,outcome.error?.code].includes('40P01'),'Actual confirmation/cleanup calls must reproduce the controlled cycle');for(const value of[other,outcome])if(value.error)assert.equal(value.error.code,'40P01');
+  if(orderedMode){assert.equal(other.error,undefined);assert.equal(outcome.error?.code,'23P01','Natural hold expiry must reject the entire confirmation through its existing count guard');}
+  else{assert.ok([other.error?.code,outcome.error?.code].includes('40P01'),'Actual confirmation/cleanup calls must reproduce the controlled cycle');for(const value of[other,outcome])if(value.error)assert.equal(value.error.code,'40P01');}
  }finally{await allocator.query('ROLLBACK');await confirmer.query('ROLLBACK');}
  assert.deepEqual(await domain(a),beforeA);assert.deepEqual(await domain(b),beforeB);
- console.log('PASS controlled actual initial-confirmation/reservation-cleanup cycle after natural hold expiry; either deadlock victim; command row effects roll back');
+ console.log(orderedMode?'PASS actual initial confirmation waits on pool without retaining held row; cleanup completes; natural expiry rejects confirmation with23P01; all command effects roll back':'PASS controlled actual initial-confirmation/reservation-cleanup cycle after natural hold expiry; either deadlock victim; command row effects roll back');
  [a,b]=await pair();resource=await pool(a);beforeA=await domain(a);beforeB=await domain(b);
+ if(orderedMode){
+  await allocator.query('BEGIN');await context(allocator,b);await allocator.query('SELECT id FROM eogp.resource_pools WHERE organization_id=$1 AND id=$2 FOR UPDATE',[org,resource.pool]);
+  await confirmer.query('BEGIN');await context(confirmer,a);const positive=confirm(a).then(result=>({result}),error=>({error}));
+  try{await waitBlocked(confirmer,allocator);assert.deepEqual(await domain(a),beforeA);await allocator.query('ROLLBACK');const outcome=await positive;assert.equal(outcome.error,undefined);assert.equal(outcome.result.rows[0].data.status,'confirmed');assert.deepEqual(await domain(a),beforeA);}
+  finally{await allocator.query('ROLLBACK');await confirmer.query('ROLLBACK');}
+ }else{
  await control.query('BEGIN');await context(control,a);
  await control.query('SELECT id FROM eogp.booking_drafts WHERE organization_id=$1 AND id=$2 FOR UPDATE',[org,a.originalDraft]);
  await control.query('SELECT id FROM eogp.booking_offers WHERE organization_id=$1 AND draft_id=$2 ORDER BY id FOR UPDATE',[org,a.originalDraft]);
@@ -55,7 +66,22 @@ try{
  await allocator.query('BEGIN');await context(allocator,b);const ordered=allocate(b,resource).then(result=>({result}),error=>({error}));
  try{await waitBlocked(allocator,control);const result=(await confirm(a,control)).rows[0].data;assert.equal(result.status,'confirmed');assert.deepEqual(await domain(a),beforeA);await control.query('ROLLBACK');const outcome=await ordered;assert.equal(outcome.error,undefined);assert.equal(outcome.result.rowCount,1);}
  finally{await control.query('ROLLBACK');await allocator.query('ROLLBACK');}
+ }
  assert.deepEqual(await domain(a),beforeA);assert.deepEqual(await domain(b),beforeB);
- console.log('PASS parent/unit/pool pre-acquisition control permits actual initial confirmation and competing allocation; both roll back, original drafts/offers/holds/history preserved');
- console.log('LIMIT controlled synthetic acquisition evidence only; no live incident, runtime fix, global protocol or recovery/fulfillment acceptance');
+ console.log(orderedMode?'PASS actual runtime confirmation completes after pool wait with valid holds; no manual prelocks; original drafts/offers/holds/history preserved after rollback':'PASS parent/unit/pool pre-acquisition control permits actual initial confirmation and competing allocation; both roll back, original drafts/offers/holds/history preserved');
+ if(orderedMode)for(const target of ['unit','pool']){
+  [a,b]=await pair();resource=await pool(a);beforeA=await domain(a);
+  await observer.query('BEGIN');await observer.query('SET LOCAL ROLE eventor_owner');await context(observer,a);
+  const unit=(await observer.query("SELECT resource_unit_id id FROM eogp.resource_reservations WHERE organization_id=$1 AND booking_draft_revision_id=$2 AND status='held' AND resource_unit_id IS NOT NULL ORDER BY resource_unit_id LIMIT 1",[org,a.originalRevision])).rows[0]?.id;assert.ok(unit);
+  const grants=await observer.query("UPDATE eogp.user_role_grants SET expires_at=clock_timestamp()+interval '2 seconds' WHERE organization_id=$1 AND membership_id=$2 AND revoked_at IS NULL AND expires_at IS NULL RETURNING id,expires_at::text deadline",[org,a.creator]);assert.ok(grants.rowCount);
+  await observer.query('COMMIT');
+  await allocator.query('BEGIN');await context(allocator,b);await allocator.query(target==='unit'?'SELECT id FROM eogp.resource_units WHERE organization_id=$1 AND id=$2 FOR UPDATE':'SELECT id FROM eogp.resource_pools WHERE organization_id=$1 AND id=$2 FOR UPDATE',[org,target==='unit'?unit:resource.pool]);
+  await confirmer.query('BEGIN');await context(confirmer,a);const expired=confirm(a).then(result=>({result}),error=>({error}));
+  try{await waitBlocked(confirmer,allocator);const ms=(await observer.query('SELECT greatest(0,extract(epoch FROM $1::timestamptz-clock_timestamp())*1000)::float8 ms',[grants.rows[0].deadline])).rows[0].ms;await new Promise(resolve=>setTimeout(resolve,ms+80));await allocator.query('ROLLBACK');assert.equal((await expired).error?.code,'42501');}
+  finally{await allocator.query('ROLLBACK');await confirmer.query('ROLLBACK');}
+  assert.deepEqual(await domain(a),beforeA);
+  await observer.query('BEGIN');await observer.query('SET LOCAL ROLE eventor_owner');await context(observer,a);await observer.query('UPDATE eogp.user_role_grants SET expires_at=NULL WHERE organization_id=$1 AND id=ANY($2::uuid[])',[org,grants.rows.map(r=>r.id)]);await observer.query('COMMIT');
+  console.log(`PASS actual initial confirmation rejects natural organization grant expiry after observed ${target} wait; booking/commercial/reservation/history effects unchanged`);
+ }
+ console.log('LIMIT controlled synthetic acquisition evidence only; no live incident, universal protocol or recovery/fulfillment acceptance');
 }finally{await control.query('ROLLBACK').catch(()=>{});await confirmer.query('ROLLBACK').catch(()=>{});await allocator.query('ROLLBACK').catch(()=>{});await Promise.allSettled([observer.end(),allocator.end(),confirmer.end(),control.end()]);}

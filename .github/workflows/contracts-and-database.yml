@@ -716,6 +716,9 @@ jobs:
       - name: Verify explicit amendment recipient authorization and retained receipts
         run: node apps/api/scripts/booking-amendment-recipient-authorization-smoke.mjs --synthetic-only
 
+      - name: Verify initial confirmation catalog ordering and natural hold expiry
+        run: node apps/api/scripts/booking-confirmation-pool-ordering-probe.mjs --rollback-only --expect-ordered
+
       - name: Probe rollback-only reservation replacement mechanics
         run: node apps/api/scripts/booking-amendment-reservation-atomicity-probe.mjs --rollback-only
 
