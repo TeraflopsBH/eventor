@@ -981,6 +981,8 @@ export default {
     "proposalNotPriced": "Save proposal prices to review the priced terms.",
     "differentCurrencies": "The currencies differ. No exchange rate or price difference is inferred.",
     "refreshRecordedTerms": "Refresh recorded terms",
+    "replacePreparedPrices": "Replace the current prepared prices and keep their history",
+    "replacePreparedPricesRequired": "Review and explicitly select replacement of the current prepared prices before saving.",
     "savePricing": "Save proposal prices",
     "pricingTitle": "Internal proposal pricing",
     "pricingHelp": "Prepare prices for this proposal revision. The original booking remains in effect. Customer delivery, formal approval and confirmation require separate reviewed steps.",

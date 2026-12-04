@@ -981,6 +981,8 @@ export default {
     "proposalNotPriced": "Sačuvajte cijene prijedloga za pregled komercijalnih uslova.",
     "differentCurrencies": "Valute se razlikuju. Kurs i razlika u cijeni se ne pretpostavljaju.",
     "refreshRecordedTerms": "Osvježi evidentirane uslove",
+    "replacePreparedPrices": "Zamijeni trenutne pripremljene cijene i zadrži njihovu historiju",
+    "replacePreparedPricesRequired": "Prije čuvanja pregledajte i izričito odaberite zamjenu trenutnih pripremljenih cijena.",
     "savePricing": "Sačuvaj cijene prijedloga",
     "pricingTitle": "Interna priprema cijena prijedloga",
     "pricingHelp": "Pripremite cijene za ovu reviziju prijedloga. Izvorna rezervacija ostaje na snazi. Slanje klijentu, formalno odobrenje i potvrda zahtijevaju zasebne pregledane korake.",
