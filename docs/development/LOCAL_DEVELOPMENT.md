@@ -165,7 +165,7 @@ node apps/api/scripts/booking-amendment-impact-inventory.mjs --commercial
 node apps/api/scripts/booking-amendment-impact-inventory.mjs --commercial --json
 ```
 
-Use an existing isolated database with `DATABASE_URL_RUNTIME` set privately. The script reads catalog metadata in an enforced read-only transaction, never application records or connection details. It reports exact body-source candidates separately from textual function-transformation candidates; neither proves activation, the applied ledger or complete dependencies. The default mode retains the original snapshot/constraint inventory. See the [runtime audit](BOOKING_AMENDMENT_RUNTIME_AUDIT.md) for remaining adapters and limits.
+Use an existing isolated database with `DATABASE_URL_RUNTIME` set privately. The script reads catalog metadata in an enforced read-only transaction, never application records or connection details. Its commercial mode includes the bound context/current-authority and existing booking-contact/notice preview/queue owners. It reports exact body-source candidates separately from textual function-transformation candidates; neither proves activation, the applied ledger or complete dependencies. The default mode retains the original snapshot/constraint inventory. See the [runtime audit](BOOKING_AMENDMENT_RUNTIME_AUDIT.md) for remaining adapters and limits.
 
 Use focused local checks during development, then run `check.sh full` before a
 pull request. This is the full application check, not complete CI parity.
