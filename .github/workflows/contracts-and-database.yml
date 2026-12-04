@@ -713,6 +713,9 @@ jobs:
       - name: Verify date-only amendment capacity and unsupported physical plans
         run: node apps/api/scripts/booking-amendment-commercial-review-smoke.mjs --capacity-review
 
+      - name: Probe rollback-only reservation replacement mechanics
+        run: node apps/api/scripts/booking-amendment-reservation-atomicity-probe.mjs --rollback-only
+
       - name: Verify complete initial commercial source coverage
         run: psql "$MIGRATOR_URL" -v ON_ERROR_STOP=1 -f tests/database/booking_commercial_source_backfill.sql
 
