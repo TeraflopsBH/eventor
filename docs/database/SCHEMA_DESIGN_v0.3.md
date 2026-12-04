@@ -802,3 +802,7 @@ No public credential, ordinary-offer purpose guard, approval/customer decision, 
 ## Retained amendment recipient history (private237)
 
 [ADR0054](../decisions/0054-booking-amendment-recipient-history.md) adds only `read_booking_amendment_recipient_history(uuid,uuid,uuid,uuid)`. It validates current organization management and known amendment/booking/offer lineage, reads immutable journal snapshots with a bounded exclusive event cursor, audits access and rechecks authority. No current source/deadline/contact identity is substituted into history; no selection proof, table/data backfill or old routine change. Current-recipient commands, public-purpose guards and original facts remain intact. Published1–236 remain frozen.
+
+## Private amendment issue context (private238)
+
+[ADR0055](../decisions/0055-booking-amendment-agreement-issue-context.md) adds only a private invoker helper, `booking_amendment_agreement_issue_context(uuid,uuid,uuid)`. It composes existing exact customer/commercial context and advisory capacity, serializes the recipient journal, verifies the selected recorded/current identity and rechecks source/authority after its audit. The proof binds actor/source/terms/selection/identity and excludes advisory capacity. No table/data backfill, old routine change, runtime execution grant, API, credential or effective transition. Published1–237 remain frozen.

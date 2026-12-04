@@ -1,6 +1,6 @@
 # Architectural decision status and supersession index
 
-**Date:** 2026-12-04. All54 decisions are accepted as design records. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
+**Date:** 2026-12-04. All55 decisions are accepted as design records. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
 
 | ADR | Design status | Relationship / implementation caveat |
 |---|---|---|
@@ -86,3 +86,5 @@ Read both decisions. ADR 0025 is accepted and supersedes only the blanket manage
 | [0053 — draft reservation parent order](0053-booking-draft-reservation-parent-order.md) | Accepted bounded clarification; local verification passed, integration pending | Draft-target resource primitives serialize on the draft before catalog locks; preserve book/maintenance targets and existing eligibility. |
 
 | [0054 — retained amendment recipient history](0054-booking-amendment-recipient-history.md) | Accepted bounded retained read; local verification passed, integration pending | Known-offer immutable contact/revision history under current management, distinct from present action authority and future issued-link revocation. |
+
+| [0055 — exact amendment agreement issue context](0055-booking-amendment-agreement-issue-context.md) | Accepted bounded private composition; local verification passed, integration pending | Exact actor/source/customer/recipient context for a future reviewed issuer; no runtime grant, credential or no-hold policy. |

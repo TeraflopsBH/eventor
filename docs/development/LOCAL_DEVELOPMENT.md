@@ -268,3 +268,8 @@ On an isolated synthetic schema235 database, run `node apps/api/scripts/booking-
 ### Retained recipient history
 
 Run `node apps/api/scripts/booking-amendment-recipient-history-smoke.mjs --synthetic-only` against an isolated237 database after building the API. It creates synthetic proposals, records, contact edits and repricing to prove retained snapshots and cursor isolation; it observes three natural authority-expiry waits and natural offer/original-source expiry. The separate234 current-recipient suite still covers current action proofs/deadlines; it delegates only the new reader's explicit ACL to237 coverage. The amendment browser wrapper exercises real history reads and authenticated pagination records, rejected/mismatched and late responses and Bosnian mobile dates. Build before serving; never rebuild a browser's active distribution. Keep owner preview off and avoid reseeding the old canonical expiry-count fixture after engineering probes.
+
+
+### Private agreement context
+
+`node apps/api/scripts/booking-amendment-agreement-context-smoke.mjs --synthetic-only` requires isolated238 migrator/runtime roles. It calls a private helper through controlled owner execution with explicit actor context, verifies actual runtime denial, and exercises12 independently observed added wait/expiry cases plus exact actor/contact/journal/revision binding. Every rejected constructor rolls back its nested read audits. Run canonical core fixtures before engineering expiry probes, as above. This is neither a public agreement nor staff API authorization test, and creates no hold or credential. No owner preview is started.

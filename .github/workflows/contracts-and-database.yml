@@ -722,6 +722,9 @@ jobs:
       - name: Verify retained amendment recipient history and post-wait authority
         run: node apps/api/scripts/booking-amendment-recipient-history-smoke.mjs --synthetic-only
 
+      - name: Verify private amendment agreement context and post-wait deadlines
+        run: node apps/api/scripts/booking-amendment-agreement-context-smoke.mjs --synthetic-only
+
       - name: Verify initial confirmation catalog ordering and natural hold expiry
         run: node apps/api/scripts/booking-confirmation-pool-ordering-probe.mjs --rollback-only --expect-ordered
 
