@@ -239,3 +239,9 @@ scripts/admin/provision-staff-membership.sh --email staff@example.invalid --orga
 ```
 
 This is a deliberate host operation for an existing active account and active organization. It creates one active membership and an operator-attributed private audit receipt, with no role grants or credential changes. Existing memberships in every state are refused; review suspension/restoration or invited/revoked access through its own workflow. After explicit role assignment, the person uses the same email/password and named workspace selector. Existing sessions and other memberships are retained. This tool does not send an invitation, prove mailbox ownership or set up missing credentials. See ADR 0020.
+
+### Isolated proposal review browser captures
+
+After preparing an isolated synthetic proposal database and building the API/staff web, `scripts/dev/run-booking-amendment-acceptance.sh` starts test services on8081/4174 and stops them on exit. Supply the existing migrator/auth/runtime test connections; missing service keys are generated ephemerally (configured CI values are retained), while the fixture's contact-encryption key remains explicit. This is separate from the owner preview.
+
+For synthetic Bosnian mobile captures, create an ignored directory and set `EVENTOR_REVIEW_CAPTURE_DIR` to its absolute path beneath `.eventor-dev/captures/`. The runner mounts only that directory writable for the browser and creates one image per engine. The option is absent by default; captures must never contain real guest/customer data. No database connection strings or keys are printed.

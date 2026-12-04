@@ -9,6 +9,13 @@ node apps/api/scripts/booking-amendment-staff-fixture.mjs
 export EVENTOR_AMENDMENT_BROWSER_FIXTURE="$(cat "$fixture_file")"
 # The isolated source fixture uses this synthetic authenticated-encryption key.
 export EVENTOR_CONTACT_ENCRYPTION_KEY="$(node -e 'process.stdout.write(Buffer.alloc(32,81).toString("base64"))')"
+# Isolated test services can generate ephemeral keys; configured CI keys survive.
+for eventor_key_name in EVENTOR_AUTH_FINGERPRINT_KEY EVENTOR_PUBLIC_INQUIRY_FINGERPRINT_KEY EVENTOR_FIELD_ENCRYPTION_KEY EVENTOR_DELIVERY_CREDENTIALS_KEY EVENTOR_BOOKING_CAPABILITY_KEY; do
+ if [[ -z "${!eventor_key_name:-}" ]]; then
+  printf -v "$eventor_key_name" '%s' "$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("base64"))')"
+  export "$eventor_key_name"
+ fi
+done
 export HOST=127.0.0.1 PORT=8081 EVENTOR_API_PROXY_TARGET=http://127.0.0.1:8081
 export EVENTOR_ALLOWED_ORIGINS=http://localhost:4174 EVENTOR_AMENDMENT_BROWSER_BASE_URL=http://localhost:4174
 node apps/api/dist/src/main.js > /tmp/eventor-amendment-api.log 2>&1 &

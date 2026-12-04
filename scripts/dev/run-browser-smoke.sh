@@ -125,8 +125,20 @@ case "${1:-}" in
 esac
 
 browser_env=()
+browser_mounts=()
 if [[ "${1:-}" == booking-amendment ]]; then
   browser_env+=(--env "EVENTOR_AMENDMENT_BROWSER_FIXTURE=${EVENTOR_AMENDMENT_BROWSER_FIXTURE:?Prepare the synthetic amendment fixture}")
+  if [[ -n "${EVENTOR_REVIEW_CAPTURE_DIR:-}" ]]; then
+    capture_dir="$(realpath "$EVENTOR_REVIEW_CAPTURE_DIR")"
+    [[ "$capture_dir" == "$repo/.eventor-dev/captures/"* && -d "$capture_dir" ]] || {
+      printf 'Use an existing ignored .eventor-dev/captures subdirectory for synthetic review captures.\n' >&2
+      exit 2
+    }
+    chmod g+rwx "$capture_dir"
+    browser_env+=(--env EVENTOR_REVIEW_CAPTURE_DIR=/captures)
+    browser_mounts+=(--group-add "$(stat -c '%g' "$capture_dir")")
+    browser_mounts+=(--mount "type=bind,source=$capture_dir,target=/captures")
+  fi
 fi
 if [[ -v "$base_url_env" ]]; then
   browser_env+=(--env "$base_url_env=${!base_url_env}")
@@ -136,5 +148,5 @@ docker run --rm --init --network host --shm-size=256m \
   --user pwuser --cap-drop ALL --security-opt no-new-privileges \
   --mount "type=bind,source=$repo/apps/api/scripts,target=/work/scripts,readonly" \
   --mount "type=bind,source=$repo/apps/api/node_modules,target=/work/node_modules,readonly" \
-  --workdir /work --env HOME=/home/pwuser "${browser_env[@]}" \
+  --workdir /work --env HOME=/home/pwuser "${browser_env[@]}" "${browser_mounts[@]}" \
   "$playwright_image" node "scripts/$script"
