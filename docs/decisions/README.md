@@ -68,6 +68,8 @@ Read both decisions. ADR 0025 is accepted and supersedes only the blanket manage
 
 | [0044 — date-amendment draft preparation](0044-booking-date-amendment-draft-preparation.md) | Accepted bounded foundation verified in PR273; staff226 verified in PR274 | Separate canonical encrypted proposal and private preparation provenance; original booking/reservations retained, public issuance and ordinary confirmation blocked; staff workflow/effective amendment remain open. |
 
-| [0045 — customer offer post-wait deadline](0045-booking-offer-customer-deadline.md) | Accepted bounded correction; local verification passed, integration pending | Refresh the fresh-action clock after owning locks; preserve exact committed receipts and ordinary expired410 transition. No amendment activation. |
+| [0045 — customer offer post-wait deadline](0045-booking-offer-customer-deadline.md) | Accepted bounded correction; verified integration in PR278 | Refresh the fresh-action clock after owning locks; preserve exact committed receipts and ordinary expired410 transition. No amendment activation. |
 
-| [0046 — offer review and approval current authority](0046-booking-offer-approval-authority.md) | Accepted bounded correction; local verification passed, integration pending | Preserve existing independent commercial audiences and pinned approval behavior; current authority after owning waits and exact cached-receipt checks. No amendment activation. |
+| [0046 — offer review and approval current authority](0046-booking-offer-approval-authority.md) | Accepted bounded correction; verified integration in PR279 | Preserve existing independent commercial audiences and pinned approval behavior; current authority after owning waits and exact cached-receipt checks. No amendment activation. |
+
+| [0047 — exact amendment commercial review context](0047-booking-amendment-commercial-review.md) | Accepted bounded read foundation; local verification passed, integration pending | Bind exact current source/request/draft/offer context for independent commercial readers; no issuance/customer/approval/fulfillment activation. |
