@@ -1311,6 +1311,12 @@ export interface BookingAmendmentCommercialReview {
  priceListRevisionId:string;cancellationPolicyRevisionId:string;approvalPolicyRevisionId:string;priceSummary:BookingCommercialPriceSummary;
  requestedStart:string;requestedEnd:string;timezone:string;validUntil:string;reviewFingerprint:string;advisoryOnly:true;effectiveAmendment:false;
 }
+export interface BookingAmendmentCustomerPreview {
+ reviewContext:BookingAmendmentCommercialReview;reviewFingerprint:string;
+ customerPreview:{purpose:"booking_amendment";bookingCode:string|null;proposalOnly:true;
+ original:{priceSummary:BookingCommercialPriceSummary;terms:PublicBookingOffer["terms"]};
+ proposal:{priceSummary:BookingCommercialPriceSummary;terms:PublicBookingOffer["terms"]}};
+}
 export type BookingNoticeEmailStatus="queued"|"sending"|"sent"|"failed"|"uncertain";
 export type BookingContactRole="requester"|"organizer"|"contracting_party"|"payer"|"billing_contact"|"authorized_booking_contact";
 export interface BookingNoticeEmailContact {contactId:string;partyRole:BookingContactRole;displayName:string|null;email:string|null;isPrimary:boolean;usable:boolean}
@@ -2417,6 +2423,7 @@ export const api = {
       { method: "POST", body: {}, idempotent: true },
     ),
 
+  readBookingAmendmentCustomerPreview:(offerId:string)=>request<Envelope<BookingAmendmentCustomerPreview>>(`/booking-offers/${encodeURIComponent(offerId)}/amendment-customer-preview`),
   readBookingAmendmentCommercialReview:(offerId:string)=>request<Envelope<BookingAmendmentCommercialReview>>(`/booking-offers/${encodeURIComponent(offerId)}/amendment-review`),
   readBookingCommercialSource:(bookingId:string)=>request<Envelope<BookingCommercialSource>>(`/bookings/${encodeURIComponent(bookingId)}/commercial-source`),
   getBookingNoticeEmailContacts:(bookingId:string,offset=0)=>request<Envelope<{contacts:BookingNoticeEmailContact[];nextOffset:number|null}>>(`/bookings/${encodeURIComponent(bookingId)}/notice-email-contacts?offset=${offset}`),

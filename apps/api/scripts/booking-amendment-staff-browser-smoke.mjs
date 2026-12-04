@@ -59,14 +59,19 @@ for(const [index,engine] of [chromium,firefox].entries()){
   const reference=await context.request.get(base+'/api/booking-drafts/'+proposalDraftId+'/offer-reference');assert.equal(reference.status(),200);const offerId=(await reference.json()).data.offerId;assert.ok(offerId);
   const priced=await context.request.get(base+'/api/booking-offers/'+offerId);assert.equal(priced.status(),200,await priced.text());const terms=(await priced.json()).data.currentRevision;
   assert.equal(terms.state,'draft');assert.equal(terms.issuedAt,null);assert.equal(terms.acceptedAt,null);assert.equal(terms.draftRevisionId,(await readDraft()).currentRevision.revisionId);assert.equal(terms.priceListRevisionId,fixture.priceRevisionId);assert.equal(terms.cancellationPolicyRevisionId,fixture.cancellationRevisionId);assert.equal(terms.approvalPolicyRevisionId,fixture.approvalRevisionId);
-  const contextPath='**/api/booking-offers/'+offerId+'/amendment-review';
+  const contextPath='**/api/booking-offers/'+offerId+'/amendment-customer-preview';
   const checkedText='Saved proposal checked: offer revision 1, draft revision 2.';
   await review.getByText(checkedText,{exact:true}).waitFor();
+  await review.locator('summary').filter({hasText:'Review customer-facing original and proposed terms'}).click();
+  const customerTerms=review.getByRole('region',{name:'Review customer-facing original and proposed terms',exact:true});await customerTerms.waitFor();
+  assert.equal(await customerTerms.locator('article').count(),2);assert.ok(!(await customerTerms.innerText()).includes('Keep this original answer'));
+  assert.ok(!(await customerTerms.innerText()).includes('ciphertextBase64'));assert.ok((await customerTerms.locator('article').first().innerText()).includes(money(recordedPrice.totalAmount,recordedPrice.currency)));
+
   await page.route(contextPath,route=>route.fulfill({status:409,contentType:'application/problem+json',body:JSON.stringify({status:409,code:'BOOKING_AMENDMENT_SOURCE_UNAVAILABLE',title:'Stale',message:'Refresh required'})}));
   await review.getByRole('button',{name:'Check saved proposal context',exact:true}).click();
-  await review.getByText('The saved proposal context needs a current check.',{exact:true}).waitFor();assert.equal(await review.getByText(checkedText,{exact:true}).count(),0);
+  await review.getByText('The saved proposal context needs a current check.',{exact:true}).waitFor();assert.equal(await review.getByText(checkedText,{exact:true}).count(),0);assert.equal(await customerTerms.count(),0);
   await page.unroute(contextPath);await review.getByRole('button',{name:'Check saved proposal context',exact:true}).click();await review.getByText(checkedText,{exact:true}).waitFor();
-  await page.route(contextPath,async route=>{const result=await route.fetch(),body=await result.json();body.data.offerRevisionId=randomUUID();await route.fulfill({response:result,json:body});});
+  await page.route(contextPath,async route=>{const result=await route.fetch(),body=await result.json();body.data.reviewContext.offerRevisionId=randomUUID();await route.fulfill({response:result,json:body});});
   await review.getByRole('button',{name:'Check saved proposal context',exact:true}).click();await review.getByText('The saved proposal context needs a current check.',{exact:true}).waitFor();assert.equal(await review.getByText(checkedText,{exact:true}).count(),0);
   await page.unroute(contextPath);await review.getByRole('button',{name:'Check saved proposal context',exact:true}).click();await review.getByText(checkedText,{exact:true}).waitFor();
   const proposedCard=review.locator('.amendment-review-card').last();
@@ -135,6 +140,7 @@ for(const [index,engine] of [chromium,firefox].entries()){
   await date.locator('ol.booking-date-history > li').first().getByRole('button',{name:'Pregledaj prijedlog izmjene',exact:true}).click();await date.getByText('Za ovaj zahtjev već postoji prijedlog. Trenutna revizija: 3.',{exact:true}).waitFor();assert.match(await date.innerText(),/\d{2}\.\d{2}\.\d{4}/);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   await date.getByRole('button',{name:'Otvori nacrt prijedloga',exact:true}).click();await editor.waitFor();
   const bsReview=section.getByRole('region',{name:'Pregled evidentiranih i predloženih uslova',exact:true});await bsReview.getByText('Revizija ponude 2',{exact:true}).waitFor();assert.match(await bsReview.innerText(),/\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}/);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  await bsReview.locator('summary').click();const bsCustomer=bsReview.getByRole('region',{name:'Pregledaj izvorne i predložene uslove namijenjene korisniku',exact:true});await bsCustomer.waitFor();assert.match(await bsCustomer.innerText(),/\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}/);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   if(process.env.EVENTOR_REVIEW_CAPTURE_DIR)await page.screenshot({path:process.env.EVENTOR_REVIEW_CAPTURE_DIR+'/'+engine.name()+'-amendment-review-bs.png',fullPage:true});
   await editor.getByRole('button',{name:'Zatvori',exact:true}).click();await editor.waitFor({state:'detached'});
   // A denied proof clears the canonical editor and all protected booking state.
@@ -150,6 +156,6 @@ for(const [index,engine] of [chromium,firefox].entries()){
   await page.route('**/api'+path+'?*',async route=>{const result=await route.fetch();const body=await result.json();await route.fulfill({response:result,json:{...body,data:{...body.data,canPrepareAmendment:false}}});});
   await page.getByRole('button',{name:'Promjene rezervacija',exact:true}).click();await panel.getByLabel('Pretraga oznake rezervacije',{exact:true}).fill(fixture.bookingCode);await panel.getByRole('button',{name:'Pretraži',exact:true}).click();await panel.getByLabel('Rezervacija',{exact:true}).selectOption(fixture.bookingId);await date.getByRole('button',{name:'Otvori pregled promjene termina',exact:true}).click();
   await date.getByRole('heading',{name:'Evidentirani zahtjevi za promjenu termina',exact:true}).waitFor();assert.equal(await date.getByRole('button',{name:'Pregledaj prijedlog izmjene',exact:true}).count(),0);assert.ok(await date.getByRole('button',{name:'Pročitaj zahtjev i privatno obrazloženje',exact:true}).count()>0);
-  assert.deepEqual(pageErrors,[]);await context.close();console.log(`PASS ${engine.name()} amendment staff: review without write, exact lost-reply retry, canonical revision/reopen and named internal pricing/discovery, recorded/proposed review with exact decimals, unknown/currency/stale cues, exact server context binding with stale/mismatched/late cleanup, explicit prepared-price replacement with retained history/consent reset and source denial/late cleanup, original source retained, no ordinary offer controls, Bosnian mobile dates, denied-proof cleanup, late-reply fencing and booking-only affordances`);
+  assert.deepEqual(pageErrors,[]);await context.close();console.log(`PASS ${engine.name()} amendment staff: review without write, exact lost-reply retry, canonical revision/reopen and named internal pricing/discovery, recorded/proposed review with exact decimals, unknown/currency/stale cues, exact server context and customer-facing original/proposed terms with stale/mismatched/late cleanup, explicit prepared-price replacement with retained history/consent reset and source denial/late cleanup, original source retained, no ordinary offer controls, Bosnian mobile dates, denied-proof cleanup, late-reply fencing and booking-only affordances`);
  }finally{await browser.close();}
 }

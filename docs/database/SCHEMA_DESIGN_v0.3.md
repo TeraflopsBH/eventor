@@ -765,3 +765,10 @@ Source/proposal/offer deadlines and current permissions are checked after owning
 ## Immutable commercial space display labels (231 / ADR0048)
 
 New canonical priced revisions capture same-organization `venueSpaceCode` and `venueSpaceName` inside each existing `terms_snapshot.spaceLines` entry. The existing063/064-transformed save body changes only that snapshot read and its immediately following current management/actual validity checks. Public065 successor reads the recorded fields without a current catalogue join. Missing historical code/name is null; existing terms/data remain untouched and space lines remain present. No new table, inferred old label, grant, source-head change, amendment issuance or reservation mutation is introduced.
+
+
+## Exact original/proposal customer-facing preview (232 / ADR0049)
+
+Private immutable `project_booking_offer_customer_terms(jsonb)` is the previous customer terms allowlist, extracted without catalogue access or value changes. The ordinary public reader retains its exact capability/locale/state/projection body apart from this call. Runtime/auth/worker roles cannot execute the helper directly. Runtime-only `read_booking_amendment_customer_preview` reuses230 current source/request/prepared proposal context, then reads exact immutable original/proposal snapshots without original aggregate row locks. Its purpose-bound stable preview fingerprint includes the actor-bound commercial fingerprint and both safe projections. Exact decimal-string price summaries remain separate from public line quantity/amount fields.
+
+Current permissions and actual source/proposal/offer deadlines are rechecked after the added preview audit/source read. Explicit API projection excludes arbitrary answers/configuration/contact/approval/internal fields and rejects mismatched proposal dates/prices/context or malformed metadata. Staff bilingual saved-preview details clear with context/proof changes and never issue credentials or authorize a recipient, delivery, agreement, approval or effective replacement. No table, permission definition, managed grant, source-head or reservation mutation is introduced.

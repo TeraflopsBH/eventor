@@ -5,6 +5,10 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 : "${MIGRATOR_URL:?Set MIGRATOR_URL to the eventor_migrator connection string}"
 : "${DATABASE_URL_RUNTIME:?Set DATABASE_URL_RUNTIME to the eventor_runtime connection string}"
 
+# Cheap runtime contract guard; includes the shared customer projector where present.
+psql "$DATABASE_URL_RUNTIME" -X -v ON_ERROR_STOP=1 \
+  -f "$ROOT_DIR/tests/database/booking_commercial_snapshot_consistency_smoke.sql"
+
 # Run the broad fixture/constraint suite as eventor_owner so it can seed legacy
 # draft/offer fixtures whose direct runtime DML is intentionally revoked by
 # migration 000046. FORCE ROW LEVEL SECURITY remains enabled for eventor_owner;
