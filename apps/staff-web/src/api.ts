@@ -1313,6 +1313,7 @@ export interface BookingAmendmentCommercialReview {
 }
 export interface BookingAmendmentRecipientChoice {contactId:string;partyRole:string;isPrimary:boolean;displayName:string|null;email:string|null;selectionFingerprint:string}
 export interface BookingAmendmentRecipientReceipt {eventId:string;action:"authorize"|"withdraw";contactId:string;offerId:string;offerRevisionId:string;recordedAt:string;linkIssued:false;effectiveAmendment:false}
+export interface BookingAmendmentRecipientHistory {offerId:string;bookingId:string;historicalOnly:true;entries:{eventId:string;action:"authorize"|"withdraw";contactId:string;offerRevisionId:string;offerRevisionNumber:number;recordedByMembershipId:string;recordedAt:string;displayName:string|null;email:string|null}[];nextBeforeEventId:string|null}
 export interface BookingAmendmentRecipientReview {reviewContext:BookingAmendmentCommercialReview;contacts:BookingAmendmentRecipientChoice[];nextOffset:number|null;latestSelection:{eventId:string;action:"authorize"|"withdraw";contactId:string;offerRevisionId:string;recordedAt:string;displayName:string|null;email:string|null;isCurrent:boolean}|null;withdrawalFingerprint:string|null;requiresExplicitAuthorization:true;linkIssued:false;effectiveAmendment:false}
 export interface BookingAmendmentCapacityReview {reviewContext:BookingAmendmentCommercialReview;supported:boolean;available:boolean|null;reasonCodes:Array<"proposal_plan_changed">;reviewFingerprint:string;advisoryOnly:true;createsHold:false}
 export interface BookingAmendmentCustomerPreview {
@@ -2427,6 +2428,7 @@ export const api = {
       { method: "POST", body: {}, idempotent: true },
     ),
 
+  readBookingAmendmentRecipientHistory:(offerId:string,beforeEventId?:string)=>request<Envelope<BookingAmendmentRecipientHistory>>(`/booking-offers/${encodeURIComponent(offerId)}/amendment-recipient-history${beforeEventId?'?beforeEventId='+encodeURIComponent(beforeEventId):''}`),
   readBookingAmendmentRecipientReview:(offerId:string,offset=0)=>request<Envelope<BookingAmendmentRecipientReview>>(`/booking-offers/${encodeURIComponent(offerId)}/amendment-recipient-review?offset=${offset}`),
   authorizeBookingAmendmentRecipient:(offerId:string,body:{contactId:string;selectionFingerprint:string;authorizationConfirmed:true},key:string)=>request<Envelope<BookingAmendmentRecipientReceipt>>(`/booking-offers/${encodeURIComponent(offerId)}/amendment-recipient-authorizations`,{method:"POST",idempotent:true,idempotencyKey:key,body}),
   withdrawBookingAmendmentRecipient:(offerId:string,body:{withdrawalFingerprint:string},key:string)=>request<Envelope<BookingAmendmentRecipientReceipt>>(`/booking-offers/${encodeURIComponent(offerId)}/amendment-recipient-authorizations/withdraw`,{method:"POST",idempotent:true,idempotencyKey:key,body}),

@@ -798,3 +798,7 @@ No public credential, ordinary-offer purpose guard, approval/customer decision, 
 ## Draft reservation parent ordering (private236)
 
 [ADR0053](../decisions/0053-booking-draft-reservation-parent-order.md) adds a private invoker helper to lock the immutable revision's tenant-qualified draft root before draft-target resource reservation catalog locks. Only the two resource primitives receive conditional calls, before their existing future-expiry checks. No new state eligibility or authority is inferred; booking/maintenance targets and existing signatures/ACLs/security remain unchanged. No table/data backfill/API change; published1–235 remain frozen.
+
+## Retained amendment recipient history (private237)
+
+[ADR0054](../decisions/0054-booking-amendment-recipient-history.md) adds only `read_booking_amendment_recipient_history(uuid,uuid,uuid,uuid)`. It validates current organization management and known amendment/booking/offer lineage, reads immutable journal snapshots with a bounded exclusive event cursor, audits access and rechecks authority. No current source/deadline/contact identity is substituted into history; no selection proof, table/data backfill or old routine change. Current-recipient commands, public-purpose guards and original facts remain intact. Published1–236 remain frozen.

@@ -34,3 +34,16 @@ export function projectBookingAmendmentRecipientReview(value:unknown,decode:Deco
 export function projectBookingAmendmentRecipientReceipt(value:unknown):Receipt{
  const row=object(value);flags(row);return{eventId:id(row.eventId),action:action(row.action),contactId:id(row.contactId),offerId:id(row.offerId),offerRevisionId:id(row.offerRevisionId),recordedAt:requireCommercialTimestamp(row.recordedAt),linkIssued:false,effectiveAmendment:false};
 }
+
+export function projectBookingAmendmentRecipientHistory(value:unknown,decode:Decode):components['schemas']['BookingAmendmentRecipientHistoryEnvelope']['data']{
+ const row=object(value);if(row.historicalOnly!==true||!Array.isArray(row.entries)||row.entries.length>20)return invalid();
+ const seen=new Set<string>();
+ const entries=row.entries.map(value=>{const event=object(value),eventId=id(event.eventId);
+  if(seen.has(eventId)||!Number.isSafeInteger(event.offerRevisionNumber)||(event.offerRevisionNumber as number)<1)return invalid();seen.add(eventId);
+  return{eventId,action:action(event.action),contactId:id(event.contactId),offerRevisionId:id(event.offerRevisionId),offerRevisionNumber:event.offerRevisionNumber as number,
+   recordedByMembershipId:id(event.recordedByMembershipId),recordedAt:requireCommercialTimestamp(event.recordedAt),...contact(event,decode)};
+ });
+ const nextBeforeEventId=row.nextBeforeEventId===null?null:id(row.nextBeforeEventId);
+ if(nextBeforeEventId!==null&&(entries.length!==20||entries.at(-1)?.eventId!==nextBeforeEventId))return invalid();
+ return{offerId:id(row.offerId),bookingId:id(row.bookingId),historicalOnly:true,entries,nextBeforeEventId};
+}
