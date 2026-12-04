@@ -1,6 +1,6 @@
 # ADR 0048 — Immutable offer space display labels
 
-- Status: accepted bounded historical-meaning correction; local verification passed; exact-head/post-merge integration pending.
+- Status: accepted bounded historical-meaning correction; local, exact-head and post-merge verification passed through PR283; see project state for receipts.
 - Date: 2026-12-04.
 - Related: ADR0005/0044/0047; booking commercial workflow sections2–4; repository historical snapshot invariant.
 

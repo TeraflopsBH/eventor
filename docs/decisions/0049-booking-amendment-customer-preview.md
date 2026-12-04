@@ -1,6 +1,6 @@
 # ADR 0049 — Exact amendment customer-facing preview
 
-- Status: accepted bounded #112 review foundation; local verification passed; integration pending.
+- Status: accepted bounded #112 review foundation; local and exact-head verification passed; PR284 merged with tested/merged tree equality; post-merge verification pending.
 - Date: 2026-12-04.
 - Related: ADR0033/0036/0044/0047–0048; Blueprint B13-BOOK-03/04 and B13-CID.
 
