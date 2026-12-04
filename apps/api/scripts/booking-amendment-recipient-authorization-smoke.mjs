@@ -6,9 +6,11 @@ import {buildApi} from '../dist/src/server.js';
 import {encryptContactValue} from '../dist/src/contact-crypto.js';
 assert.deepEqual(process.argv.slice(2),['--synthetic-only']);
 const org='11111111-1111-4111-8111-111111111111',key=Buffer.alloc(32,81);
+const runtimeUrl=process.env.DATABASE_URL_RUNTIME??process.env.RUNTIME_URL;
+assert.ok(typeof runtimeUrl==='string'&&runtimeUrl.length>0,'Set DATABASE_URL_RUNTIME or RUNTIME_URL for the synthetic runtime role');
 const owner=new pg.Client({connectionString:process.env.MIGRATOR_URL});
-const runtime=new pg.Client({connectionString:process.env.DATABASE_URL_RUNTIME});
-const second=new pg.Client({connectionString:process.env.DATABASE_URL_RUNTIME});
+const runtime=new pg.Client({connectionString:runtimeUrl});
+const second=new pg.Client({connectionString:runtimeUrl});
 let source,api,pool,apiPid;
 const manager={actor:randomUUID(),user:randomUUID(),role:randomUUID(),grant:randomUUID()};
 async function tx(client,operation,actor=source.creator){
@@ -153,7 +155,7 @@ try{
  for(const kind of ['review-journal','command-journal','contact','insert','audit'])await authorityWait(kind,contacts[0]);
  for(const expiry of ['source','proposal','offer'])for(const kind of ['review-journal','command-journal','contact','insert','audit'])await deadlineWait(expiry,kind);
  console.log('PASS management-only recipient authority without draft permissions; independent approval/confirmation reads unchanged; foreign booking/tenant and actor-proof isolation');
- pool=new pg.Pool({connectionString:process.env.DATABASE_URL_RUNTIME,max:1});
+ pool=new pg.Pool({connectionString:runtimeUrl,max:1});
  pool.on('connect',client=>{apiPid=client.processID;});
  api=buildApi({pool,authenticateStaff:async()=>({organizationId:org,membershipId:manager.actor,userId:manager.user}),verifyMutationOrigin:async()=>true,contactEncryptionKey:key,privateFieldEncryptionKey:key});
  const url=`/booking-offers/${source.offer}/amendment-recipient-authorizations`,get=async()=>{const response=await api.inject({method:'GET',url:`/booking-offers/${source.offer}/amendment-recipient-review`});assert.equal(response.statusCode,200,response.body);assert.match(response.headers['cache-control'],/no-store/);assert.ok(!response.body.includes('Ciphertext'));return response.json().data;};
