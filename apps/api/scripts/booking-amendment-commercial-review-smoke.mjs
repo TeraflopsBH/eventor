@@ -9,7 +9,8 @@ const owner=new pg.Client({connectionString:process.env.MIGRATOR_URL}),runtime=n
 let pool,api,source;const actor=randomUUID(),user=randomUUID(),role=randomUUID(),grantId=randomUUID();
 const context=(c,member=actor)=>c.query("SELECT set_config('app.organization_id',$1,true),set_config('app.actor_membership_id',$2,true)",[org,member]);
 async function own(operation,member=actor){await owner.query('BEGIN');try{await context(owner,member);const r=await operation();await owner.query('COMMIT');return r;}catch(error){await owner.query('ROLLBACK');throw error;}}
-const readSql='SELECT eogp.read_booking_amendment_commercial_review($1,$2,$3) result';
+const customerPreview=process.argv.includes('--customer-preview');
+const readSql=customerPreview?"SELECT eogp.read_booking_amendment_customer_preview($1,$2,$3)->'reviewContext' result":'SELECT eogp.read_booking_amendment_commercial_review($1,$2,$3) result';
 const readArgs=()=>[org,source.offer,actor];
 async function read(){await runtime.query('BEGIN');try{await context(runtime);return(await runtime.query(readSql,readArgs())).rows[0].result;}finally{await runtime.query('ROLLBACK');}}
 async function fixture({sourceSeconds=null,targetSeconds=null}={}){
@@ -96,7 +97,7 @@ try{
  await runtime.query('BEGIN');await context(runtime);await assert.rejects(runtime.query(readSql,[org,source.offer,source.creator]),e=>e.code==='42501');await runtime.query('ROLLBACK');
  await runtime.query('BEGIN');await context(runtime);await assert.rejects(runtime.query(readSql,[randomUUID(),source.offer,actor]),e=>e.code==='42501');await runtime.query('ROLLBACK');
  pool=new pg.Pool({connectionString:process.env.DATABASE_URL_RUNTIME??process.env.RUNTIME_URL,max:1});api=buildApi({pool,authenticateStaff:async()=>({organizationId:org,membershipId:actor,userId:user}),verifyMutationOrigin:async()=>true});
- const url=`/booking-offers/${source.offer}/amendment-review`,response=await api.inject({method:'GET',url});assert.equal(response.statusCode,200,response.body);assert.deepEqual(response.json().data,expected);assert.match(response.headers['cache-control'],/no-store/);assert.equal((await api.inject({method:'GET',url:url+'?private=1'})).statusCode,400);
+ const url=`/booking-offers/${source.offer}/${customerPreview?'amendment-customer-preview':'amendment-review'}`,response=await api.inject({method:'GET',url});assert.equal(response.statusCode,200,response.body);assert.deepEqual(customerPreview?response.json().data.reviewContext:response.json().data,expected);if(customerPreview){const data=response.json().data;assert.equal(data.customerPreview.purpose,'booking_amendment');assert.equal(data.customerPreview.proposalOnly,true);assert.notEqual(data.reviewFingerprint,expected.reviewFingerprint);assert.ok(!response.body.includes('Synthetic retained answer'));assert.equal(data.customerPreview.proposal.priceSummary.totalAmount,expected.priceSummary.totalAmount);}assert.match(response.headers['cache-control'],/no-store/);assert.equal((await api.inject({method:'GET',url:url+'?private=1'})).statusCode,400);
  // Renewed proposal expiry: preserve its history, never edit a recorded deadline.
  const renewed=await own(()=>successor('2 seconds'),source.creator);source.offerRevision=renewed.offerRevisionId;await lock('offerRevision');await runtime.query('BEGIN');await context(runtime);const expiring=runtime.query(readSql,readArgs()).then(result=>({result}),error=>({error}));
  try{await waitUntilBlocked(runtime.processID);const ms=(await owner.query('SELECT greatest(0,extract(epoch FROM valid_until-clock_timestamp())*1000)::float8 ms FROM eogp.booking_offer_revisions WHERE organization_id=$1 AND id=$2',[org,source.offerRevision])).rows[0].ms;await new Promise(resolve=>setTimeout(resolve,ms+80));}finally{await owner.query('COMMIT');}
@@ -105,6 +106,41 @@ try{
   source=await fixture(kind==='source'?{sourceSeconds:15}:{targetSeconds:15});const original=await originalDomain();await read();await lock(kind==='source'?'head':'offer');await runtime.query('BEGIN');await context(runtime);const pending=runtime.query(readSql,readArgs()).then(result=>({result}),error=>({error}));
   try{await waitUntilBlocked(runtime.processID);const ms=(await owner.query(kind==='source'?"SELECT greatest(0,extract(epoch FROM min(starts_at)-clock_timestamp())*1000)::float8 ms FROM eogp.venue_space_time_blocks WHERE organization_id=$1 AND booking_id=$2 AND status='confirmed'":"SELECT greatest(0,extract(epoch FROM requested_start-clock_timestamp())*1000)::float8 ms FROM eogp.booking_draft_revisions WHERE organization_id=$1 AND id=$2",[org,kind==='source'?source.booking:source.draftRevision])).rows[0].ms;await new Promise(resolve=>setTimeout(resolve,ms+80));}finally{await owner.query('COMMIT');}
   assert.equal((await pending).error?.code,'55000',kind+' retained a pre-wait clock');await runtime.query('ROLLBACK');assert.deepEqual(await originalDomain(),original);console.log(`PASS bound review/${kind} deadline: observed wait rejects actual date expiry without original change`);
+ }
+ if(customerPreview){
+  source=await fixture();
+  const fullSql='SELECT eogp.read_booking_amendment_customer_preview($1,$2,$3) result';
+  const full=async member=>own(async()=>(await owner.query(fullSql,[org,source.offer,member??actor])).rows[0].result,member??actor);
+  const preview=await full();assert.deepEqual(await full(),preview);assert.notEqual((await full(source.creator)).reviewFingerprint,preview.reviewFingerprint);
+  assert.notEqual(preview.customerPreview.original.terms.requestedStart,preview.customerPreview.proposal.terms.requestedStart);
+  const safe=JSON.stringify(preview);for(const privateField of ['Synthetic retained answer','ciphertextBase64','approval_requirements_snapshot','recipientCiphertext'])assert.ok(!safe.includes(privateField));
+  await owner.query("CREATE FUNCTION eogp.ci232_preview_audit_wait() RETURNS trigger LANGUAGE plpgsql SET search_path=pg_catalog AS $$BEGIN PERFORM pg_advisory_xact_lock(232049);RETURN NEW;END;$$");
+  await owner.query("REVOKE ALL ON FUNCTION eogp.ci232_preview_audit_wait() FROM PUBLIC,eventor_runtime,eventor_auth,eventor_worker");
+  await owner.query("CREATE TRIGGER ci232_preview_audit_wait BEFORE INSERT ON eogp.audit_events FOR EACH ROW WHEN(NEW.action='booking.amendment.customer_preview.read') EXECUTE FUNCTION eogp.ci232_preview_audit_wait()");
+  try{
+   for(const expiry of ['authority','offer','source','proposal']){
+    source=await fixture(expiry==='source'?{sourceSeconds:5}:expiry==='proposal'?{targetSeconds:5}:{});
+    if(expiry==='offer')source.offerRevision=(await own(()=>successor('2 seconds'),source.creator)).offerRevisionId;
+    const original=await originalDomain(),positive=await read();
+    if(expiry==='authority')await authority(true);
+    await owner.query('SELECT pg_advisory_lock(232049)');
+    await runtime.query('BEGIN');await context(runtime);const pending=runtime.query(readSql,readArgs()).then(result=>({result}),error=>({error}));
+    try{
+     await waitUntilBlocked(runtime.processID);
+     await owner.query('BEGIN');await context(owner);
+     const deadline=expiry==='authority'?"SELECT greatest(0,extract(epoch FROM expires_at-clock_timestamp())*1000)::float8 ms FROM eogp.user_role_grants WHERE organization_id=$1 AND id=$2":expiry==='offer'?"SELECT greatest(0,extract(epoch FROM valid_until-clock_timestamp())*1000)::float8 ms FROM eogp.booking_offer_revisions WHERE organization_id=$1 AND id=$2":expiry==='source'?"SELECT greatest(0,extract(epoch FROM min(starts_at)-clock_timestamp())*1000)::float8 ms FROM eogp.venue_space_time_blocks WHERE organization_id=$1 AND booking_id=$2 AND status='confirmed'":"SELECT greatest(0,extract(epoch FROM requested_start-clock_timestamp())*1000)::float8 ms FROM eogp.booking_draft_revisions WHERE organization_id=$1 AND id=$2";
+     const id=expiry==='authority'?grantId:expiry==='offer'?source.offerRevision:expiry==='source'?source.booking:source.draftRevision;
+     const ms=(await owner.query(deadline,[org,id])).rows[0].ms;await owner.query('COMMIT');await new Promise(resolve=>setTimeout(resolve,ms+100));await owner.query('SELECT pg_advisory_unlock(232049)');
+     const denied=await pending;assert.equal(denied.error?.code,expiry==='authority'?'42501':'55000',expiry+' remained authorized after the new preview audit wait');
+    }finally{await owner.query('ROLLBACK');await owner.query('SELECT pg_advisory_unlock(232049)');await runtime.query('ROLLBACK');}
+    if(expiry==='authority'){await authority(false);assert.equal((await read()).reviewFingerprint,positive.reviewFingerprint);}
+    assert.deepEqual(await originalDomain(),original);
+    console.log(`PASS customer-preview audit/${expiry}: observed new-action-only wait rejects actual expiry and preserves original domain`);
+   }
+  }finally{await owner.query('ROLLBACK');await owner.query('SELECT pg_advisory_unlock(232049)');await owner.query('DROP TRIGGER IF EXISTS ci232_preview_audit_wait ON eogp.audit_events');await owner.query('DROP FUNCTION IF EXISTS eogp.ci232_preview_audit_wait()');}
+  source=await fixture();await full();
+  for(const role of ['eventor_runtime','eventor_auth','eventor_worker'])assert.equal((await owner.query("SELECT has_function_privilege($1,'eogp.project_booking_offer_customer_terms(jsonb)','EXECUTE') allowed",[role])).rows[0].allowed,false);
+  console.log('PASS customer preview: stable/actor binding, exact original/proposed public facts, four additional audit expiry cases, restored positive and private projector ACLs');
  }
  for(const role of ['eventor_auth','eventor_worker'])assert.equal((await owner.query("SELECT has_function_privilege($1,'eogp.read_booking_amendment_commercial_review(uuid,uuid,uuid)','EXECUTE') allowed",[role])).rows[0].allowed,false);
  console.log('PASS exact commercial review: independent read audiences, stable/material binding, stale source/draft/price deadlines, actual API projection/no-store and no effective mutation');

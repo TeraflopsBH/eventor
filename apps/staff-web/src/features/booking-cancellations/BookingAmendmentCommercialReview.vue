@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import {computed} from "vue";
 import {useI18n} from "vue-i18n";
-import type {BookingCommercialSource,BookingOfferRecord,BookingAmendmentCommercialReview} from "../../api";
+import type {BookingCommercialSource,BookingOfferRecord,BookingAmendmentCommercialReview,BookingAmendmentCustomerPreview} from "../../api";
+import BookingAmendmentCustomerTerms from "./BookingAmendmentCustomerTerms.vue";
 import {resolveLocale} from "../../i18n";
 import {formatDateTime} from "../../i18n/format";
 import {formatRecordedMoney} from "./amendment-review-presentation";
-const props=defineProps<{source:BookingCommercialSource|null;offer:BookingOfferRecord|null;draftRevisionId:string;loading:boolean;error:string;disabled:boolean;boundReview:BookingAmendmentCommercialReview|null;reviewLoading:boolean;reviewError:string}>();
+const props=defineProps<{source:BookingCommercialSource|null;offer:BookingOfferRecord|null;draftRevisionId:string;loading:boolean;error:string;disabled:boolean;boundReview:BookingAmendmentCommercialReview|null;customerPreview:BookingAmendmentCustomerPreview["customerPreview"]|null;reviewLoading:boolean;reviewError:string}>();
 const emit=defineEmits<{refresh:[];review:[]}>();
 const {t,locale}=useI18n();
 const original=computed(()=>props.source?.currentSource?.priceSummary??null);
@@ -58,6 +59,10 @@ function date(value:unknown):string{
    <p v-else role="status">{{t('bookingAmendment.contextUnchecked')}}</p>
    <p v-if="reviewError" role="alert" class="form-error">{{reviewError}}</p>
    <p>{{t('bookingAmendment.contextCheckHelp')}}</p>
+   <details v-if="boundReview&&customerPreview" :key="boundReview.reviewFingerprint" class="amendment-customer-preview">
+    <summary>{{t('bookingAmendment.customerPreviewTitle')}}</summary>
+    <BookingAmendmentCustomerTerms :preview="customerPreview"/>
+   </details>
    <button type="button" class="button button-secondary" :disabled="loading||reviewLoading||disabled" @click="emit('review')">{{t('bookingAmendment.checkContext')}}</button>
   </div>
   <button type="button" class="button button-secondary" :disabled="loading||disabled" @click="emit('refresh')">{{t('bookingAmendment.refreshRecordedTerms')}}</button>

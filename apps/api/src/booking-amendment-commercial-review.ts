@@ -7,7 +7,7 @@ function invalid():never{throw new TypeError("Unsupported amendment commercial r
 function record(value:unknown):Record<string,unknown>{if(!value||typeof value!=="object"||Array.isArray(value))return invalid();return value as Record<string,unknown>;}
 function positive(value:unknown):number{if(typeof value!=="number"||!Number.isSafeInteger(value)||value<1)return invalid();return value;}
 // PostgreSQL retains microseconds; do not collapse two valid instants into one millisecond.
-function micros(value:string):bigint{
+export function commercialInstantMicros(value:string):bigint{
  const fraction=/\.(\d{1,6})(?:Z|[+-])/.exec(value)?.[1]??"";
  return BigInt(Date.parse(value))*1000n+BigInt(fraction.padEnd(6,"0").slice(3));
 }
@@ -19,7 +19,7 @@ export function projectBookingAmendmentCommercialReview(value:unknown):Review{
  if(typeof row.timezone!=="string"||!row.timezone||row.timezone.length>100||/[\p{Cc}\p{Cs}]/u.test(row.timezone))return invalid();
  if(typeof row.reviewFingerprint!=="string"||!/^[a-f0-9]{64}$/.test(row.reviewFingerprint)||row.advisoryOnly!==true||row.effectiveAmendment!==false)return invalid();
  const requestedStart=requireCommercialTimestamp(row.requestedStart),requestedEnd=requireCommercialTimestamp(row.requestedEnd);
- if(micros(requestedEnd)<=micros(requestedStart))return invalid();
+ if(commercialInstantMicros(requestedEnd)<=commercialInstantMicros(requestedStart))return invalid();
  return{...identity,bookingCode:row.bookingCode as string|null,bookingRevision:positive(row.bookingRevision),draftRevisionNumber:positive(row.draftRevisionNumber),offerRevisionNumber:positive(row.offerRevisionNumber),
   priceSummary:{currency:price.currency,subtotal:requireCommercialDecimal(price.subtotal),taxAmount:requireCommercialDecimal(price.taxAmount),totalAmount:requireCommercialDecimal(price.totalAmount)},
   requestedStart,requestedEnd,timezone:row.timezone,validUntil:requireCommercialTimestamp(row.validUntil),reviewFingerprint:row.reviewFingerprint,advisoryOnly:true,effectiveAmendment:false};

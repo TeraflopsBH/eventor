@@ -42,6 +42,34 @@ tags:
   - name: Jobs
   - name: Audit
 paths:
+  /booking-offers/{offerId}/amendment-customer-preview:
+    get:
+      tags: [Booking Administration]
+      operationId: readBookingAmendmentCustomerPreview
+      summary: Review exact recorded and proposed customer-facing amendment terms
+      description: >-
+        Authenticated saved-proposal preview for existing independent commercial readers.
+        No recipient, capability, delivery, agreement, approval or fulfillment is authorized.
+        Private answers, explanations, contact and internal approval data are excluded.
+        No body/query fields; explicit no-store projection.
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/POfferId'
+      responses:
+        '200':
+          description: Exact advisory commercial context, privately non-cacheable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingAmendmentCustomerPreviewEnvelope'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /booking-offers/{offerId}/amendment-review:
     get:
       tags: [Booking Administration]
@@ -10186,6 +10214,93 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    BookingAmendmentCustomerPreviewEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [reviewContext, customerPreview, reviewFingerprint]
+          properties:
+            reviewContext: { $ref: '#/components/schemas/BookingAmendmentCommercialReviewEnvelope/properties/data' }
+            reviewFingerprint: { type: string, pattern: '^[a-f0-9]{64}$' }
+            customerPreview:
+              type: object
+              additionalProperties: false
+              required: [purpose, bookingCode, proposalOnly, original, proposal]
+              properties:
+                purpose: { type: string, const: booking_amendment }
+                bookingCode: { type: [string, "null"], minLength: 1, maxLength: 80 }
+                proposalOnly: { type: boolean, const: true }
+                original: { $ref: '#/components/schemas/BookingAmendmentCustomerPreviewTerms' }
+                proposal: { $ref: '#/components/schemas/BookingAmendmentCustomerPreviewTerms' }
+    BookingAmendmentCustomerPreviewTerms:
+      type: object
+      additionalProperties: false
+      required: [priceSummary, terms]
+      properties:
+        priceSummary: { $ref: '#/components/schemas/BookingCommercialPriceSummary' }
+        terms: { $ref: '#/components/schemas/BookingCustomerTerms' }
+    BookingCustomerTerms:
+      type: object
+      additionalProperties: false
+      required: [requestedStart, requestedEnd, timezone, taxBasis, lineItems, adjustments, spaces, resources, cancellationTerms]
+      properties:
+        requestedStart: { type: [string, "null"], format: date-time }
+        requestedEnd: { type: [string, "null"], format: date-time }
+        timezone: { type: [string, "null"], maxLength: 100 }
+        taxBasis: { type: string, enum: [inclusive, exclusive, not_applicable, to_be_confirmed] }
+        cancellationTerms: { type: [string, "null"], maxLength: 200000 }
+        lineItems:
+          type: array
+          maxItems: 1000
+          items:
+            type: object
+            additionalProperties: false
+            required: [label, unit, quantity, unitAmount, lineTotal]
+            properties:
+              label: { type: string, minLength: 1, maxLength: 1000 }
+              unit: { type: string, minLength: 1, maxLength: 100 }
+              quantity: { type: number, minimum: 0 }
+              unitAmount: { type: number, minimum: 0 }
+              lineTotal: { type: number, minimum: 0 }
+        adjustments:
+          type: array
+          maxItems: 1000
+          items:
+            type: object
+            additionalProperties: false
+            required: [label, kind, amount]
+            properties:
+              label: { type: string, minLength: 1, maxLength: 1000 }
+              kind: { type: string, enum: [fee, discount, credit] }
+              amount: { type: number, minimum: 0 }
+        spaces:
+          type: array
+          maxItems: 1000
+          items:
+            type: object
+            additionalProperties: false
+            required: [code, name, blockKind, startsAt, endsAt, requestedCapacity]
+            properties:
+              code: { type: [string, "null"], minLength: 1, maxLength: 80 }
+              name: { type: [string, "null"], minLength: 1, maxLength: 1000 }
+              blockKind: { type: string, minLength: 1, maxLength: 80 }
+              startsAt: { type: string, format: date-time }
+              endsAt: { type: string, format: date-time }
+              requestedCapacity: { type: [integer, "null"], minimum: 0 }
+        resources:
+          type: array
+          maxItems: 1000
+          items:
+            type: object
+            additionalProperties: false
+            required: [label, requestedQuantity]
+            properties:
+              label: { type: string, minLength: 1, maxLength: 1000 }
+              requestedQuantity: { type: number, minimum: 0 }
     BookingAmendmentCommercialReviewEnvelope:
       type: object
       additionalProperties: false
