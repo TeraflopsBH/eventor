@@ -23,7 +23,7 @@ trap cleanup EXIT
 export DATABASE_URL="${MIGRATOR_URL%/eventor}/$upgrade_db"
 MIGRATIONS_DIR="$migration_root/before" bash "$ROOT_DIR/scripts/db/migrate.sh"
 fixture_source="$ROOT_DIR/tests/database/booking_commercial_end_to_end_snapshot_smoke.sql"
-[[ "$(rg -c 'v_public_offer:=eogp.get_public_booking_offer_with_capability' "$fixture_source")" == 2 ]]
+[[ "$(awk '/  v_public_offer:=eogp.get_public_booking_offer_with_capability/{n++}END{print n+0}' "$fixture_source")" == 2 ]]
 # Stop after canonical issuance; retain the owning fixture instead of its final rollback.
 awk '/  v_public_offer:=eogp.get_public_booking_offer_with_capability/{exit}{print}' "$fixture_source" > "$migration_root/fixture.sql"
 # Avoid collisions with other genuine commercial fixtures in the populated donor.
