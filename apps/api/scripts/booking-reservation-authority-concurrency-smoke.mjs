@@ -29,10 +29,16 @@ try{
    'resources',(SELECT jsonb_agg(to_jsonb(r) ORDER BY id) FROM eogp.resource_reservations r WHERE organization_id=$1 AND (booking_id=$2 OR booking_draft_revision_id=$3)),
    'spaces',(SELECT jsonb_agg(to_jsonb(b) ORDER BY id) FROM eogp.venue_space_time_blocks b WHERE organization_id=$1 AND (booking_id=$2 OR booking_draft_revision_id=$3)),
    'audit',(SELECT jsonb_agg(to_jsonb(a) ORDER BY id) FROM eogp.audit_events a WHERE organization_id=$1 AND actor_membership_id=$4)) AS data`,[s.org,s.booking,s.draft,s.actor])).rows[0].data;
-  for(const lock of ['booking','reservation']){
+  if(s.action==='confirm')await own(s,async()=>{
+   s.unit=(await owner.query("SELECT resource_unit_id id FROM eogp.resource_reservations WHERE organization_id=$1 AND booking_draft_revision_id=$2 AND status='held' AND resource_unit_id IS NOT NULL ORDER BY resource_unit_id LIMIT 1",[s.org,s.draft])).rows[0]?.id;
+   s.pool=(await owner.query("SELECT resource_pool_id id FROM eogp.resource_reservations WHERE organization_id=$1 AND booking_draft_revision_id=$2 AND status='held' AND resource_pool_id IS NOT NULL ORDER BY resource_pool_id LIMIT 1",[s.org,s.draft])).rows[0]?.id;
+   assert.ok(s.unit&&s.pool,'canonical pooled and unit conversion holds missing');
+  });
+  for(const lock of s.action==='confirm'?['booking','reservation','unit','pool']:['booking','reservation']){
    const baseline=await own(s,async()=>{await owner.query("UPDATE eogp.user_role_grants SET expires_at=clock_timestamp()+interval '1 second' WHERE organization_id=$1 AND id=$2",[s.org,s.grant]);return snapshot();});
    await owner.query('BEGIN');await context(owner,s);
-   await owner.query(lock==='booking'?'SELECT 1 FROM eogp.booking_records WHERE organization_id=$1 AND id=$2 FOR UPDATE':s.action==='release'?'SELECT 1 FROM eogp.venue_space_time_blocks WHERE organization_id=$1 AND id=$2 FOR UPDATE':'SELECT 1 FROM eogp.resource_reservations WHERE organization_id=$1 AND id=$2 FOR UPDATE',[s.org,lock==='booking'?s.booking:s.reservation]);
+   const lockQuery=lock==='unit'?'SELECT 1 FROM eogp.resource_units WHERE organization_id=$1 AND id=$2 FOR UPDATE':lock==='pool'?'SELECT 1 FROM eogp.resource_pools WHERE organization_id=$1 AND id=$2 FOR UPDATE':lock==='booking'?'SELECT 1 FROM eogp.booking_records WHERE organization_id=$1 AND id=$2 FOR UPDATE':s.action==='release'?'SELECT 1 FROM eogp.venue_space_time_blocks WHERE organization_id=$1 AND id=$2 FOR UPDATE':'SELECT 1 FROM eogp.resource_reservations WHERE organization_id=$1 AND id=$2 FOR UPDATE';
+   await owner.query(lockQuery,[s.org,lock==='booking'?s.booking:lock==='unit'?s.unit:lock==='pool'?s.pool:s.reservation]);
    await runtime.query('BEGIN');await context(runtime,s);const pending=runtime.query(command.sql,command.args).then(result=>({result}),error=>({error}));
    try{
     let blocked=false;for(let n=0;n<120;n++){await observer.query('SELECT pg_stat_clear_snapshot()');const state=(await observer.query('SELECT wait_event_type,pg_blocking_pids(pid) blockers FROM pg_stat_activity WHERE pid=$1',[runtime.processID])).rows[0];if(state?.wait_event_type==='Lock'&&state.blockers.includes(owner.processID)){blocked=true;break;}await new Promise(resolve=>setTimeout(resolve,20));}assert.ok(blocked,`${s.action} did not wait on ${lock}`);
