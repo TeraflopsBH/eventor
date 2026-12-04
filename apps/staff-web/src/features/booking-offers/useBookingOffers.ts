@@ -120,6 +120,7 @@ async function refreshBookingOfferData(): Promise<void> {
   if (bookingDraftDetail.value && offerResult.data.draftId !== bookingDraftDetail.value.draftId) {
     throw new Error(t("commercialBooking.offerWrongDraft"));
   }
+  bookingOfferSupersedeCurrent.value = false;
   bookingOffer.value = offerResult.data;
   bookingOfferApprovalStatus.value = approvalResult.data;
   if(!preparationOnly)await refreshBookingOfferEmailData();
@@ -160,6 +161,9 @@ async function saveBookingOfferRevision(): Promise<void> {
   const draft = bookingDraftDetail.value;
   const draftRevisionId = draft?.currentRevision?.revisionId;
   if (!draft || !draftRevisionId || !canManageBookingOffer.value) return;
+  if(preparationOnly&&bookingOffer.value&&(bookingOffer.value.currentRevision.state!=="draft"||!bookingOfferSupersedeCurrent.value)){
+    pageError.value=t("bookingAmendment.replacePreparedPricesRequired");return;
+  }
   if(!catalogueChoices.loaded.value||!catalogueChoices.prices.value.some(choice=>choice.revisionId===bookingOfferCreateForm.priceListRevisionId)
     ||!catalogueChoices.cancellations.value.some(choice=>choice.revisionId===bookingOfferCreateForm.cancellationPolicyRevisionId)
     ||!catalogueChoices.approvals.value.some(choice=>choice.revisionId===bookingOfferCreateForm.approvalPolicyRevisionId)){
