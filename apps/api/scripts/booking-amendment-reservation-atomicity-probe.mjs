@@ -96,6 +96,39 @@ async function expiryOrdering(before,unit=false){
  try{assert.equal((await writer.query('SELECT status FROM eogp.resource_reservations WHERE organization_id=$1 AND id=$2',[org,held])).rows[0].status,'held');}finally{await writer.query('ROLLBACK');}
  console.log(`PASS observed synthetic ${unit?'named-unit':'pooled'} row/pool expiry deadlock; pool-first control completes; all attempts roll back and original protection is unchanged`);
 }
+async function unitPoolOrdering(before){
+ const resource=before.resources.find(r=>r.resource_unit_id);assert.ok(resource,'Synthetic named unit required');
+ const catalog=async()=>{await writer.query('BEGIN READ ONLY');try{await context(writer);return(await writer.query('SELECT to_jsonb(u) unit,to_jsonb(p) pool FROM eogp.resource_units u JOIN eogp.resource_pools p ON p.organization_id=u.organization_id AND p.id=u.resource_pool_id WHERE u.organization_id=$1 AND u.id=$2',[org,resource.resource_unit_id])).rows[0];}finally{await writer.query('ROLLBACK');}};
+ const originalCatalog=await catalog(),pool=originalCatalog.pool.id;
+ const reserve=tag=>contender.query(`SELECT eogp.reserve_resource_unit($1,$2,$3,NULL,NULL,NULL,
+  $4::timestamptz+interval '60 days',$5::timestamptz+interval '60 days',clock_timestamp()+interval '1 hour',$6)`,[org,resource.resource_unit_id,source.draft,resource.starts_at,resource.ends_at,tag]);
+ await writer.query('BEGIN');await context(writer);
+ await writer.query('SELECT id FROM eogp.resource_pools WHERE organization_id=$1 AND id=$2 FOR UPDATE',[org,pool]);
+ await contender.query('BEGIN');await context(contender);
+ const pending=reserve('ci-unit-pool-contender-'+randomUUID()).then(result=>({result}),error=>({error}));
+ try{
+  await waitForBlock(contender,writer);
+  // Observe the unit lock already retained by the real join-locking primitive.
+  await writer.query('SAVEPOINT unit_order_observation');
+  await assert.rejects(writer.query('SELECT id FROM eogp.resource_units WHERE organization_id=$1 AND id=$2 FOR UPDATE NOWAIT',[org,resource.resource_unit_id]),e=>e.code==='55P03');
+  await writer.query('ROLLBACK TO SAVEPOINT unit_order_observation');
+  const other=await writer.query('SELECT id FROM eogp.resource_units WHERE organization_id=$1 AND id=$2 FOR UPDATE',[org,resource.resource_unit_id]).then(result=>({result}),error=>({error}));
+  await writer.query('ROLLBACK');const outcome=await pending;
+  assert.ok([other.error?.code,outcome.error?.code].includes('40P01'),'Pool-first candidate must expose this observed unit/pool cycle');
+  for(const value of [other,outcome])if(value.error)assert.equal(value.error.code,'40P01');
+ }finally{await writer.query('ROLLBACK');await contender.query('ROLLBACK');}
+ assert.deepEqual(await originalDomain(),before);assert.deepEqual(await catalog(),originalCatalog);
+ // A unit-first control avoids this exact one-unit/one-pool acquisition cycle.
+ await writer.query('BEGIN');await context(writer);
+ await writer.query('SELECT id FROM eogp.resource_units WHERE organization_id=$1 AND id=$2 FOR UPDATE',[org,resource.resource_unit_id]);
+ await writer.query('SELECT id FROM eogp.resource_pools WHERE organization_id=$1 AND id=$2 FOR UPDATE',[org,pool]);
+ await contender.query('BEGIN');await context(contender);
+ const ordered=reserve('ci-unit-first-contender-'+randomUUID()).then(result=>({result}),error=>({error}));
+ try{await waitForBlock(contender,writer);await writer.query('ROLLBACK');const outcome=await ordered;assert.equal(outcome.error,undefined);assert.equal(outcome.result.rowCount,1);}
+ finally{await writer.query('ROLLBACK');await contender.query('ROLLBACK');}
+ assert.deepEqual(await originalDomain(),before);assert.deepEqual(await catalog(),originalCatalog);
+ console.log('PASS actual named-unit primitive retains unit before pool wait; pool-first candidate deadlocks, unit-first control completes; rollback preserves original booking and catalog');
+}
 try{
  await Promise.all([writer.connect(),reader.connect(),contender.connect()]);for(const c of [writer,reader,contender]){await c.query('SET ROLE eventor_owner');await c.query("SET timezone='UTC'");await c.query("SET statement_timeout='10s'");}
  await reader.query('RESET ROLE');
@@ -129,5 +162,6 @@ try{
  assert.deepEqual(await originalDomain(),before);console.log('PASS deferred failure rollback preserves original booking/source/history/protection; no candidate was committed');
  await expiryOrdering(before);
  await expiryOrdering(before,true);
+ await unitPoolOrdering(before);
  console.log('LIMIT engineering mechanics only: no authorization/customer/approval/source activation, global lock-order, live fulfillment or recovery acceptance');
 }finally{await writer.query('ROLLBACK').catch(()=>{});await contender.query('ROLLBACK').catch(()=>{});await reader.query('ROLLBACK').catch(()=>{});await Promise.allSettled([writer.end(),reader.end(),contender.end()]);}
