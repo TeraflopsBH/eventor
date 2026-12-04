@@ -1,6 +1,6 @@
 # ADR 0054 — Retained amendment recipient authorization history
 
-- Status: accepted bounded retained-read clarification under #112; local implementation and verification passed; integration pending.
+- Status: accepted bounded retained-read clarification under #112; PR291 merged after all five exact-head checks and tested/merged tree equality; post-merge verification pending.
 - Date:2026-12-04.
 - Related: ADR0044/0047/0051; approved immutable commercial/audit history requirements.
 
