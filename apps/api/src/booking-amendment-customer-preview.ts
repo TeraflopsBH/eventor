@@ -11,13 +11,13 @@ function number(value:unknown):number{if(typeof value!=='number'||!Number.isFini
 function array<T>(value:unknown,project:(row:Record<string,unknown>)=>T):T[]{if(!Array.isArray(value)||value.length>1000)return invalid();return value.map(row=>project(object(row)));}
 function date(value:unknown):string|null{return value===null?null:requireCommercialTimestamp(value);}
 function terms(value:unknown):Terms{
- const row=object(value);if(!['inclusive','exclusive','not_applicable','to_be_confirmed'].includes(String(row.taxBasis)))return invalid();
+ const row=object(value);if(typeof row.taxBasis!=='string'||!['inclusive','exclusive','not_applicable','to_be_confirmed'].includes(row.taxBasis))return invalid();
  const start=date(row.requestedStart),end=date(row.requestedEnd);
  if(start&&end&&commercialInstantMicros(end)<=commercialInstantMicros(start))return invalid();
  return{requestedStart:start,requestedEnd:end,timezone:nullableText(row.timezone,100),taxBasis:row.taxBasis as Terms['taxBasis'],
  cancellationTerms:row.cancellationTerms===null?null:text(row.cancellationTerms,200000,true),
  lineItems:array(row.lineItems,line=>({label:text(line.label),unit:text(line.unit,100),quantity:number(line.quantity),unitAmount:number(line.unitAmount),lineTotal:number(line.lineTotal)})),
- adjustments:array(row.adjustments,line=>{if(!['fee','discount','credit'].includes(String(line.kind)))return invalid();return{label:text(line.label),kind:line.kind as Terms['adjustments'][number]['kind'],amount:number(line.amount)};}),
+ adjustments:array(row.adjustments,line=>{if(typeof line.kind!=='string'||!['fee','discount','credit'].includes(line.kind))return invalid();return{label:text(line.label),kind:line.kind as Terms['adjustments'][number]['kind'],amount:number(line.amount)};}),
  spaces:array(row.spaces,line=>{const startsAt=requireCommercialTimestamp(line.startsAt),endsAt=requireCommercialTimestamp(line.endsAt);if(commercialInstantMicros(endsAt)<=commercialInstantMicros(startsAt))return invalid();if(line.requestedCapacity!==null&&(!Number.isSafeInteger(line.requestedCapacity)||number(line.requestedCapacity)<0))return invalid();return{code:nullableText(line.code,80),name:nullableText(line.name,1000),blockKind:text(line.blockKind,80),startsAt,endsAt,requestedCapacity:line.requestedCapacity as number|null};}),
  resources:array(row.resources,line=>({label:text(line.label),requestedQuantity:number(line.requestedQuantity)}))};
 }

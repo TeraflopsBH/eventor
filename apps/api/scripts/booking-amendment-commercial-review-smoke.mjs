@@ -113,6 +113,8 @@ try{
   const full=async member=>own(async()=>(await owner.query(fullSql,[org,source.offer,member??actor])).rows[0].result,member??actor);
   const preview=await full();assert.deepEqual(await full(),preview);assert.notEqual((await full(source.creator)).reviewFingerprint,preview.reviewFingerprint);
   assert.notEqual(preview.customerPreview.original.terms.requestedStart,preview.customerPreview.proposal.terms.requestedStart);
+  await owner.query('BEGIN');await context(owner,source.creator);const material=await successor();await context(owner);const materialPreview=(await owner.query(fullSql,readArgs())).rows[0].result;assert.notEqual(materialPreview.reviewFingerprint,preview.reviewFingerprint);assert.equal(materialPreview.reviewContext.offerRevisionId,material.offerRevisionId);assert.deepEqual(materialPreview.customerPreview.original,preview.customerPreview.original);await owner.query('ROLLBACK');assert.equal((await full()).reviewFingerprint,preview.reviewFingerprint);
+
   const safe=JSON.stringify(preview);for(const privateField of ['Synthetic retained answer','ciphertextBase64','approval_requirements_snapshot','recipientCiphertext'])assert.ok(!safe.includes(privateField));
   await owner.query("CREATE FUNCTION eogp.ci232_preview_audit_wait() RETURNS trigger LANGUAGE plpgsql SET search_path=pg_catalog AS $$BEGIN PERFORM pg_advisory_xact_lock(232049);RETURN NEW;END;$$");
   await owner.query("REVOKE ALL ON FUNCTION eogp.ci232_preview_audit_wait() FROM PUBLIC,eventor_runtime,eventor_auth,eventor_worker");

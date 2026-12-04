@@ -1,6 +1,6 @@
 # ADR 0049 — Exact amendment customer-facing preview
 
-- Status: accepted bounded #112 review foundation; implementation/verification in progress.
+- Status: accepted bounded #112 review foundation; local verification passed; integration pending.
 - Date: 2026-12-04.
 - Related: ADR0033/0036/0044/0047–0048; Blueprint B13-BOOK-03/04 and B13-CID.
 
@@ -21,3 +21,5 @@ No recipient is selected or authorized here. Keep current notice routing, contac
 ## Verification requirements
 
 Compare ordinary public projections before/after extraction mechanically and against genuine immutable snapshots, including null historical labels and privacy canaries. Verify all independent commercial readers, exact original/proposed lineage and stable/material/actor preview fingerprints, no-store/input/projection boundaries, denied/stale/late cleanup and unchanged original domain facts. Observe newly added metadata/audit authority/deadline waits and retain initial-confirmation lock ordering. Preserve populated data/ledger/non-owning routines and existing signatures/security/ACLs. Run fresh/historical/full/RLS/commercial/application/browser and exact-head/post-merge verification separately.
+
+Local verification (2026-12-04): populated231→232 preserved1,288 comparison lines of old data/ledger/non-owning routines and existing signatures/security/ACLs. Live reconstruction matched the ordinary public body exactly except its helper call, and the private helper exactly matched the previous snapshot-only terms allowlist. Fresh historical/full migrations/RLS/auth/commercial, default230 regression,20 customer-preview expiry cases (16 inherited plus four new-action-only audit waits), actual initial-confirmation ordering, stable/material/actor fingerprints, original-domain preservation and private helper ACLs passed. Full application passed208 API/no skips and68 staff/build; Chromium/Firefox passed actual original/proposed preview, price/history/context denial/stale/mismatch/late cleanup and Bosnian mobile checks. Native ordinary public/label regression passed. Read-only commercial navigation found22 owners/21 literal matches with unchanged default JSON; transformed save remains explicitly unmapped. Initial contract-marker/test typing rehearsals were corrected; no failed invocation is credited. Recipient/agreement authority remains a separate owner decision and no public amendment action is enabled.
