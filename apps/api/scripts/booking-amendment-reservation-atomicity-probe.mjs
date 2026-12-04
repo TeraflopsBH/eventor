@@ -7,7 +7,7 @@ import pg from 'pg';
 assert.deepEqual(process.argv.slice(2),['--rollback-only'],'Explicit --rollback-only is required; use an isolated synthetic database');
 assert.ok(process.env.MIGRATOR_URL,'MIGRATOR_URL must select an isolated synthetic database');
 const writer=new pg.Client({connectionString:process.env.MIGRATOR_URL}),reader=new pg.Client({connectionString:process.env.MIGRATOR_URL}),contender=new pg.Client({connectionString:process.env.MIGRATOR_URL});
-const org='11111111-1111-4111-8111-111111111111';let source;
+const org='11111111-1111-4111-8111-111111111111';let source,contenderSource;
 async function context(client){await client.query("SELECT set_config('app.organization_id',$1,true),set_config('app.actor_membership_id',$2,true)",[org,source.creator]);}
 async function fixture(){
  let sql=await readFile(new URL('../../../tests/database/booking_commercial_end_to_end_snapshot_smoke.sql',import.meta.url),'utf8');
@@ -25,6 +25,11 @@ async function originalDomain(){
  'versions',(SELECT jsonb_agg(to_jsonb(v) ORDER BY id) FROM eogp.booking_commercial_source_versions v WHERE organization_id=$1 AND booking_id=$2),
  'spaces',(SELECT jsonb_agg(to_jsonb(r) ORDER BY id) FROM eogp.venue_space_time_blocks r WHERE organization_id=$1 AND booking_id=$2),
  'resources',(SELECT jsonb_agg(to_jsonb(r) ORDER BY id) FROM eogp.resource_reservations r WHERE organization_id=$1 AND booking_id=$2)) data`,[org,source.booking])).rows[0].data;}finally{await reader.query('ROLLBACK');}
+}
+// Keep catalog/expiry controls on independent draft roots; same-draft
+// serialization is covered by booking-confirmation-parent-ordering-probe.
+async function contenderReservations(){
+ await reader.query('BEGIN READ ONLY');try{await reader.query('SET LOCAL ROLE eventor_owner');await context(reader);return(await reader.query('SELECT to_jsonb(r) data FROM eogp.resource_reservations r WHERE organization_id=$1 AND (booking_id=$2 OR booking_draft_revision_id=$3) ORDER BY id',[org,contenderSource.booking,contenderSource.draft])).rows;}finally{await reader.query('ROLLBACK');}
 }
 async function candidate(){
  await writer.query('BEGIN');await context(writer);
@@ -54,7 +59,7 @@ async function expiryOrdering(before,unit=false){
  const pool=unit?(await writer.query('SELECT resource_pool_id FROM eogp.resource_units WHERE organization_id=$1 AND id=$2',[org,resource.resource_unit_id])).rows[0].resource_pool_id:resource.resource_pool_id;
  const reserve=(client,tag)=>client.query(`SELECT eogp.reserve_pooled_resource($1,$2,$3,NULL,NULL,
   $4::timestamptz+interval '40 days',$5::timestamptz+interval '40 days',1,
-  clock_timestamp()+interval '1 hour',$6)`,[org,pool,source.draft,resource.starts_at,resource.ends_at,tag]);
+  clock_timestamp()+interval '1 hour',$6)`,[org,pool,client===contender?contenderSource.draft:source.draft,resource.starts_at,resource.ends_at,tag]);
  await writer.query('BEGIN');await context(writer);
  const held=(await writer.query(unit?`SELECT eogp.reserve_resource_unit($1,$2,$3,NULL,NULL,NULL,
   $4::timestamptz+interval '40 days',$5::timestamptz+interval '40 days',
@@ -101,7 +106,7 @@ async function unitPoolOrdering(before){
  const catalog=async()=>{await writer.query('BEGIN READ ONLY');try{await context(writer);return(await writer.query('SELECT to_jsonb(u) unit,to_jsonb(p) pool FROM eogp.resource_units u JOIN eogp.resource_pools p ON p.organization_id=u.organization_id AND p.id=u.resource_pool_id WHERE u.organization_id=$1 AND u.id=$2',[org,resource.resource_unit_id])).rows[0];}finally{await writer.query('ROLLBACK');}};
  const originalCatalog=await catalog(),pool=originalCatalog.pool.id;
  const reserve=tag=>contender.query(`SELECT eogp.reserve_resource_unit($1,$2,$3,NULL,NULL,NULL,
-  $4::timestamptz+interval '60 days',$5::timestamptz+interval '60 days',clock_timestamp()+interval '1 hour',$6)`,[org,resource.resource_unit_id,source.draft,resource.starts_at,resource.ends_at,tag]);
+  $4::timestamptz+interval '60 days',$5::timestamptz+interval '60 days',clock_timestamp()+interval '1 hour',$6)`,[org,resource.resource_unit_id,contenderSource.draft,resource.starts_at,resource.ends_at,tag]);
  await writer.query('BEGIN');await context(writer);
  await writer.query('SELECT id FROM eogp.resource_pools WHERE organization_id=$1 AND id=$2 FOR UPDATE',[org,pool]);
  await contender.query('BEGIN');await context(contender);
@@ -134,7 +139,7 @@ try{
  await reader.query('RESET ROLE');
  await writer.query("SELECT set_config('app.organization_id',$1,false)",[org]);
  const tenant=(await writer.query('SELECT slug FROM eogp.organizations WHERE id=$1',[org])).rows[0];assert.match(tenant?.slug??'',/^ci[-_]/,'Synthetic CI organization required; no existing booking input is accepted');
- source=await fixture();const before=await originalDomain();assert.ok(before.spaces.length&&before.resources.length);
+ source=await fixture();contenderSource=await fixture();const contenderBefore=await contenderReservations();const before=await originalDomain();assert.ok(before.spaces.length&&before.resources.length);
  // A full candidate can exist privately while a separate READ ONLY transaction sees the original.
  await candidate();assert.deepEqual(await originalDomain(),before);
  const old=before.spaces[0];await contender.query('BEGIN');await context(contender);
@@ -163,5 +168,6 @@ try{
  await expiryOrdering(before);
  await expiryOrdering(before,true);
  await unitPoolOrdering(before);
+ assert.deepEqual(await contenderReservations(),contenderBefore);
  console.log('LIMIT engineering mechanics only: no authorization/customer/approval/source activation, global lock-order, live fulfillment or recovery acceptance');
 }finally{await writer.query('ROLLBACK').catch(()=>{});await contender.query('ROLLBACK').catch(()=>{});await reader.query('ROLLBACK').catch(()=>{});await Promise.allSettled([writer.end(),reader.end(),contender.end()]);}
