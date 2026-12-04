@@ -132,12 +132,12 @@ const {prices:priceChoices,cancellations:cancellationChoices,approvals:approvalC
                   </label>
                   <label>{{$t('commercialBooking.internalTaxReason')}}<textarea v-model="bookingOfferInternalReason" :aria-label="t('commercialBooking.internalTaxReason')" rows="2" maxlength="2000" required  :placeholder="t('commercialBooking.internalTaxReasonPlaceholder')"></textarea>
                   </label>
-                  <label v-if="bookingOffer&&!preparationOnly" class="check-row">
+                  <label v-if="bookingOffer&&(!preparationOnly||bookingOffer.currentRevision.state==='draft')" class="check-row">
                     <input v-model="bookingOfferSupersedeCurrent" type="checkbox" />
-                    {{ t("commercialBooking.supersedeCurrent") }}
+                    {{ t(preparationOnly?'bookingAmendment.replacePreparedPrices':'commercialBooking.supersedeCurrent') }}
                   </label>
                   <div class="form-actions">
-                    <button class="button button-primary" type="submit" :disabled="busy || choicesBusy || !choicesLoaded || !bookingOfferValidUntil || !bookingOfferTaxAmount.trim()">
+                    <button class="button button-primary" type="submit" :disabled="busy || choicesBusy || !choicesLoaded || !bookingOfferValidUntil || !bookingOfferTaxAmount.trim() || (preparationOnly && !!bookingOffer && (bookingOffer.currentRevision.state!=='draft' || !bookingOfferSupersedeCurrent))">
                       {{ preparationOnly ? t('bookingAmendment.savePricing') : bookingOffer ? t('commercialBooking.createSuccessor') : t('commercialBooking.prepareOffer') }}
                     </button>
                   </div>
