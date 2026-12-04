@@ -1047,7 +1047,7 @@ export interface PublicBookingOffer {
     taxBasis: string;
     lineItems: Array<{ label: string; unit: string; quantity: number; unitAmount: number; lineTotal: number }>;
     adjustments: Array<{ label: string; kind: string; amount: number }>;
-    spaces: Array<{ code: string; name: string; blockKind: string; startsAt: string; endsAt: string; requestedCapacity: number | null }>;
+    spaces: Array<{ code: string|null; name: string|null; blockKind: string; startsAt: string; endsAt: string; requestedCapacity: number | null }>;
     resources: Array<{ label: string; requestedQuantity: number }>;
     cancellationTerms: string | null;
   };

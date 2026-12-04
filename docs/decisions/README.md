@@ -73,3 +73,5 @@ Read both decisions. ADR 0025 is accepted and supersedes only the blanket manage
 | [0046 — offer review and approval current authority](0046-booking-offer-approval-authority.md) | Accepted bounded correction; verified integration in PR279 | Preserve existing independent commercial audiences and pinned approval behavior; current authority after owning waits and exact cached-receipt checks. No amendment activation. |
 
 | [0047 — exact amendment commercial review context](0047-booking-amendment-commercial-review.md) | Accepted bounded read foundation; local verification passed, integration pending | Bind exact current source/request/draft/offer context for independent commercial readers; no issuance/customer/approval/fulfillment activation. |
+
+| [0048 — immutable offer space display labels](0048-booking-offer-space-label-snapshots.md) | Accepted bounded correction; local verification passed, integration pending | Snapshot new priced space labels and preserve unknown historical evidence; no amendment activation. |

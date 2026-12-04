@@ -169,7 +169,7 @@ onMounted(() => { void loadPublicBookingOffer(); });
         <h2>{{$t('publicOffer.venueResources')}}</h2>
         <div v-if="publicOffer.terms.spaces.length" class="public-offer-list">
           <div v-for="(space, index) in publicOffer.terms.spaces" :key="index" class="public-offer-line">
-            <div><strong>{{ space.name }}</strong><span>{{ space.blockKind.replaceAll("_", " ") }} · {{ formatPublicDate(space.startsAt, publicOffer.terms.timezone) }} – {{ formatPublicDate(space.endsAt, publicOffer.terms.timezone) }}</span></div>
+            <div><strong>{{ space.name ?? t('publicOffer.recordedSpaceNameUnavailable') }}</strong><span>{{ space.blockKind.replaceAll("_", " ") }} · {{ formatPublicDate(space.startsAt, publicOffer.terms.timezone) }} – {{ formatPublicDate(space.endsAt, publicOffer.terms.timezone) }}</span></div>
             <span v-if="space.requestedCapacity">{{ t("publicOffer.capacity") }} {{ space.requestedCapacity }}</span>
           </div>
         </div>

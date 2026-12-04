@@ -2298,6 +2298,7 @@ export default {
     "requestedEnd": "Traženi završetak",
     "venueResources": "Prostor i resursi",
     "capacity": "Kapacitet",
+    "recordedSpaceNameUnavailable": "Evidentirani naziv prostora nije dostupan",
     "noVenueItems": "Nema stavki prostora.",
     "quantity": "Količina",
     "priceBreakdown": "Pregled cijena",

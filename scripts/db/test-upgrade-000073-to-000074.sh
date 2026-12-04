@@ -146,6 +146,7 @@ cp "$ROOT_DIR"/database/migrations/000221_*.sql "$party_dir/"
 DATABASE_URL="$MIGRATOR_URL" MIGRATIONS_DIR="$party_dir" bash "$ROOT_DIR/scripts/db/migrate.sh"
 bash "$ROOT_DIR/scripts/db/test-upgrade-000221-to-000222.sh"
 bash "$ROOT_DIR/scripts/db/test-upgrade-000226-to-000227.sh"
+bash "$ROOT_DIR/scripts/db/test-upgrade-000230-to-000231.sh"
 DATABASE_URL="$MIGRATOR_URL" bash "$ROOT_DIR/scripts/db/migrate.sh"
 party_after="$(psql "$MIGRATOR_URL" -X -qAt -v ON_ERROR_STOP=1 <<'SQL'
 SET ROLE eventor_owner;
