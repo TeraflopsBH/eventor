@@ -1,6 +1,6 @@
 # ADR 0050 — Current date-only amendment capacity review
 
-- Status: accepted bounded #112 advisory foundation; local verification passed; integration pending.
+- Status: accepted bounded #112 advisory foundation; local and exact-head verification passed; PR285 merged with tested/merged tree equality; post-merge verification pending.
 - Date: 2026-12-04.
 - Related: ADR0032–0033/0044/0047–0049; Blueprint B13-BOOK-03/04.
 
