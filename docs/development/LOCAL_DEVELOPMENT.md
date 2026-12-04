@@ -167,6 +167,14 @@ node apps/api/scripts/booking-amendment-impact-inventory.mjs --commercial --json
 
 Use an existing isolated database with `DATABASE_URL_RUNTIME` set privately. The script reads catalog metadata in an enforced read-only transaction, never application records or connection details. Its commercial mode includes the bound context/current-authority and existing booking-contact/notice preview/queue owners. It reports exact body-source candidates separately from textual function-transformation candidates; neither proves activation, the applied ledger or complete dependencies. The default mode retains the original snapshot/constraint inventory. See the [runtime audit](BOOKING_AMENDMENT_RUNTIME_AUDIT.md) for remaining adapters and limits.
 
+For the independent reservation-mechanics probe, select a disposable synthetic database and run:
+
+```bash
+node apps/api/scripts/booking-amendment-reservation-atomicity-probe.mjs --rollback-only
+```
+
+The explicit opt-in and synthetic CI-tenant guard are required. It accepts no existing booking ID. Fixture setup commits its own synthetic confirmation; candidate replacements always roll back. The probe observes original committed protection from a separate forced-RLS read-only connection, an original-slot contender, immediate exclusion failure and a deferred failure. It also observes prospective pooled and named-unit row-first/pool-expiry deadlocks and pool-first controls, rolling back both participants and checking unchanged original facts. This is engineering evidence for transaction mechanics, separate from staff authority, source/customer/approval activation, global lock ordering, effective fulfillment and recovery acceptance.
+
 Use focused local checks during development, then run `check.sh full` before a
 pull request. This is the full application check, not complete CI parity.
 GitHub Actions additionally runs dependency audits, PostgreSQL integration and
