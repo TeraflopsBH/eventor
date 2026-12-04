@@ -6,6 +6,8 @@ DECLARE
   v_save_definition text;
   v_staff_projection_definition text;
   v_public_projection_definition text;
+  v_customer_terms_definition text;
+  v_public_privacy_definition text;
   v_confirmation_definition text;
   v_offer_immutability_definition text;
   v_tax_snapshot_definition text;
@@ -33,23 +35,40 @@ BEGIN
   SELECT pg_get_functiondef('eogp.get_public_booking_offer_with_capability(uuid,text)'::regprocedure)
     INTO v_public_projection_definition;
 
+  --232 extracts only the terms allow-list into a private immutable projector.
+  -- Retain the legacy direct shape when checking an older populated baseline.
+  IF to_regprocedure('eogp.project_booking_offer_customer_terms(jsonb)') IS NOT NULL THEN
+    SELECT pg_get_functiondef('eogp.project_booking_offer_customer_terms(jsonb)'::regprocedure)
+      INTO v_customer_terms_definition;
+    IF position('''terms'',eogp.project_booking_offer_customer_terms(revision.terms_snapshot)' IN v_public_projection_definition)=0
+       OR NOT EXISTS(SELECT 1 FROM pg_proc WHERE oid='eogp.project_booking_offer_customer_terms(jsonb)'::regprocedure AND provolatile='i' AND NOT prosecdef)
+       OR has_function_privilege('eventor_runtime','eogp.project_booking_offer_customer_terms(jsonb)','EXECUTE')
+       OR has_function_privilege('eventor_auth','eogp.project_booking_offer_customer_terms(jsonb)','EXECUTE')
+       OR has_function_privilege('eventor_worker','eogp.project_booking_offer_customer_terms(jsonb)','EXECUTE') THEN
+      RAISE EXCEPTION 'customer terms must use the private immutable snapshot projector';
+    END IF;
+  ELSE
+    v_customer_terms_definition:=v_public_projection_definition;
+  END IF;
+  v_public_privacy_definition:=v_public_projection_definition||v_customer_terms_definition;
+
   -- Customer projection is an explicit allow-list: it exposes the agreed
   -- amounts and customer-readable line/adjustment descriptions, not internal
   -- calculation breakdowns, profile revision identifiers or audit metadata.
   IF position('''subtotal'',revision.subtotal' IN v_public_projection_definition)=0
      OR position('''taxAmount'',revision.tax_amount' IN v_public_projection_definition)=0
      OR position('''totalAmount'',revision.total_amount' IN v_public_projection_definition)=0
-     OR position('''lineItems''' IN v_public_projection_definition)=0
-     OR position('''adjustments''' IN v_public_projection_definition)=0 THEN
+     OR position('''lineItems''' IN v_customer_terms_definition)=0
+     OR position('''adjustments''' IN v_customer_terms_definition)=0 THEN
     RAISE EXCEPTION 'customer offer projection is missing one or more agreed financial amounts or terms';
   END IF;
-  IF position('taxCalculation' IN v_public_projection_definition)>0
-     OR position('taxAllocations' IN v_public_projection_definition)>0
-     OR position('profileRevisionId' IN v_public_projection_definition)>0
-     OR position('internalReason' IN v_public_projection_definition)>0
-     OR position('approvalRequirements' IN v_public_projection_definition)>0
-     OR position('actorMembershipId' IN v_public_projection_definition)>0
-     OR position('reasonCiphertext' IN v_public_projection_definition)>0 THEN
+  IF position('taxCalculation' IN v_public_privacy_definition)>0
+     OR position('taxAllocations' IN v_public_privacy_definition)>0
+     OR position('profileRevisionId' IN v_public_privacy_definition)>0
+     OR position('internalReason' IN v_public_privacy_definition)>0
+     OR position('approvalRequirements' IN v_public_privacy_definition)>0
+     OR position('actorMembershipId' IN v_public_privacy_definition)>0
+     OR position('reasonCiphertext' IN v_public_privacy_definition)>0 THEN
     RAISE EXCEPTION 'customer offer projection exposes internal tax or audit data';
   END IF;
 
