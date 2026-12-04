@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {computed,nextTick,onBeforeUnmount,onMounted,ref,watch} from "vue";
 import {useI18n} from "vue-i18n";
-import {api,ApiError,type BookingCommercialSource,type BookingAmendmentCommercialReview as BoundCommercialReview,type BookingAmendmentCustomerPreview} from "../../api";
+import {api,ApiError,type BookingCommercialSource,type BookingAmendmentCommercialReview as BoundCommercialReview,type BookingAmendmentCustomerPreview,type BookingAmendmentCapacityReview} from "../../api";
 import BookingAmendmentCommercialReview from "./BookingAmendmentCommercialReview.vue";
 import {formatApiError} from "../../i18n/api-errors";
 import {useBookingOffers} from "../booking-offers/useBookingOffers";
@@ -15,7 +15,8 @@ const busy=ref(false),pageError=ref(""),pageNotice=ref(""),accessProven=ref(fals
 let active=true,refreshingAfterCommercialFailure=false;
 const commercialVisible=ref(false),commercialError=ref("");
 const recordedSource=ref<BookingCommercialSource|null>(null),sourceLoading=ref(false),sourceError=ref("");
-let sourceRead=0,reviewRead=0;
+let sourceRead=0,reviewRead=0,capacityRead=0;
+const capacityReview=ref<BookingAmendmentCapacityReview|null>(null),capacityLoading=ref(false),capacityError=ref("");
 const customerPreview=ref<BookingAmendmentCustomerPreview["customerPreview"]|null>(null);
 const boundReview=ref<BoundCommercialReview|null>(null),reviewLoading=ref(false),reviewError=ref("");
 async function assertBinding(){const proof=await api.readBookingAmendmentPreparation(props.bookingId,props.requestId);if(proof.data.existingDraft?.draftId!==props.draftId)throw new ApiError(t("bookingAmendment.stale"),409,"BOOKING_AMENDMENT_SOURCE_UNAVAILABLE");}
@@ -91,6 +92,20 @@ async function loadBoundReview(){
  }}finally{if(active&&request===reviewRead)reviewLoading.value=false;}
 }
 watch(reviewContext,()=>{void loadBoundReview();},{flush:"sync"});
+watch([reviewContext,()=>boundReview.value?.reviewFingerprint],()=>{capacityRead++;capacityReview.value=null;capacityError.value="";capacityLoading.value=false;},{flush:"sync"});
+async function loadCapacityReview(){
+ const request=++capacityRead,context=reviewContext.value,offer=offers.bookingOffer.value,proof=boundReview.value?.reviewFingerprint;
+ capacityReview.value=null;capacityError.value="";if(!active||!offer||!proof)return;capacityLoading.value=true;
+ try{const result=await api.readBookingAmendmentCapacityReview(offer.offerId);const reference=await offerReference();
+  if(!active||request!==capacityRead||context!==reviewContext.value||proof!==boundReview.value?.reviewFingerprint)return;
+  if(!reference.canManageOffer||reference.offerId!==offer.offerId)throw new ApiError(t('bookingAmendment.pricingUnavailable'),403,'FORBIDDEN');
+  if(result.data.reviewContext.reviewFingerprint!==proof)throw new ApiError(t('bookingAmendment.stale'),409,'BOOKING_AMENDMENT_SOURCE_UNAVAILABLE');
+  capacityReview.value=result.data;
+ }catch(failure){if(active&&request===capacityRead&&context===reviewContext.value){
+  if(failure instanceof ApiError&&[401,403].includes(failure.status))commercialFailure(failure);
+  else{if(failure instanceof ApiError&&failure.status===409){boundReview.value=null;customerPreview.value=null;}capacityError.value=failure instanceof ApiError?formatApiError(failure,t):t('bookingAmendment.failed');}
+ }}finally{if(active&&request===capacityRead)capacityLoading.value=false;}
+}
 async function loadCommercialReference(){
  try{const reference=await offerReference();if(!active)return;commercialVisible.value=reference.canManageOffer;
   if(reference.canManageOffer&&reference.offerId){offers.bookingOfferIdInput.value=reference.offerId;await offers.loadBookingOffer();}
@@ -101,7 +116,7 @@ async function loadCommercialReference(){
 watch(busy,value=>{if(active)emit('busy',value);});
 watch(state.editorOpen,(value,previous)=>{if(active&&previous&&!value&&!pageError.value&&!refreshingAfterCommercialFailure)emit('closed');});
 onMounted(async()=>{await state.open(props.draftId,true);if(active&&state.detail.value)await loadCommercialReference();await nextTick();if(active)heading.value?.focus();});
-onBeforeUnmount(()=>{active=false;sourceRead++;reviewRead++;boundReview.value=null;customerPreview.value=null;recordedSource.value=null;state.reset();offers.reset();emit('busy',false);});
+onBeforeUnmount(()=>{active=false;sourceRead++;reviewRead++;capacityRead++;capacityReview.value=null;boundReview.value=null;customerPreview.value=null;recordedSource.value=null;state.reset();offers.reset();emit('busy',false);});
 </script>
 <template>
  <section :aria-busy="busy">
@@ -111,7 +126,7 @@ onBeforeUnmount(()=>{active=false;sourceRead++;reviewRead++;boundReview.value=nu
   <button v-if="pageError" type="button" class="button button-secondary" :disabled="busy||disabled" @click="state.open(draftId,true)">{{t('bookingDate.reload')}}</button>
   <BookingDraftEditor :workspace="workspace"/>
   <p v-if="commercialError" role="alert" class="form-error">{{commercialError}}</p>
-  <BookingAmendmentCommercialReview v-if="commercialVisible&&state.detail.value" :source="recordedSource" :offer="offers.bookingOffer.value" :draft-revision-id="state.detail.value.currentRevision?.revisionId??''" :loading="sourceLoading" :error="sourceError" :bound-review="boundReview" :customer-preview="customerPreview" :review-loading="reviewLoading" :review-error="reviewError" :disabled="busy||disabled" @refresh="loadRecordedSource" @review="loadBoundReview"/>
+  <BookingAmendmentCommercialReview v-if="commercialVisible&&state.detail.value" :source="recordedSource" :offer="offers.bookingOffer.value" :draft-revision-id="state.detail.value.currentRevision?.revisionId??''" :loading="sourceLoading" :error="sourceError" :bound-review="boundReview" :customer-preview="customerPreview" :capacity-review="capacityReview" :capacity-loading="capacityLoading" :capacity-error="capacityError" :review-loading="reviewLoading" :review-error="reviewError" :disabled="busy||disabled" @refresh="loadRecordedSource" @review="loadBoundReview" @capacity="loadCapacityReview"/>
   <CommercialBookingWorkspaceView v-if="commercialVisible&&state.detail.value" section="offer-workspace" :workspace="workspace" preparation-only/>
  </section>
 </template>

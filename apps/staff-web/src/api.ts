@@ -1311,6 +1311,7 @@ export interface BookingAmendmentCommercialReview {
  priceListRevisionId:string;cancellationPolicyRevisionId:string;approvalPolicyRevisionId:string;priceSummary:BookingCommercialPriceSummary;
  requestedStart:string;requestedEnd:string;timezone:string;validUntil:string;reviewFingerprint:string;advisoryOnly:true;effectiveAmendment:false;
 }
+export interface BookingAmendmentCapacityReview {reviewContext:BookingAmendmentCommercialReview;supported:boolean;available:boolean|null;reasonCodes:Array<"proposal_plan_changed">;reviewFingerprint:string;advisoryOnly:true;createsHold:false}
 export interface BookingAmendmentCustomerPreview {
  reviewContext:BookingAmendmentCommercialReview;reviewFingerprint:string;
  customerPreview:{purpose:"booking_amendment";bookingCode:string|null;proposalOnly:true;
@@ -2423,6 +2424,7 @@ export const api = {
       { method: "POST", body: {}, idempotent: true },
     ),
 
+  readBookingAmendmentCapacityReview:(offerId:string)=>request<Envelope<BookingAmendmentCapacityReview>>(`/booking-offers/${encodeURIComponent(offerId)}/amendment-capacity-review`),
   readBookingAmendmentCustomerPreview:(offerId:string)=>request<Envelope<BookingAmendmentCustomerPreview>>(`/booking-offers/${encodeURIComponent(offerId)}/amendment-customer-preview`),
   readBookingAmendmentCommercialReview:(offerId:string)=>request<Envelope<BookingAmendmentCommercialReview>>(`/booking-offers/${encodeURIComponent(offerId)}/amendment-review`),
   readBookingCommercialSource:(bookingId:string)=>request<Envelope<BookingCommercialSource>>(`/bookings/${encodeURIComponent(bookingId)}/commercial-source`),
