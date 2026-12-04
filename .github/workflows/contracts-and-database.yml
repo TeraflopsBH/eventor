@@ -698,6 +698,12 @@ jobs:
       - name: Verify current offer review, approval decisions and retained receipts
         run: node apps/api/scripts/booking-offer-approval-authority-smoke.mjs
 
+      - name: Verify public offer recorded and unknown space labels in Chromium and Firefox
+        run: node apps/api/scripts/booking-offer-space-label-browser-smoke.mjs
+
+      - name: Verify immutable priced space labels and current authority after catalogue waits
+        run: node apps/api/scripts/booking-offer-space-label-smoke.mjs
+
       - name: Verify exact amendment commercial context and post-wait authority
         run: node apps/api/scripts/booking-amendment-commercial-review-smoke.mjs
 

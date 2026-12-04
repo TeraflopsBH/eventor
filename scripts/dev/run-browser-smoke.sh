@@ -6,6 +6,10 @@ repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 playwright_image='mcr.microsoft.com/playwright:v1.56.1-noble@sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a'
 
 case "${1:-}" in
+  booking-offer-labels)
+    script='booking-offer-space-label-browser-smoke.mjs'
+    base_url_env='EVENTOR_OFFER_LABEL_BROWSER_BASE_URL'
+    ;;
   booking-amendment)
     script='booking-amendment-staff-browser-smoke.mjs'
     base_url_env='EVENTOR_AMENDMENT_BROWSER_BASE_URL'

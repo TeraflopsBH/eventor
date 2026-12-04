@@ -2297,6 +2297,7 @@ export default {
     "requestedEnd": "Requested end",
     "venueResources": "Venue and resources",
     "capacity": "Capacity",
+    "recordedSpaceNameUnavailable": "Recorded space name unavailable",
     "noVenueItems": "No venue-space line items.",
     "quantity": "Quantity",
     "priceBreakdown": "Price breakdown",

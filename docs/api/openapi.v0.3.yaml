@@ -2691,7 +2691,7 @@ paths:
       tags: ["Booking Administration"]
       operationId: getPublicBookingOffer
       summary: "Read the customer-safe terms of the exact issued offer"
-      description: "Anonymous access requires X-External-Booking-Token. The capability is purpose-bound to the offer revision, does not consume its use, and returns only customer-visible commercial terms. Internal approval rules, staff identities, internal reasons and contact values are excluded."
+      description: "Anonymous access requires X-External-Booking-Token. The capability is purpose-bound to the offer revision, does not consume its use, and returns only customer-visible commercial terms. Internal approval rules, staff identities, internal reasons and contact values are excluded. Venue-space code and name come from the priced revision snapshot; either is null when historical evidence was not recorded, never substituted from current venue metadata."
       security: [{ BookingActionCapability: [] }]
       parameters:
         - $ref: '#/components/parameters/POfferId'
