@@ -1,6 +1,6 @@
 # Architectural decision status and supersession index
 
-**Date:** 2026-12-04. All56 decisions are accepted as design records. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
+**Date:** 2026-12-04. All57 decisions are accepted as design records. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
 
 | ADR | Design status | Relationship / implementation caveat |
 |---|---|---|
@@ -90,3 +90,5 @@ Read both decisions. ADR 0025 is accepted and supersedes only the blanket manage
 | [0055 — exact amendment agreement issue context](0055-booking-amendment-agreement-issue-context.md) | Accepted bounded private composition; verified292 exact-head and post-merge integration | Exact actor/source/customer/recipient context for a future reviewed issuer; no runtime grant, credential or no-hold policy. |
 
 | [0056 — immutable amendment issue bindings](0056-booking-amendment-issue-bindings.md) | Accepted private issuance direction; local verification passed, integration pending | Canonical offer scope remains unchanged; exact immutable companion and retained revocation. No runtime/public activation or effective replacement. |
+
+| [0057 — exact amendment customer agreement context](0057-booking-amendment-customer-agreement-context.md) | Accepted private customer-context engine; local verification passed, integration pending | Canonical decisions and immutable displayed context; legacy public/HTTP routes unchanged, explicit publication and client activation still gated. |

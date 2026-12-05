@@ -12334,6 +12334,48 @@ components:
         taxAmount: { type: number, minimum: 0, maximum: 999999999999.99 }
         internalReason: { type: string, minLength: 3, maxLength: 2000 }
       additionalProperties: false
+    BookingAmendmentAgreementAcknowledgement:
+      description: Private amendment context contract for the pending reviewed public adapter; no active request route accepts it yet.
+      type: object
+      additionalProperties: false
+      required: [fingerprint, locale, reviewedOriginalAndProposed]
+      properties:
+        fingerprint: { type: string, pattern: '^[a-f0-9]{64}$' }
+        locale: { type: string, enum: [en, bs-BA] }
+        reviewedOriginalAndProposed: { type: boolean, const: true }
+    BookingAmendmentPublicContext:
+      type: object
+      additionalProperties: false
+      required: [purpose, fingerprint, bookingCode, original, proposal, effectiveAmendment]
+      properties:
+        purpose: { type: string, const: booking_amendment }
+        fingerprint: { type: string, pattern: '^[a-f0-9]{64}$' }
+        bookingCode: { type: [string, "null"], minLength: 1, maxLength: 80 }
+        original: { $ref: '#/components/schemas/BookingAmendmentCustomerPreviewTerms' }
+        proposal: { $ref: '#/components/schemas/BookingAmendmentCustomerPreviewTerms' }
+        effectiveAmendment: { type: boolean, const: false }
+    PublicBookingOfferEnvelope:
+      description: Private amendment-safe projection contract; existing public route behavior is unchanged until reviewed activation.
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [offerId, customerLocale, status, revisionNumber, currency, subtotal, taxAmount, totalAmount, validUntil, terms]
+          properties:
+            offerId: { type: string, format: uuid }
+            customerLocale: { type: string, enum: [en, bs-BA] }
+            status: { type: string, enum: [issued, expired] }
+            revisionNumber: { type: integer, minimum: 1 }
+            currency: { type: string, pattern: '^[A-Z]{3}$' }
+            subtotal: { type: number, minimum: 0 }
+            taxAmount: { type: number, minimum: 0 }
+            totalAmount: { type: number, minimum: 0 }
+            validUntil: { type: string, format: date-time }
+            terms: { $ref: '#/components/schemas/BookingCustomerTerms' }
+            amendmentContext: { $ref: '#/components/schemas/BookingAmendmentPublicContext' }
     OfferAcceptanceRequest:
       type: object
       properties:

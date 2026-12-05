@@ -25,6 +25,7 @@ function side(value:unknown):Preview['customerPreview']['original']{
  const row=object(value),price=object(row.priceSummary);if(typeof price.currency!=='string'||!/^[A-Z]{3}$/.test(price.currency))return invalid();
  return{priceSummary:{currency:price.currency,subtotal:requireCommercialDecimal(price.subtotal),taxAmount:requireCommercialDecimal(price.taxAmount),totalAmount:requireCommercialDecimal(price.totalAmount)},terms:terms(row.terms)};
 }
+export {terms as projectBookingCustomerTerms,side as projectBookingCustomerPreviewTerms};
 export function projectBookingAmendmentCustomerPreview(value:unknown):Preview{
  const row=object(value),context=projectBookingAmendmentCommercialReview(row.reviewContext),preview=object(row.customerPreview);
  if(preview.purpose!=='booking_amendment'||preview.proposalOnly!==true||preview.bookingCode!==context.bookingCode||typeof row.reviewFingerprint!=='string'||!/^[a-f0-9]{64}$/.test(row.reviewFingerprint))return invalid();
