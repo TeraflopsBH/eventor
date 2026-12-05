@@ -6,10 +6,11 @@ import {createAmendmentCommercialFixture} from './booking-amendment-review-fixtu
 import {encryptContactValue} from '../dist/src/contact-crypto.js';
 assert.deepEqual(process.argv.slice(2),['--synthetic-only']);
 const org='11111111-1111-4111-8111-111111111111',key=Buffer.alloc(32,82);
-assert.ok(process.env.MIGRATOR_URL&&process.env.DATABASE_URL_RUNTIME);
+const runtimeUrl=process.env.DATABASE_URL_RUNTIME??process.env.RUNTIME_URL;
+assert.ok(process.env.MIGRATOR_URL&&runtimeUrl);
 const owner=new pg.Client({connectionString:process.env.MIGRATOR_URL});
 const contender=new pg.Client({connectionString:process.env.MIGRATOR_URL});
-const runtime=new pg.Client({connectionString:process.env.DATABASE_URL_RUNTIME});
+const runtime=new pg.Client({connectionString:runtimeUrl});
 let source;
 const hash=()=>randomBytes(32).toString('hex');
 async function context(c,actor=source.creator){await c.query("SELECT set_config('app.organization_id',$1,true),set_config('app.actor_membership_id',$2,true)",[org,actor]);}

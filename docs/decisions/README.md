@@ -87,6 +87,6 @@ Read both decisions. ADR 0025 is accepted and supersedes only the blanket manage
 
 | [0054 — retained amendment recipient history](0054-booking-amendment-recipient-history.md) | Accepted bounded retained read; verified291 exact-head and post-merge integration | Known-offer immutable contact/revision history under current management, distinct from present action authority and future issued-link revocation. |
 
-| [0055 — exact amendment agreement issue context](0055-booking-amendment-agreement-issue-context.md) | Accepted bounded private composition; merged292, post-merge verification pending | Exact actor/source/customer/recipient context for a future reviewed issuer; no runtime grant, credential or no-hold policy. |
+| [0055 — exact amendment agreement issue context](0055-booking-amendment-agreement-issue-context.md) | Accepted bounded private composition; verified292 exact-head and post-merge integration | Exact actor/source/customer/recipient context for a future reviewed issuer; no runtime grant, credential or no-hold policy. |
 
 | [0056 — immutable amendment issue bindings](0056-booking-amendment-issue-bindings.md) | Accepted private issuance direction; local verification passed, integration pending | Canonical offer scope remains unchanged; exact immutable companion and retained revocation. No runtime/public activation or effective replacement. |
