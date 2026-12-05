@@ -1030,10 +1030,13 @@ export interface BookingApprovalPolicyMutationResult {
 }
 
 
+export interface BookingAmendmentAgreementAcknowledgement {fingerprint:string;locale:'en'|'bs-BA';reviewedOriginalAndProposed:true}
+export interface BookingAmendmentPublicContext {purpose:'booking_amendment';fingerprint:string;bookingCode:string|null;original:BookingAmendmentCustomerPreview['customerPreview']['original'];proposal:BookingAmendmentCustomerPreview['customerPreview']['proposal'];effectiveAmendment:false}
 export interface PublicBookingOffer {
   offerId: string;
   customerLocale: "bs-BA" | "en";
   status: "issued" | "expired";
+  amendmentContext?:BookingAmendmentPublicContext;
   revisionNumber: number;
   currency: string;
   subtotal: number;
@@ -1322,6 +1325,12 @@ export interface BookingAmendmentCustomerPreview {
  original:{priceSummary:BookingCommercialPriceSummary;terms:PublicBookingOffer["terms"]};
  proposal:{priceSummary:BookingCommercialPriceSummary;terms:PublicBookingOffer["terms"]}};
 }
+export interface BookingAmendmentIssueReview {reviewContext:BookingAmendmentCommercialReview;customerPreview:BookingAmendmentCustomerPreview['customerPreview'];capacityReview:BookingAmendmentCapacityReview;recipient:{eventId:string;contactId:string;displayName:string|null;email:string|null;recordedByMembershipId:string;recordedAt:string};issueFingerprint:string;capabilityIssued:false;effectiveAmendment:false}
+export interface BookingAmendmentIssueReceipt {offerId:string;offerRevisionId:string;revisionNumber:number;state:'issued';validUntil:string;capabilityId:string;issueId:string;bookingId:string;expiresAt:string;customerLocale:'en'|'bs-BA';publicFingerprint:string;effectiveAmendment:false;publicAccessEnabled:true;acceptanceToken:string}
+export interface BookingAmendmentIssueReference {bookingId:string;requestId:string;canManageIssues:boolean;offer:{offerId:string;offerRevisionId:string;offerState:'prepared'|'issued'|'accepted'|'rejected'|'expired'|'withdrawn'}|null}
+export interface BookingAmendmentOfferIssue {issueId:string;offerRevisionId:string;offerRevisionNumber:number;offerState:'draft'|'issued'|'accepted'|'rejected'|'expired'|'withdrawn';publicAccessEnabled:boolean;canRequestLink:boolean;issuedAt:string;expiresAt:string;revokedAt:string|null;useCount:number;customerLocale:'en'|'bs-BA';recipient:{eventId:string;contactId:string;displayName:string|null;email:string|null};customerDecision:{decisionHistoryId:string;decision:'accepted'|'rejected'|'expired';decidedAt:string;displayedLocale:'en'|'bs-BA'}|null}
+export interface BookingAmendmentOfferIssues {offerId:string;bookingId:string;historicalOnly:true;entries:BookingAmendmentOfferIssue[];nextBeforeIssueId:string|null}
+export interface BookingAmendmentIssueRevocation {issueId:string;offerId:string;bookingId:string;revokedAt:string;effectiveAmendment:false}
 export type BookingNoticeEmailStatus="queued"|"sending"|"sent"|"failed"|"uncertain";
 export type BookingContactRole="requester"|"organizer"|"contracting_party"|"payer"|"billing_contact"|"authorized_booking_contact";
 export interface BookingNoticeEmailContact {contactId:string;partyRole:BookingContactRole;displayName:string|null;email:string|null;isPrimary:boolean;usable:boolean}
@@ -2155,12 +2164,12 @@ export const api = {
   getPublicBookingOffer: (offerId: string, token: string) =>
     request<Envelope<PublicBookingOffer>>(
       `/public/booking-offers/${encodeURIComponent(offerId)}`,
-      { credentials: "omit", extraHeaders: { "X-External-Booking-Token": token } },
+      { credentials: "omit", extraHeaders: { "X-External-Booking-Token": token,"X-Eventor-Offer-Context":"amendment-v1" } },
     ),
   acceptPublicBookingOffer: (
     offerId: string,
     token: string,
-    body: { acceptanceName: string; acceptanceNote?: string },
+    body: { acceptanceName: string; acceptanceNote?: string;amendmentContext?:BookingAmendmentAgreementAcknowledgement },
     requestKey: string,
   ) =>
     request<Envelope<Record<string, unknown>>>(
@@ -2175,7 +2184,7 @@ export const api = {
   rejectPublicBookingOffer: (
     offerId: string,
     token: string,
-    body: { reasonCode: string; reason: string; note?: string },
+    body: { reasonCode: string; reason: string; note?: string;amendmentContext?:BookingAmendmentAgreementAcknowledgement },
     requestKey: string,
   ) =>
     request<Envelope<Record<string, unknown>>>(
@@ -2428,6 +2437,12 @@ export const api = {
       { method: "POST", body: {}, idempotent: true },
     ),
 
+  readBookingAmendmentIssueReview:(offerId:string)=>request<Envelope<BookingAmendmentIssueReview>>(`/booking-offers/${encodeURIComponent(offerId)}/amendment-issue-review`),
+  readBookingAmendmentIssueReference:(bookingId:string,requestId:string)=>request<Envelope<BookingAmendmentIssueReference>>(`/bookings/${encodeURIComponent(bookingId)}/date-change-requests/${encodeURIComponent(requestId)}/amendment-issue-reference`),
+  readBookingAmendmentOfferIssues:(offerId:string,beforeIssueId?:string)=>request<Envelope<BookingAmendmentOfferIssues>>(`/booking-offers/${encodeURIComponent(offerId)}/amendment-issues${beforeIssueId?'?beforeIssueId='+encodeURIComponent(beforeIssueId):''}`),
+  issueBookingAmendmentAgreement:(offerId:string,body:{reviewFingerprint:string;publicationConfirmed:true},key:string)=>request<Envelope<BookingAmendmentIssueReceipt>>(`/booking-offers/${encodeURIComponent(offerId)}/amendment-issue`,{method:'POST',idempotent:true,idempotencyKey:key,body}),
+  readBookingAmendmentAgreementLink:(offerId:string,issueId:string)=>request<Envelope<BookingAmendmentIssueReceipt>>(`/booking-offers/${encodeURIComponent(offerId)}/amendment-issues/${encodeURIComponent(issueId)}/link`,{method:'POST',body:{}}),
+  revokeBookingAmendmentAgreement:(offerId:string,issueId:string,key:string)=>request<Envelope<BookingAmendmentIssueRevocation>>(`/booking-offers/${encodeURIComponent(offerId)}/amendment-issues/${encodeURIComponent(issueId)}/revoke`,{method:'POST',idempotent:true,idempotencyKey:key,body:{}}),
   readBookingAmendmentRecipientHistory:(offerId:string,beforeEventId?:string)=>request<Envelope<BookingAmendmentRecipientHistory>>(`/booking-offers/${encodeURIComponent(offerId)}/amendment-recipient-history${beforeEventId?'?beforeEventId='+encodeURIComponent(beforeEventId):''}`),
   readBookingAmendmentRecipientReview:(offerId:string,offset=0)=>request<Envelope<BookingAmendmentRecipientReview>>(`/booking-offers/${encodeURIComponent(offerId)}/amendment-recipient-review?offset=${offset}`),
   authorizeBookingAmendmentRecipient:(offerId:string,body:{contactId:string;selectionFingerprint:string;authorizationConfirmed:true},key:string)=>request<Envelope<BookingAmendmentRecipientReceipt>>(`/booking-offers/${encodeURIComponent(offerId)}/amendment-recipient-authorizations`,{method:"POST",idempotent:true,idempotencyKey:key,body}),

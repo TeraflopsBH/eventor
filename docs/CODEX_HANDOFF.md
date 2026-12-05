@@ -1,6 +1,6 @@
 # Codex Project Handoff — EVENTOR
 
-> **Resumed 2026-12-01:** #231/migration 201 and its post-merge checks passed; documentation #232–240 is integrated and verified at `fbd8dfe7`. Follow [current project state](PROJECT_STATE.md) and [resume](development/RESUME.md) for next work. Old pending CI/budget/branch instructions below are historical. OD-01/02 design direction is accepted under ADR 0025/R1–R9; exact policy, migration and activation gates remain. Preview remains off.
+> **Resumed 2026-12-05:** [Current project state](PROJECT_STATE.md) owns the verified application baseline and live integration checkpoint; [resume](development/RESUME.md) owns continuation rules. Historical SHA, pending CI, budget and branch instructions below are superseded. Continue the existing amendment agreement/approval/replacement sequence; do not replay merged work. Preview remains off. ADR0025/R1–R9 design approval does not activate future governance grants.
 
 
 > **Documentation harmonization — 2026-11-27:** [Authority register](DOCUMENTATION_AUTHORITY.md) and [ADR index](decisions/README.md) govern document navigation. PR #239 design integration passed post-merge CI at `3941f872`; this does not replace the actual development checkpoint. Follow current checkout/issue evidence, preserve the established sequence and do not replay historical resumption instructions.

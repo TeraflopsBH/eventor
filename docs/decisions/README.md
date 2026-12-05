@@ -74,14 +74,14 @@ Read both decisions. ADR 0025 is accepted and supersedes only the blanket manage
 
 | [0047 — exact amendment commercial review context](0047-booking-amendment-commercial-review.md) | Accepted bounded read foundation; verified integration in PR281 | Bind exact current source/request/draft/offer context for independent commercial readers; no issuance/customer/approval/fulfillment activation. |
 
-| [0048 — immutable offer space display labels](0048-booking-offer-space-label-snapshots.md) | Accepted bounded correction; local verification passed, integration pending | Snapshot new priced space labels and preserve unknown historical evidence; no amendment activation. |
+| [0048 — immutable offer space display labels](0048-booking-offer-space-label-snapshots.md) | Accepted bounded correction; merged294 with exact-head checks/tree equality; post-merge pending | Snapshot new priced space labels and preserve unknown historical evidence; no amendment activation. |
 
-| [0049 — exact amendment customer-facing preview](0049-booking-amendment-customer-preview.md) | Accepted bounded read foundation; local verification passed, integration pending | Shared snapshot-only customer terms and exact original/proposal context; no recipient, issuance or fulfillment activation. |
+| [0049 — exact amendment customer-facing preview](0049-booking-amendment-customer-preview.md) | Accepted bounded read foundation; merged294 with exact-head checks/tree equality; post-merge pending | Shared snapshot-only customer terms and exact original/proposal context; no recipient, issuance or fulfillment activation. |
 
-| [0050 — current date-only amendment capacity review](0050-booking-amendment-capacity-review.md) | Accepted bounded advisory foundation; local verification passed, integration pending | Reuse current source/target capacity owners for an exact physical time shift; no hold, action, recipient or effective replacement. |
+| [0050 — current date-only amendment capacity review](0050-booking-amendment-capacity-review.md) | Accepted bounded advisory foundation; merged294 with exact-head checks/tree equality; post-merge pending | Reuse current source/target capacity owners for an exact physical time shift; no hold, action, recipient or effective replacement. |
 | [0051 — explicit amendment recipient authorization](0051-booking-amendment-recipient-authorization.md) | Accepted owner policy; verified integration in PR287 | Explicit per-amendment staff attestation, exact contact/proposal binding and retained withdrawal history; no public agreement or fulfillment activation. |
 
-| [0052 — booking confirmation catalog lock order](0052-booking-confirmation-catalog-lock-order.md) | Accepted bounded correction; local verification passed, integration pending | Acquire held-resource units then pools before initial conversion rows; preserve exact authority and expiry rollback. |
+| [0052 — booking confirmation catalog lock order](0052-booking-confirmation-catalog-lock-order.md) | Accepted bounded correction; merged294 with exact-head checks/tree equality; post-merge pending | Acquire held-resource units then pools before initial conversion rows; preserve exact authority and expiry rollback. |
 
 | [0053 — draft reservation parent order](0053-booking-draft-reservation-parent-order.md) | Accepted bounded clarification; verified290 exact-head and post-merge integration | Draft-target resource primitives serialize on the draft before catalog locks; preserve book/maintenance targets and existing eligibility. |
 
@@ -89,6 +89,8 @@ Read both decisions. ADR 0025 is accepted and supersedes only the blanket manage
 
 | [0055 — exact amendment agreement issue context](0055-booking-amendment-agreement-issue-context.md) | Accepted bounded private composition; verified292 exact-head and post-merge integration | Exact actor/source/customer/recipient context for a future reviewed issuer; no runtime grant, credential or no-hold policy. |
 
-| [0056 — immutable amendment issue bindings](0056-booking-amendment-issue-bindings.md) | Accepted private issuance direction; merged293, post-merge verification pending | Canonical offer scope remains unchanged; exact immutable companion and retained revocation. No runtime/public activation or effective replacement. |
+| [0056 — immutable amendment issue bindings](0056-booking-amendment-issue-bindings.md) | Accepted private issuance direction; verified293 exact-head and post-merge integration | Canonical offer scope remains unchanged; exact immutable companion and retained revocation. No runtime/public activation or effective replacement. |
 
-| [0057 — exact amendment customer agreement context](0057-booking-amendment-customer-agreement-context.md) | Accepted private customer-context engine; local verification passed, integration pending | Canonical decisions and immutable displayed context; legacy public/HTTP routes unchanged, explicit publication and client activation still gated. |
+| [0057 — exact amendment customer agreement context](0057-booking-amendment-customer-agreement-context.md) | Accepted private customer-context engine; merged294 with exact-head checks/tree equality; post-merge pending | Canonical decisions and immutable displayed context; legacy public/HTTP routes unchanged, explicit publication and client activation still gated. |
+
+| [0058 — explicit amendment customer publication](0058-booking-amendment-customer-publication.md) | Accepted bounded publication direction;241 local verification passed, integration pending | Version-aware original/proposed review, explicit publication, current original-issuer link retrieval and retained status/revocation; no effective replacement. |

@@ -365,7 +365,7 @@ function makePool() {
           }],
         } }], rowCount: 1 };
       }
-      if (normalized.includes("eogp.get_public_booking_offer_with_capability(")) {
+      if (normalized.includes("eogp.get_public_booking_offer_with_agreement_context(")) {
         publicBookingOfferViewCalls += 1;
         commandCalls.push({ sql: normalized, values });
         return { rows: [{ result: {
@@ -398,7 +398,7 @@ function makePool() {
           offerRevisionId: "18181818-1818-4181-8181-181818181819",
         } }], rowCount: 1 };
       }
-      if (normalized.includes("eogp.decide_booking_offer_with_capability(")) {
+      if (normalized.includes("eogp.decide_booking_offer_with_agreement_context(")) {
         customerOfferDecisionCalls += 1;
         commandCalls.push({ sql: normalized, values });
         const replayKey = String(values[1]) + "|" + String(values[3]);
@@ -2334,7 +2334,7 @@ test("public offer review shows only customer-safe terms using a purpose-bound c
   assert.equal("internalReason" in data.terms, false);
   assert.equal(mock.publicBookingOfferViewCalls, 1);
 
-  const call = mock.commandCalls.find((item) => item.sql.includes("eogp.get_public_booking_offer_with_capability("));
+  const call = mock.commandCalls.find((item) => item.sql.includes("eogp.get_public_booking_offer_with_agreement_context("));
   assert.ok(call);
   assert.equal(call.values[0], offerId);
   assert.equal(call.values[1], createHash("sha256").update(token, "utf8").digest("hex"));
@@ -2372,7 +2372,7 @@ test("customer offer acceptance and rejection use a one-use purpose-bound capabi
   assert.equal(accepted.json<{ data: { decision: string; replayed: boolean } }>().data.decision, "accepted");
   assert.equal(accepted.json<{ data: { replayed: boolean } }>().data.replayed, false);
 
-  const decisionCall = mock.commandCalls.find((call) => call.sql.includes("eogp.decide_booking_offer_with_capability("));
+  const decisionCall = mock.commandCalls.find((call) => call.sql.includes("eogp.decide_booking_offer_with_agreement_context("));
   assert.ok(decisionCall);
   assert.equal(decisionCall.values[0], offerId);
   assert.equal(decisionCall.values[2], "accepted");
@@ -2432,7 +2432,7 @@ test("customer offer acceptance and rejection use a one-use purpose-bound capabi
   assert.equal(mock.customerOfferDecisionCalls, 4);
 
   const rejectionCall = mock.commandCalls
-    .filter((call) => call.sql.includes("eogp.decide_booking_offer_with_capability("))
+    .filter((call) => call.sql.includes("eogp.decide_booking_offer_with_agreement_context("))
     .at(-1);
   assert.ok(rejectionCall);
   assert.equal(rejectionCall.values[2], "rejected");
@@ -3702,4 +3702,14 @@ const apiSourceForSecurityAssertions = await readFile(new URL("../../src/server.
 test("external booking action bearer headers are redacted from request logs", () => {
   assert.ok(apiSourceForSecurityAssertions.includes('req.headers["x-external-booking-token"]'));
   assert.ok(apiSourceForSecurityAssertions.includes('req.headers["x-external-booking-action-token"]'));
+});
+
+test('public amendment acknowledgement rejects coerced, incomplete and extra fields before SQL',async t=>{
+ const mock=makePool(),app=makeApi(mock.pool,{authenticated:false});t.after(async()=>app.close());
+ const offerId='18181818-1818-4181-8181-181818181818';
+ for(const amendmentContext of [null,[],{fingerprint:'a'.repeat(64),locale:'en',reviewedOriginalAndProposed:'true'},{fingerprint:'a'.repeat(64),locale:'en',reviewedOriginalAndProposed:false},{fingerprint:'a'.repeat(64),locale:'en',reviewedOriginalAndProposed:true,extra:true},{locale:'en',reviewedOriginalAndProposed:true}]){
+  const response=await app.inject({method:'POST',url:`/booking-offers/${offerId}/accept`,headers:{'x-external-booking-token':'A'.repeat(43),'idempotency-key':'synthetic-strict-amendment-001'},payload:{amendmentContext}});
+  assert.equal(response.statusCode,400);
+ }
+ assert.equal(mock.customerOfferDecisionCalls,0);
 });

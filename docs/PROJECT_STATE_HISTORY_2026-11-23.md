@@ -1401,3 +1401,23 @@ Local artifacts: `.eventor-dev/booking240-{upgrade,transform,customer-native-fin
 Corrected293 head15ae82e051eeec3461adbb8c65c450ccdcc120e1 passed all five required jobs (contracts47451131470, secrets47451131448). Fresh exact-head checks, parent292 post checks and CLEAN/correct main base were verified in the same tool execution as expected-head squash.293 merged at fc6f2cd387c1c6c809dc53478f1880f1adf1b642, with expected parent and full tested/merged tree equality. Post contracts47498762905 are pending; secrets47498762725 passed. No baseline advance until all five post checks pass.
 
 Unpublished240 code d2c1e964 was rebased only after293 integration, to902743941f65ac0d9dfee4e9aebc7ad4ef550e10. The entire before/after child tree matched exactly. Local241 work was stashed intact while publishing240; its prototype remains private and is not in240. No published history/SQL rewrite, public credential activation or preview start. The active handoff was condensed; detailed earlier receipts remain above.
+
+
+## Superseded schema238 baseline —2026-12-05
+
+Application `main` is verified through [private amendment agreement context #292](https://github.com/TeraflopsBH/eventor/pull/292), `fd96fc2eccfe5405b4af23697ad50201a62531f8` (schema238). All five exact-head [contracts](https://github.com/TeraflopsBH/eventor/actions/runs/47442609750) / [secrets](https://github.com/TeraflopsBH/eventor/actions/runs/47442609801) passed/CLEAN at `c4bbbfb9a7920c42f664bde1172ad279a32c3c88`; expected-head squash preserved the entire tested tree. All five post-merge [contracts](https://github.com/TeraflopsBH/eventor/actions/runs/47446526917) / [secrets](https://github.com/TeraflopsBH/eventor/actions/runs/47446526857) passed at the merged SHA. Earlier integration receipts remain in the archive.
+
+
+## Superseded development resume —2026-12-05
+
+# Development resume — 2026-12-01
+
+Read [current project state](PROJECT_STATE.md), [authority register](DOCUMENTATION_AUTHORITY.md), [roadmap](ROADMAP.md), then inspect the actual checkout and live PR/CI. Historical receipts are in the [state archive](PROJECT_STATE_HISTORY_2026-11-23.md) and ignored `.eventor-dev/STOP_CHECKPOINT.json`. Never replay merged work or rebase published history.
+
+Application #231/migration 201 merged and passed post-merge contracts `45686861923` and secrets `45686861645` at `e69d1c9cf86e8c4e55c4ee03f7c291830383bb2c`. #230 post-merge checks also passed. Documentation #232–240 is verified at `fbd8dfe7a40e701953ec9e36203473539e6d19b6` with contracts `46073827305` and secrets `46073827382`. Old pending-check and weekly-budget wording is superseded.
+
+The #104/#112 staff booking proposal UI uses migration 201, exact dual authority and an explicitly shared recipient reference; no global directory. Local full application/fresh database/Chromium/Firefox and visual checks passed; exact-head/post-merge CI remain separate requirements. Recipient acceptance is separate, and uncertain creation retries reuse the same request/key. Next: scoped partner disruption publication, remaining Registry/admin work and #105–107 → #110/#111/#108. OAC defines a delegable ceiling; exact policy and migration decisions remain scheduled. ADR 0025/R1–R9 resolve OD-01/02 design direction; current managed grants remain until reviewed activation. Do not expand legacy access or duplicate aggregates.
+
+Use `./scripts/dev/check.sh docs` for inexpensive archive/navigation checks, `python3 scripts/dev/docs-context.py topic booking` for relevant paths, focused application checks while editing, full checks before application PRs and all five exact-head/CLEAN checks before squash merge. Verify post-merge main. No release/SMTP/HTTPS/device acceptance is implied by CI.
+
+The owner preview on 15173/18080 remains **off**. A future preview needs persistent named storage and a verified backup; its former disposable database and exploratory edits were removed on shutdown. Acceptance stays isolated on 15174/18081 with synthetic data. The acceptance VM is reserved for Phase 9 after the product and both installers are ready. Existing authorization for development, tests, PRs and verified squash merges persists.

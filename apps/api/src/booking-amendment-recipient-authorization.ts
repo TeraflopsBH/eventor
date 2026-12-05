@@ -15,6 +15,7 @@ function contact(row:Record<string,unknown>,decode:Decode){
  if(typeof row.displayNameCiphertext!=='string'||row.emailCiphertext!==null&&typeof row.emailCiphertext!=='string')return invalid();
  return{displayName:text(decode(row.displayNameCiphertext,'other'),1000),email:text(decode(row.emailCiphertext,'email'),320)};
 }
+export {contact as projectRecordedBookingContact};
 function flags(row:Record<string,unknown>){if(row.linkIssued!==false||row.effectiveAmendment!==false)return invalid();}
 export function projectBookingAmendmentRecipientReview(value:unknown,decode:Decode):Review{
  const row=object(value);flags(row);if(row.requiresExplicitAuthorization!==true||!Array.isArray(row.contacts)||row.contacts.length>50)return invalid();

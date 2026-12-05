@@ -1,4 +1,6 @@
 import {projectBookingAmendmentRecipientReview,projectBookingAmendmentRecipientReceipt,projectBookingAmendmentRecipientHistory} from './booking-amendment-recipient-authorization.js';
+import {projectBookingOfferAgreement} from './booking-offer-agreement.js';
+import {BookingAmendmentIssueContactUnavailable,projectBookingAmendmentIssueReference,projectBookingAmendmentIssueReview,projectBookingAmendmentIssueReceipt,projectBookingAmendmentOfferIssues,projectBookingAmendmentIssueRevocation} from './booking-amendment-offer-issue.js';
 import {projectBookingAmendmentCapacityReview} from "./booking-amendment-capacity-review.js";
 import {projectBookingAmendmentCustomerPreview} from "./booking-amendment-customer-preview.js";
 import {projectBookingAmendmentCommercialReview} from "./booking-amendment-commercial-review.js";
@@ -7,7 +9,7 @@ import {renderBookingDisruptionEmail,validateBookingDisruptionRecipient,type Boo
 import { availableStaffCapabilities, availableStaffWorkspaces, type WorkspaceGrant } from "./staff-workspaces.js";
 import { isUuid, uuidPattern } from "./uuid.js";
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
-import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import type { Pool, PoolClient, QueryResultRow } from "pg";
 import { decryptDeliveryCredentialBundle, decryptDeliveryCredentials, encryptDeliveryCredentialBundle, encryptDeliveryCredentials } from "./delivery-credentials-crypto.js";
 import { decryptContactValue, encryptContactValue } from "./contact-crypto.js";
@@ -63,16 +65,10 @@ type BookingOfferCreateBody = {
   internalReason?: string;
 };
 type BookingOfferSuccessorBody = BookingOfferCreateBody & { draftRevisionId: string; supersedeCurrentOffer?: boolean };
-type BookingOfferAcceptanceBody = {
-  acceptanceName?: string;
-  acceptanceNote?: string;
-};
+type BookingOfferAcceptanceBody = JsonRequestBody<'/booking-offers/{offerId}/accept','post'>;
 type BookingOfferEmailBody = { acceptanceToken: string };
-type BookingOfferRejectionBody = {
-  reasonCode: string;
-  reason: string;
-  note?: string;
-};
+type BookingOfferRejectionBody = JsonRequestBody<'/booking-offers/{offerId}/reject','post'>;
+type BookingAmendmentIssueBody = JsonRequestBody<'/booking-offers/{offerId}/amendment-issue','post'>;
 type BookingConfirmationBody = {
   expectedDraftRevisionId: string;
   confirmationReason: string;
@@ -662,6 +658,7 @@ const publicOfferCapabilityHeaders = {
   },
   additionalProperties: true,
 } as const;
+const publicOfferAgreementHeaders={...publicOfferCapabilityHeaders,properties:{...publicOfferCapabilityHeaders.properties,'x-eventor-offer-context':{type:'string',const:'amendment-v1'}}} as const;
 const guestInvitationCapabilityHeaders = {
   type: "object",
   required: ["x-guest-invitation-token"],
@@ -777,11 +774,31 @@ const publicOfferDecisionHeaders = {
   },
   additionalProperties: true,
 } as const;
+const bookingAmendmentAgreementContextBody={
+  type:'object',additionalProperties:false,required:['fingerprint','locale','reviewedOriginalAndProposed'],
+  properties:{fingerprint:{type:'string',pattern:'^[a-f0-9]{64}$'},locale:{type:'string',enum:['en','bs-BA']},reviewedOriginalAndProposed:{type:'boolean',const:true}},
+} as const;
+const publicOfferDecisionInput=(keys:readonly string[])=>async(request:FastifyRequest)=>{
+  const body=request.body;
+  if(body&&typeof body==='object'&&!Array.isArray(body)){
+    if(Object.keys(body).some(key=>!keys.includes(key)))throw new ApiError(400,'VALIDATION_FAILED','Unsupported offer decision fields.');
+    const context=(body as Record<string,unknown>).amendmentContext;
+    for(const [key,value] of Object.entries(body))if(key!=='amendmentContext'&&typeof value!=='string')throw new ApiError(400,'VALIDATION_FAILED','Offer decision text must be a string.');
+    if(context!==undefined){
+      if(!context||typeof context!=='object'||Array.isArray(context))throw new ApiError(400,'VALIDATION_FAILED','An explicit amendment review is required.');
+      const value=context as Record<string,unknown>;
+      if(Object.keys(value).some(key=>!['fingerprint','locale','reviewedOriginalAndProposed'].includes(key))||typeof value.fingerprint!=='string'||typeof value.locale!=='string'||value.reviewedOriginalAndProposed!==true)throw new ApiError(400,'VALIDATION_FAILED','Unsupported amendment agreement context.');
+    }
+    const text=body as Record<string,unknown>;
+    if(typeof text.reason==='string'&&text.reason.trim().length<3||typeof text.reasonCode==='string'&&text.reasonCode.trim().length<2||typeof text.acceptanceName==='string'&&!text.acceptanceName.trim())throw new ApiError(400,'VALIDATION_FAILED','Offer decision text must not be blank.');
+  }
+};
 const bookingOfferAcceptanceBody = {
   type: "object",
   properties: {
     acceptanceName: { type: "string", minLength: 1, maxLength: 250 },
     acceptanceNote: { type: "string", maxLength: 1000 },
+    amendmentContext:bookingAmendmentAgreementContextBody,
   },
   additionalProperties: false,
 } as const;
@@ -792,6 +809,7 @@ const bookingOfferRejectionBody = {
     reasonCode: { type: "string", minLength: 2, maxLength: 100 },
     reason: { type: "string", minLength: 3, maxLength: 2000 },
     note: { type: "string", maxLength: 1000 },
+    amendmentContext:bookingAmendmentAgreementContextBody,
   },
   additionalProperties: false,
 } as const;
@@ -3594,10 +3612,11 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
     {
       schema: {
         params: publicOfferViewParams,
-        headers: publicOfferCapabilityHeaders,
+        headers: publicOfferAgreementHeaders,
       },
     },
     async (request, reply) => {
+      reply.header('Cache-Control','no-store, private').header('Referrer-Policy','no-referrer').header('X-Robots-Tag','noindex, nofollow, noarchive');
       const token = request.headers["x-external-booking-token"];
       if (typeof token !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(token)) {
         throw new ApiError(401, "BOOKING_ACTION_CAPABILITY_REQUIRED", "A valid offer review capability is required.");
@@ -3607,8 +3626,8 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
       try {
         await client.query("BEGIN");
         const result = await client.query<ResultRow>(
-          "SELECT eogp.get_public_booking_offer_with_capability($1::uuid,$2::text) AS result",
-          [request.params.offerId, tokenHash],
+          "SELECT eogp.get_public_booking_offer_with_agreement_context($1::uuid,$2::text,$3::text) AS result",
+          [request.params.offerId, tokenHash,request.headers['x-eventor-offer-context']??null],
         );
         await client.query("COMMIT");
         const data = result.rows[0]?.result as Record<string, unknown> | undefined;
@@ -3616,6 +3635,10 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
         reply.header("Cache-Control", "no-store, private");
         reply.header("Referrer-Policy", "no-referrer");
         reply.header("X-Robots-Tag", "noindex, nofollow, noarchive");
+        if(data.amendmentContext!==undefined){
+          try{return reply.code(200).send({data:projectBookingOfferAgreement(data)});}
+          catch{throw new ApiError(500,'BOOKING_AMENDMENT_PUBLIC_PROJECTION_INVALID','The customer amendment terms could not be read.');}
+        }
         return reply.code(200).send({ data });
       } catch (error) {
         try { await client.query("ROLLBACK"); } catch { /* preserve the view error */ }
@@ -3632,6 +3655,7 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
     decision: "accepted" | "rejected",
     body: BookingOfferAcceptanceBody | BookingOfferRejectionBody,
   ) => {
+    reply.header('Cache-Control','no-store, private').header('Referrer-Policy','no-referrer').header('X-Robots-Tag','noindex, nofollow, noarchive');
     const offerId = (request.params as { offerId?: string }).offerId;
     const token = request.headers["x-external-booking-token"];
     const idempotencyKey = request.headers["idempotency-key"];
@@ -3699,10 +3723,10 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
       }
 
       const result = await client.query<ResultRow>(
-        "SELECT eogp.decide_booking_offer_with_capability($1::uuid,$2::text,$3::text,$4::text,$5::text,$6::bytea,$7::bytea,$8::text,$9::bytea) AS result",
+        "SELECT eogp.decide_booking_offer_with_agreement_context($1::uuid,$2::text,$3::text,$4::text,$5::text,$6::bytea,$7::bytea,$8::text,$9::bytea,$10::jsonb) AS result",
         [
           offerId, tokenHash, decision, idempotencyHash, payloadHash,
-          acceptanceNameCiphertext, customerNoteCiphertext, reasonCode, reasonCiphertext,
+          acceptanceNameCiphertext, customerNoteCiphertext, reasonCode, reasonCiphertext,body.amendmentContext??null,
         ],
       );
       await client.query("COMMIT");
@@ -3723,6 +3747,7 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
   server.post<{ Params: { offerId: string }; Body: BookingOfferAcceptanceBody }>(
     "/booking-offers/:offerId/accept",
     {
+      preValidation:publicOfferDecisionInput(['acceptanceName','acceptanceNote','amendmentContext']),
       schema: {
         params: publicOfferDecisionParams,
         headers: publicOfferDecisionHeaders,
@@ -3735,6 +3760,7 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
   server.post<{ Params: { offerId: string }; Body: BookingOfferRejectionBody }>(
     "/booking-offers/:offerId/reject",
     {
+      preValidation:publicOfferDecisionInput(['reasonCode','reason','note','amendmentContext']),
       schema: {
         params: publicOfferDecisionParams,
         headers: publicOfferDecisionHeaders,
@@ -4238,6 +4264,97 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
   const recipientInput=(keys:readonly string[],queryKeys:readonly string[]=[])=>async(request:FastifyRequest)=>{
     for(const [value,allowed] of [[request.body,keys],[request.query,queryKeys]] as const)if(value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).some(key=>!allowed.includes(key)))throw new ApiError(400,'VALIDATION_FAILED','Unsupported amendment recipient fields.');
   };
+  const issueHeaders=(reply:FastifyReply)=>reply.header('Cache-Control','no-store, private').header('Referrer-Policy','no-referrer').header('X-Robots-Tag','noindex, nofollow, noarchive');
+  server.get<{Params:{bookingId:string;requestId:string}}>('/bookings/:bookingId/date-change-requests/:requestId/amendment-issue-reference',{
+    preValidation:recipientInput([]),schema:{params:{type:'object',additionalProperties:false,required:['bookingId','requestId'],properties:{bookingId:{type:'string',pattern:uuidPattern},requestId:{type:'string',pattern:uuidPattern}}}},
+  },(request,reply)=>{
+    const principal=registryPrincipal(request),bookingId=request.params.bookingId.toLowerCase(),requestId=request.params.requestId.toLowerCase();
+    return withRegistryRead(issueHeaders(reply),principal,'SELECT eogp.read_booking_amendment_issue_reference($1::uuid,$3::uuid,$4::uuid,$2::uuid) AS result',[bookingId,requestId],value=>{
+      try{const data=projectBookingAmendmentIssueReference(value);if(data.bookingId!==bookingId||data.requestId!==requestId)throw new TypeError('Unexpected retained issue scope.');return data;}
+      catch{throw new ApiError(500,'BOOKING_AMENDMENT_ISSUE_HISTORY_INVALID','The retained amendment link reference could not be read.');}
+    });
+  });
+  server.get<{Params:{offerId:string}}>('/booking-offers/:offerId/amendment-issue-review',{
+    preValidation:recipientInput([]),schema:{params:bookingOfferParams},
+  },(request,reply)=>{
+    const principal=registryPrincipal(request),offerId=request.params.offerId.toLowerCase();
+    return withRegistryRead(issueHeaders(reply),principal,'SELECT eogp.read_booking_amendment_offer_issue_review($1::uuid,$3::uuid,$2::uuid) AS result',[offerId],value=>{
+      try{
+        const data=projectBookingAmendmentIssueReview(value,(cipher,kind)=>noticeContact(cipher,principal.organizationId,kind));
+        if(data.reviewContext.offerId!==offerId)throw new TypeError('Unexpected issue review scope.');
+        return data;
+      }catch(error){
+        if(error instanceof BookingAmendmentIssueContactUnavailable||error instanceof ApiError&&error.status===503)throw new ApiError(503,'BOOKING_AMENDMENT_ISSUE_CONTACT_UNAVAILABLE','The recorded amendment recipient cannot currently be read.');
+        throw new ApiError(500,'BOOKING_AMENDMENT_ISSUE_REVIEW_INVALID','The exact amendment issue review could not be read.');
+      }
+    });
+  });
+  server.get<{Params:{offerId:string};Querystring:{beforeIssueId?:string}}>('/booking-offers/:offerId/amendment-issues',{
+    preValidation:recipientInput([],['beforeIssueId']),schema:{params:bookingOfferParams,querystring:{type:'object',additionalProperties:false,properties:{beforeIssueId:{type:'string',pattern:uuidPattern}}}},
+  },(request,reply)=>{
+    const principal=registryPrincipal(request),offerId=request.params.offerId.toLowerCase();
+    return withRegistryRead(issueHeaders(reply),principal,'SELECT eogp.read_booking_amendment_offer_issues($1::uuid,$3::uuid,$2::uuid,$4::uuid) AS result',[offerId,request.query.beforeIssueId?.toLowerCase()??null],value=>{
+      try{
+        const data=projectBookingAmendmentOfferIssues(value,(cipher,kind)=>dependencies.contactEncryptionKey?.length===32?noticeContact(cipher,principal.organizationId,kind):null);
+        if(data.offerId!==offerId)throw new TypeError('Unexpected amendment issue history scope.');
+        return data;
+      }catch{throw new ApiError(500,'BOOKING_AMENDMENT_ISSUE_HISTORY_INVALID','The retained amendment issues could not be read.');}
+    });
+  });
+  server.post<{Params:{offerId:string};Body:BookingAmendmentIssueBody}>('/booking-offers/:offerId/amendment-issue',{
+    preValidation:async request=>{
+      await recipientInput(['reviewFingerprint','publicationConfirmed'])(request);
+      const body=request.body as Record<string,unknown>|null;
+      if(!body||typeof body.reviewFingerprint!=='string'||body.publicationConfirmed!==true)throw new ApiError(400,'VALIDATION_FAILED','Explicit amendment publication confirmation is required.');
+    },schema:{params:bookingOfferParams,headers:idempotencyHeaders,body:{type:'object',additionalProperties:false,required:['reviewFingerprint','publicationConfirmed'],properties:{reviewFingerprint:recipientFingerprint,publicationConfirmed:{type:'boolean',const:true}}}},
+  },async(request,reply)=>{
+    issueHeaders(reply);
+    const principal=registryPrincipal(request),offerId=request.params.offerId.toLowerCase(),capabilityKey=dependencies.bookingCapabilityKey,idempotencyKey=request.headers['idempotency-key'];
+    if(!capabilityKey||capabilityKey.length!==32)throw new ApiError(503,'BOOKING_CAPABILITY_KEY_UNAVAILABLE','Customer offer capability issuance is not configured.');
+    if(typeof idempotencyKey!=='string')throw new ApiError(400,'IDEMPOTENCY_KEY_REQUIRED','A valid Idempotency-Key header is required.');
+    const acceptanceToken=createHmac('sha256',capabilityKey).update(JSON.stringify({purpose:'eventor:booking-amendment-offer-capability:v1',organizationId:principal.organizationId,membershipId:principal.membershipId,offerId,reviewFingerprint:request.body.reviewFingerprint,idempotencyKey}),'utf8').digest('base64url');
+    const tokenHash=createHash('sha256').update(acceptanceToken,'utf8').digest('hex');
+    const command=await runIdempotentCommand(dependencies,principal,'booking.amendment.offer.issue',idempotencyKey,{offerId,body:request.body},async client=>{
+      const result=await client.query<ResultRow>('SELECT eogp.issue_booking_amendment_offer_agreement($1::uuid,$2::uuid,$3::uuid,$4::text,$5::text,$6::text) AS result',[principal.organizationId,offerId,principal.membershipId,request.body.reviewFingerprint,tokenHash,idempotencyKey]);
+      try{return projectBookingAmendmentIssueReceipt(result.rows[0]?.result);}catch{throw new ApiError(500,'BOOKING_AMENDMENT_ISSUE_RECEIPT_INVALID','The customer amendment issue receipt could not be read.');}
+    },async client=>{await client.query('SELECT eogp.assert_booking_amendment_offer_issue_receipt($1::uuid,$2::uuid,$3::uuid,$4::text)',[principal.organizationId,offerId,principal.membershipId,tokenHash]);});
+    let data;
+    try{data=projectBookingAmendmentIssueReceipt(command.body.data);}catch{throw new ApiError(500,'BOOKING_AMENDMENT_ISSUE_RECEIPT_INVALID','The recorded customer amendment issue receipt could not be read.');}
+    // Only the deterministic hash is persisted. Raw credentials never enter the
+    // stored idempotency body, audit metadata or retained status projections.
+    return reply.code(command.status).send({data:{...data,acceptanceToken}});
+  });
+  server.post<{Params:{offerId:string;issueId:string};Body:Record<string,never>}>('/booking-offers/:offerId/amendment-issues/:issueId/link',{
+    preValidation:recipientInput([]),schema:{params:{type:'object',additionalProperties:false,required:['offerId','issueId'],properties:{offerId:{type:'string',pattern:uuidPattern},issueId:{type:'string',pattern:uuidPattern}}},body:{type:'object',additionalProperties:false}},
+  },async(request,reply)=>{
+    issueHeaders(reply);
+    const principal=registryPrincipal(request),offerId=request.params.offerId.toLowerCase(),issueId=request.params.issueId.toLowerCase(),key=dependencies.bookingCapabilityKey;
+    if(!key||key.length!==32)throw new ApiError(503,'BOOKING_CAPABILITY_KEY_UNAVAILABLE','Customer offer capability issuance is not configured.');
+    const client=await dependencies.pool.connect();
+    try{
+      await client.query('BEGIN');
+      await client.query("SELECT set_config('app.organization_id',$1,true),set_config('app.actor_membership_id',$2,true)",[principal.organizationId,principal.membershipId]);
+      const result=await client.query<ResultRow>('SELECT eogp.read_booking_amendment_offer_link_material($1::uuid,$2::uuid,$3::uuid,$4::uuid) AS result',[principal.organizationId,offerId,issueId,principal.membershipId]);
+      const material=result.rows[0]?.result as Record<string,unknown>|undefined;
+      if(!material||typeof material.derivationNonce!=='string'||material.derivationNonce.length<8||material.derivationNonce.length>200||typeof material.reviewFingerprint!=='string'||!/^[a-f0-9]{64}$/.test(material.reviewFingerprint)||typeof material.expectedTokenHash!=='string'||!/^[a-f0-9]{64}$/.test(material.expectedTokenHash))throw new ApiError(500,'BOOKING_AMENDMENT_ISSUE_RECEIPT_INVALID','The customer link receipt could not be read.');
+      let data;try{data=projectBookingAmendmentIssueReceipt(material.receipt);}catch{throw new ApiError(500,'BOOKING_AMENDMENT_ISSUE_RECEIPT_INVALID','The customer link receipt could not be read.');}
+      if(data.offerId!==offerId||data.issueId!==issueId)throw new ApiError(500,'BOOKING_AMENDMENT_ISSUE_RECEIPT_INVALID','The customer link receipt has an unexpected scope.');
+      const acceptanceToken=createHmac('sha256',key).update(JSON.stringify({purpose:'eventor:booking-amendment-offer-capability:v1',organizationId:principal.organizationId,membershipId:principal.membershipId,offerId,reviewFingerprint:material.reviewFingerprint,idempotencyKey:material.derivationNonce}),'utf8').digest('base64url');
+      if(!timingSafeEqual(createHash('sha256').update(acceptanceToken,'utf8').digest(),Buffer.from(material.expectedTokenHash,'hex')))throw new ApiError(503,'BOOKING_CAPABILITY_KEY_UNAVAILABLE','The original customer link key is unavailable.');
+      await client.query('COMMIT');
+      return reply.send({data:{...data,acceptanceToken}});
+    }catch(error){try{await client.query('ROLLBACK');}catch{/* Preserve original failure. */}throw databaseError(error);}
+    finally{client.release();}
+  });
+  server.post<{Params:{offerId:string;issueId:string};Body:Record<string,never>}>('/booking-offers/:offerId/amendment-issues/:issueId/revoke',{
+    preValidation:recipientInput([]),schema:{params:{type:'object',additionalProperties:false,required:['offerId','issueId'],properties:{offerId:{type:'string',pattern:uuidPattern},issueId:{type:'string',pattern:uuidPattern}}},headers:idempotencyHeaders,body:{type:'object',additionalProperties:false}},
+  },(request,reply)=>{
+    const principal=registryPrincipal(request),input={offerId:request.params.offerId.toLowerCase(),issueId:request.params.issueId.toLowerCase()};
+    return withCommand(request,issueHeaders(reply),'booking.amendment.offer.revoke',input,async client=>{
+      const result=await client.query<ResultRow>('SELECT eogp.revoke_booking_amendment_offer_agreement($1::uuid,$2::uuid,$3::uuid,$4::uuid) AS result',[principal.organizationId,input.offerId,input.issueId,principal.membershipId]);
+      try{return projectBookingAmendmentIssueRevocation(result.rows[0]?.result);}catch{throw new ApiError(500,'BOOKING_AMENDMENT_ISSUE_REVOCATION_INVALID','The amendment link revocation receipt could not be read.');}
+    },async client=>{await authorizeBookingCommercialReplay(client,principal,'booking.manage');});
+  });
   server.get<{Params:{offerId:string};Querystring:{beforeEventId?:string}}>("/booking-offers/:offerId/amendment-recipient-history",{
     preValidation:recipientInput([],['beforeEventId']),schema:{params:bookingOfferParams,querystring:{type:'object',additionalProperties:false,properties:{beforeEventId:{type:'string',pattern:uuidPattern}}}},
   },(request,reply)=>{

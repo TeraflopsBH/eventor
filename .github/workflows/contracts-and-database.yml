@@ -731,6 +731,15 @@ jobs:
       - name: Verify private amendment customer context and atomic decision rollback
         run: node apps/api/scripts/booking-amendment-customer-context-smoke.mjs --synthetic-only
 
+      - name: Verify explicit amendment publication and secret-safe HTTP receipts
+        run: node apps/api/scripts/booking-amendment-publication-smoke.mjs --synthetic-only
+
+      - name: Verify amendment customer review and exact lost-reply decisions in Chromium and Firefox
+        env:
+          EVENTOR_RUNTIME_DATABASE_URL: ${{ env.RUNTIME_URL }}
+          EVENTOR_AUTH_DATABASE_URL: ${{ env.AUTH_URL }}
+        run: bash scripts/dev/run-booking-amendment-publication-acceptance.sh
+
       - name: Verify initial confirmation catalog ordering and natural hold expiry
         run: node apps/api/scripts/booking-confirmation-pool-ordering-probe.mjs --rollback-only --expect-ordered
 

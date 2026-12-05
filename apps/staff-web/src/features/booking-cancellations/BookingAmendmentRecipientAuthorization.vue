@@ -5,7 +5,7 @@ import {api,ApiError,type BookingAmendmentCommercialReview,type BookingAmendment
 import {formatApiError} from '../../i18n/api-errors';
 import {formatDateTime} from '../../i18n/format';
 const props=defineProps<{context:BookingAmendmentCommercialReview;disabled:boolean;checkReference:()=>Promise<boolean>}>();
-const emit=defineEmits<{busy:[value:boolean];denied:[failure:ApiError];stale:[failure:ApiError]}>();
+const emit=defineEmits<{busy:[value:boolean];denied:[failure:ApiError];stale:[failure:ApiError];changed:[]}>();
 const {t,locale}=useI18n();
 const review=ref<BookingAmendmentRecipientReview|null>(null),loading=ref(false),saving=ref(false),error=ref(''),selected=ref(''),confirmed=ref(false);
 const headingId=computed(()=>'booking-amendment-recipient-'+props.context.offerId);
@@ -44,7 +44,7 @@ async function save(withdraw=false){
   const result=withdraw?await api.withdrawBookingAmendmentRecipient(offer,body as {withdrawalFingerprint:string},key(body)):await api.authorizeBookingAmendmentRecipient(offer,body as {contactId:string;selectionFingerprint:string;authorizationConfirmed:true},key(body));
   if(!active||request!==generation||proof!==props.context.reviewFingerprint)return;
   if(result.data.offerId!==offer||result.data.offerRevisionId!==revision||result.data.action!==(withdraw?'withdraw':'authorize')||result.data.contactId!==(withdraw?review.value?.latestSelection?.contactId:contact?.contactId)||result.data.linkIssued!==false||result.data.effectiveAmendment!==false)throw new ApiError(t('bookingAmendment.stale'),409,'BOOKING_AMENDMENT_SOURCE_UNAVAILABLE');
-  pending=null;await load();
+  pending=null;emit('changed');await load();
  }catch(value){if(active&&request===generation)failure(value);}finally{if(active){saving.value=false;emit('busy',false);}}
 }
 onBeforeUnmount(()=>{active=false;generation++;clear();pending=null;if(saving.value)emit('busy',false);});

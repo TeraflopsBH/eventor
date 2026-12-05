@@ -4,6 +4,7 @@ import {useI18n} from "vue-i18n";
 import {api,ApiError,type BookingCommercialSource,type BookingAmendmentCommercialReview as BoundCommercialReview,type BookingAmendmentCustomerPreview,type BookingAmendmentCapacityReview} from "../../api";
 import BookingAmendmentRecipientAuthorization from "./BookingAmendmentRecipientAuthorization.vue";
 import BookingAmendmentRecipientHistory from "./BookingAmendmentRecipientHistory.vue";
+import BookingAmendmentAgreement from './BookingAmendmentAgreement.vue';
 import BookingAmendmentCommercialReview from "./BookingAmendmentCommercialReview.vue";
 import {formatApiError} from "../../i18n/api-errors";
 import {useBookingOffers} from "../booking-offers/useBookingOffers";
@@ -13,6 +14,7 @@ import BookingDraftEditor from "../booking-drafts/BookingDraftEditor.vue";
 const props=defineProps<{organizationId:string;bookingId:string;requestId:string;draftId:string;disabled:boolean}>();
 const emit=defineEmits<{busy:[value:boolean];denied:[failure:ApiError];closed:[]}>();
 const {t}=useI18n();
+const recipientVersion=ref(0);
 const busy=ref(false),pageError=ref(""),pageNotice=ref(""),accessProven=ref(false),heading=ref<HTMLElement|null>(null);
 let active=true,refreshingAfterCommercialFailure=false;
 const commercialVisible=ref(false),commercialError=ref("");
@@ -110,6 +112,7 @@ async function loadCapacityReview(){
 }
 async function recipientReference(){const reference=await offerReference();return reference.canManageOffer&&reference.offerId===offers.bookingOffer.value?.offerId;}
 function recipientStale(failure:ApiError){boundReview.value=null;customerPreview.value=null;reviewError.value=formatApiError(failure,t);}
+async function agreementChanged(){boundReview.value=null;customerPreview.value=null;capacityReview.value=null;await offers.loadBookingOffer();}
 async function loadCommercialReference(){
  try{const reference=await offerReference();if(!active)return;commercialVisible.value=reference.canManageOffer;
   if(reference.canManageOffer&&reference.offerId){offers.bookingOfferIdInput.value=reference.offerId;await offers.loadBookingOffer();}
@@ -131,8 +134,9 @@ onBeforeUnmount(()=>{active=false;sourceRead++;reviewRead++;capacityRead++;capac
   <BookingDraftEditor :workspace="workspace"/>
   <p v-if="commercialError" role="alert" class="form-error">{{commercialError}}</p>
   <BookingAmendmentCommercialReview v-if="commercialVisible&&state.detail.value" :source="recordedSource" :offer="offers.bookingOffer.value" :draft-revision-id="state.detail.value.currentRevision?.revisionId??''" :loading="sourceLoading" :error="sourceError" :bound-review="boundReview" :customer-preview="customerPreview" :capacity-review="capacityReview" :capacity-loading="capacityLoading" :capacity-error="capacityError" :review-loading="reviewLoading" :review-error="reviewError" :disabled="busy||disabled" @refresh="loadRecordedSource" @review="loadBoundReview" @capacity="loadCapacityReview"/>
-  <BookingAmendmentRecipientAuthorization v-if="commercialVisible&&boundReview" :key="reviewContext+boundReview.reviewFingerprint" :context="boundReview" :disabled="busy||disabled" :check-reference="recipientReference" @busy="busy=$event" @denied="commercialFailure" @stale="recipientStale"/>
+  <BookingAmendmentRecipientAuthorization v-if="commercialVisible&&boundReview" :key="reviewContext+boundReview.reviewFingerprint" :context="boundReview" :disabled="busy||disabled" :check-reference="recipientReference" @busy="busy=$event" @denied="commercialFailure" @stale="recipientStale" @changed="recipientVersion++"/>
   <BookingAmendmentRecipientHistory v-if="commercialVisible&&offers.bookingOffer.value" :organization-id="organizationId" :booking-id="bookingId" :offer-id="offers.bookingOffer.value.offerId" :disabled="busy||disabled" @denied="commercialFailure"/>
+  <BookingAmendmentAgreement v-if="commercialVisible&&offers.bookingOffer.value" :organization-id="organizationId" :booking-id="bookingId" :offer-id="offers.bookingOffer.value.offerId" :offer-revision-id="offers.bookingOffer.value.currentRevision.offerRevisionId" :offer-state="offers.bookingOffer.value.status" :prepared="offers.bookingOffer.value.status==='prepared'&&offers.bookingOffer.value.currentRevision.state==='draft'&&offers.bookingOffer.value.currentRevision.draftRevisionId===state.detail.value?.currentRevision?.revisionId" :review-version="recipientVersion" :disabled="busy||disabled" @busy="busy=$event" @denied="commercialFailure" @stale="recipientStale" @changed="agreementChanged"/>
   <CommercialBookingWorkspaceView v-if="commercialVisible&&state.detail.value" section="offer-workspace" :workspace="workspace" preparation-only/>
  </section>
 </template>

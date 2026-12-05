@@ -165,6 +165,7 @@ try{
    issue_fingerprint:exact.reviewFingerprint,public_fingerprint:(await owner.query("SELECT encode(sha256(convert_to($1::jsonb::text,'UTF8')),'hex') hash",[exact.customerPreview])).rows[0].hash,
    contact_fingerprint:recipient.contact_fingerprint,customer_locale:'en',token_sha256:hash(),expires_at:deadline,recorded_at:new Date().toISOString()};
  });
+ if(await tx(owner,async()=>(await owner.query("SELECT EXISTS(SELECT 1 FROM pg_attribute WHERE attrelid='eogp.booking_amendment_offer_issues'::regclass AND attname='public_access_enabled' AND NOT attisdropped) present")).rows[0].present))seed.public_access_enabled=false;
  async function insertBinding(values){return tx(owner,()=>owner.query('INSERT INTO eogp.booking_amendment_offer_issues SELECT (jsonb_populate_record(NULL::eogp.booking_amendment_offer_issues,$1::jsonb)).*',[values]));}
  await assert.rejects(insertBinding({...seed,contact_id:randomUUID()}),e=>e.code==='40001');
  await assert.rejects(insertBinding({...seed,customer_locale:'bs-BA'}),e=>e.code==='40001');

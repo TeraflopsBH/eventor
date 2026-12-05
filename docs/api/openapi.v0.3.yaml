@@ -42,6 +42,262 @@ tags:
   - name: Jobs
   - name: Audit
 paths:
+  /bookings/{bookingId}/date-change-requests/{requestId}/amendment-issue-reference:
+    get:
+      tags:
+      - Booking Administration
+      operationId: readBookingAmendmentIssueReference
+      summary: Find retained amendment issues without opening the proposal draft
+      description: Current organization booking management before lookup and after waits.
+        Scoped booking managers receive a false capability without issue lookup. No draft
+        contents, customer credential or publication authority is returned.
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/PBookingId'
+      - name: requestId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Authorized amendment data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingAmendmentIssueReferenceEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /booking-offers/{offerId}/amendment-issue-review:
+    get:
+      tags:
+      - Booking Administration
+      operationId: readBookingAmendmentOfferIssueReview
+      summary: Review exact amendment terms and explicitly authorized recipient
+      description: Current organization booking management only. Exact actor/source/terms/recipient
+        issue proof; capacity is advisory and creates no hold. No credential is issued
+        by this read.
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/POfferId'
+      responses:
+        '200':
+          description: Authorized amendment data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingAmendmentIssueReviewEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /booking-offers/{offerId}/amendment-issues:
+    get:
+      tags:
+      - Booking Administration
+      operationId: readBookingAmendmentOfferIssues
+      summary: Read retained amendment issue status
+      description: Current organization booking management only. Recorded recipient
+        and bounded immutable issue pages remain readable after source/contact/deadline
+        changes. No raw credential or current action proof. Private issues are never
+        presented as external customer agreement.
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/POfferId'
+      - name: beforeIssueId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Authorized amendment data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingAmendmentOfferIssuesEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /booking-offers/{offerId}/amendment-issue:
+    post:
+      tags:
+      - Booking Administration
+      operationId: issueBookingAmendmentOfferAgreement
+      summary: Publish an exact amendment for its explicitly authorized contact
+      description: Current organization booking management, exact current review and
+        explicit publication confirmation. Domain-separated token derivation occurs
+        outside cached response bodies. Previous private issues stay closed. Agreement
+        does not replace or reserve the original booking. Current authority is required
+        for exact cached replies.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/POfferId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingAmendmentIssueRequest'
+      responses:
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '201':
+          description: Exact action receipt; raw customer credential is returned only
+            for issuance.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingAmendmentIssueEnvelope'
+  /booking-offers/{offerId}/amendment-issues/{issueId}/link:
+    post:
+      tags:
+      - Booking Administration
+      operationId: readBookingAmendmentOfferAgreementLink
+      summary: Retrieve an active customer link as its original issuer
+      description: Explicit current-authority and source/contact/deadline checks; original
+        issuer only. Credentials remain excluded from status/history and stored receipts.
+        Unavailable after original key rotation, revocation, consumption or expiry.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/POfferId'
+      - name: issueId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '200':
+          description: Active customer link; response must not be cached.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingAmendmentIssueEnvelope'
+  /booking-offers/{offerId}/amendment-issues/{issueId}/revoke:
+    post:
+      tags:
+      - Booking Administration
+      operationId: revokeBookingAmendmentOfferAgreement
+      summary: Revoke a retained amendment link without changing agreement history
+      description: Current organization booking management, rechecked after waits and
+        cached-receipt access. Available after source/contact/deadline changes; no original
+        booking or customer decision is undone.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/POfferId'
+      - name: issueId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '201':
+          description: Exact action receipt; raw customer credential is returned only
+            for issuance.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingAmendmentIssueRevocationEnvelope'
   /booking-offers/{offerId}/amendment-recipient-history:
     get:
       tags: [Booking Administration]
@@ -2886,16 +3142,18 @@ paths:
       tags: ["Booking Administration"]
       operationId: getPublicBookingOffer
       summary: "Read the customer-safe terms of the exact issued offer"
-      description: "Anonymous access requires X-External-Booking-Token. The capability is purpose-bound to the offer revision, does not consume its use, and returns only customer-visible commercial terms. Internal approval rules, staff identities, internal reasons and contact values are excluded. Venue-space code and name come from the priced revision snapshot; either is null when historical evidence was not recorded, never substituted from current venue metadata."
+      description: "Anonymous access requires X-External-Booking-Token. The capability is purpose-bound to the offer revision, does not consume its use, and returns only customer-visible commercial terms. Amendments require X-Eventor-Offer-Context: amendment-v1 and return both exact original/proposed terms; legacy clients and unpublished private issues fail closed. Internal approval rules, staff identities, internal reasons and contact values are excluded. Venue-space code and name come from the priced revision snapshot; either is null when historical evidence was not recorded, never substituted from current venue metadata."
       security: [{ BookingActionCapability: [] }]
       parameters:
         - $ref: '#/components/parameters/POfferId'
+        - $ref: '#/components/parameters/OfferContextVersion'
       responses:
         '200':
           description: "Customer-visible offer terms."
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/DataEnvelope' }
+              schema: { $ref: '#/components/schemas/PublicBookingOfferEnvelope' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
@@ -2906,7 +3164,7 @@ paths:
       tags: ["Booking Administration"]
       operationId: acceptBookingOffer
       summary: "Accept the exact issued offer using its purpose-bound customer capability"
-      description: "This is a customer action, not a staff action. The capability is single-use, scoped to this offer revision, and its token is supplied in X-External-Booking-Token. Acceptance does not confirm or reserve the booking."
+      description: "This is a customer action, not a staff action. The capability is single-use, scoped to this offer revision, and its token is supplied in X-External-Booking-Token. Acceptance does not confirm or reserve the booking. Amendments require explicit amendmentContext for the exact original/proposed fingerprint and displayed locale; agreement is not effective replacement."
       security: [{ BookingActionCapability: [] }]
       parameters:
         - $ref: '#/components/parameters/POfferId'
@@ -10309,6 +10567,15 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    OfferContextVersion:
+      name: X-Eventor-Offer-Context
+      in: header
+      required: false
+      description: Required only for amendment-aware original/proposed views. Ordinary
+        offers remain compatible without this header.
+      schema:
+        type: string
+        const: amendment-v1
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -12334,8 +12601,336 @@ components:
         taxAmount: { type: number, minimum: 0, maximum: 999999999999.99 }
         internalReason: { type: string, minLength: 3, maxLength: 2000 }
       additionalProperties: false
+    BookingAmendmentIssueRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - reviewFingerprint
+      - publicationConfirmed
+      properties:
+        reviewFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        publicationConfirmed:
+          type: boolean
+          const: true
+    BookingAmendmentIssueRecipient:
+      type: object
+      additionalProperties: false
+      required:
+      - eventId
+      - contactId
+      - displayName
+      - email
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        contactId:
+          type: string
+          format: uuid
+        displayName:
+          type:
+          - string
+          - 'null'
+          maxLength: 1000
+        email:
+          type:
+          - string
+          - 'null'
+          maxLength: 320
+    BookingAmendmentIssueReviewEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+      - data
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required:
+          - reviewContext
+          - customerPreview
+          - capacityReview
+          - recipient
+          - issueFingerprint
+          - capabilityIssued
+          - effectiveAmendment
+          properties:
+            reviewContext:
+              $ref: '#/components/schemas/BookingAmendmentCommercialReviewEnvelope/properties/data'
+            customerPreview:
+              $ref: '#/components/schemas/BookingAmendmentCustomerPreviewEnvelope/properties/data/properties/customerPreview'
+            capacityReview:
+              $ref: '#/components/schemas/BookingAmendmentCapacityReviewEnvelope/properties/data'
+            recipient:
+              type: object
+              additionalProperties: false
+              required:
+              - eventId
+              - contactId
+              - displayName
+              - email
+              - recordedByMembershipId
+              - recordedAt
+              properties:
+                eventId:
+                  type: string
+                  format: uuid
+                contactId:
+                  type: string
+                  format: uuid
+                displayName:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 1000
+                email:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 320
+                recordedByMembershipId:
+                  type: string
+                  format: uuid
+                recordedAt:
+                  type: string
+                  format: date-time
+            issueFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+            capabilityIssued:
+              type: boolean
+              const: false
+            effectiveAmendment:
+              type: boolean
+              const: false
+    BookingAmendmentIssueReferenceEnvelope: {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"type": "object", "additionalProperties": false, "required": ["bookingId", "requestId", "canManageIssues", "offer"], "properties": {"bookingId": {"type": "string", "format": "uuid"}, "requestId": {"type": "string", "format": "uuid"}, "canManageIssues": {"type": "boolean"}, "offer": {"oneOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["offerId", "offerRevisionId", "offerState"], "properties": {"offerId": {"type": "string", "format": "uuid"}, "offerRevisionId": {"type": "string", "format": "uuid"}, "offerState": {"type": "string", "enum": ["prepared", "issued", "accepted", "rejected", "expired", "withdrawn"]}}}]}}}}}
+    BookingAmendmentIssueEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+      - data
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required:
+          - offerId
+          - offerRevisionId
+          - revisionNumber
+          - state
+          - validUntil
+          - capabilityId
+          - issueId
+          - bookingId
+          - expiresAt
+          - customerLocale
+          - publicFingerprint
+          - effectiveAmendment
+          - publicAccessEnabled
+          - acceptanceToken
+          properties:
+            offerId:
+              type: string
+              format: uuid
+            offerRevisionId:
+              type: string
+              format: uuid
+            revisionNumber:
+              type: integer
+              minimum: 1
+            state:
+              type: string
+              const: issued
+            validUntil:
+              type: string
+              format: date-time
+            capabilityId:
+              type: string
+              format: uuid
+            issueId:
+              type: string
+              format: uuid
+            bookingId:
+              type: string
+              format: uuid
+            expiresAt:
+              type: string
+              format: date-time
+            customerLocale:
+              type: string
+              enum:
+              - en
+              - bs-BA
+            publicFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+            effectiveAmendment:
+              type: boolean
+              const: false
+            publicAccessEnabled:
+              type: boolean
+              const: true
+            acceptanceToken:
+              type: string
+              pattern: ^[A-Za-z0-9_-]{43}$
+    BookingAmendmentIssueRevocationEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+      - data
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required:
+          - issueId
+          - offerId
+          - bookingId
+          - revokedAt
+          - effectiveAmendment
+          properties:
+            issueId:
+              type: string
+              format: uuid
+            offerId:
+              type: string
+              format: uuid
+            bookingId:
+              type: string
+              format: uuid
+            revokedAt:
+              type: string
+              format: date-time
+            effectiveAmendment:
+              type: boolean
+              const: false
+    BookingAmendmentOfferIssuesEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+      - data
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required:
+          - offerId
+          - bookingId
+          - historicalOnly
+          - entries
+          - nextBeforeIssueId
+          properties:
+            offerId:
+              type: string
+              format: uuid
+            bookingId:
+              type: string
+              format: uuid
+            historicalOnly:
+              type: boolean
+              const: true
+            entries:
+              type: array
+              maxItems: 20
+              items:
+                type: object
+                additionalProperties: false
+                required:
+                - issueId
+                - offerRevisionId
+                - offerRevisionNumber
+                - offerState
+                - publicAccessEnabled
+                - canRequestLink
+                - issuedAt
+                - expiresAt
+                - revokedAt
+                - useCount
+                - customerLocale
+                - recipient
+                - customerDecision
+                properties:
+                  issueId:
+                    type: string
+                    format: uuid
+                  offerRevisionId:
+                    type: string
+                    format: uuid
+                  offerRevisionNumber:
+                    type: integer
+                    minimum: 1
+                  offerState:
+                    type: string
+                    enum:
+                    - draft
+                    - issued
+                    - accepted
+                    - rejected
+                    - expired
+                    - withdrawn
+                  canRequestLink:
+                    type: boolean
+                    description: Eligibility hint only; explicit link request rechecks current authority and context.
+                  publicAccessEnabled:
+                    type: boolean
+                  issuedAt:
+                    type: string
+                    format: date-time
+                  expiresAt:
+                    type: string
+                    format: date-time
+                  revokedAt:
+                    type:
+                    - string
+                    - 'null'
+                    format: date-time
+                  useCount:
+                    type: integer
+                    minimum: 0
+                    maximum: 1
+                  customerLocale:
+                    type: string
+                    enum:
+                    - en
+                    - bs-BA
+                  recipient:
+                    $ref: '#/components/schemas/BookingAmendmentIssueRecipient'
+                  customerDecision:
+                    type:
+                    - object
+                    - 'null'
+                    additionalProperties: false
+                    required:
+                    - decisionHistoryId
+                    - decision
+                    - decidedAt
+                    - displayedLocale
+                    properties:
+                      decisionHistoryId:
+                        type: string
+                        format: uuid
+                      decision:
+                        type: string
+                        enum:
+                        - accepted
+                        - rejected
+                        - expired
+                      decidedAt:
+                        type: string
+                        format: date-time
+                      displayedLocale:
+                        type: string
+                        enum:
+                        - en
+                        - bs-BA
+            nextBeforeIssueId:
+              type:
+              - string
+              - 'null'
+              format: uuid
     BookingAmendmentAgreementAcknowledgement:
-      description: Private amendment context contract for the pending reviewed public adapter; no active request route accepts it yet.
       type: object
       additionalProperties: false
       required: [fingerprint, locale, reviewedOriginalAndProposed]
@@ -12355,7 +12950,6 @@ components:
         proposal: { $ref: '#/components/schemas/BookingAmendmentCustomerPreviewTerms' }
         effectiveAmendment: { type: boolean, const: false }
     PublicBookingOfferEnvelope:
-      description: Private amendment-safe projection contract; existing public route behavior is unchanged until reviewed activation.
       type: object
       additionalProperties: false
       required: [data]
@@ -12381,6 +12975,7 @@ components:
       properties:
         acceptanceName: { type: string, minLength: 1, maxLength: 250 }
         acceptanceNote: { type: string, maxLength: 1000 }
+        amendmentContext: { $ref: '#/components/schemas/BookingAmendmentAgreementAcknowledgement' }
       additionalProperties: false
     OfferRejectionRequest:
       type: object
@@ -12389,6 +12984,7 @@ components:
         reasonCode: { type: string, minLength: 2, maxLength: 100 }
         reason: { type: string, minLength: 3, maxLength: 2000 }
         note: { type: string, maxLength: 1000 }
+        amendmentContext: { $ref: '#/components/schemas/BookingAmendmentAgreementAcknowledgement' }
       additionalProperties: false
     BookingOfferApprovalDecisionRequest:
       type: object
