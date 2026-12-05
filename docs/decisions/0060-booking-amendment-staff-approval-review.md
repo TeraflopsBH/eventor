@@ -1,6 +1,6 @@
 # ADR 0060 — Authenticated amendment approval review
 
-- Status: bounded integration direction under #112; local populated/fresh/API/browser verification passed; integration pending, no effective replacement or release credit.
+- Status: bounded integration direction under #112; local populated/fresh/API/browser verification passed; all five297 exact-head/post-merge checks and tested/merged tree equality passed; no effective replacement or release credit.
 - Date:2026-12-05.
 - Related: ADR0046/0047/0058/0059; commercial workflow sections5–6.
 

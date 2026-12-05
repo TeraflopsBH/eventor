@@ -60,7 +60,7 @@ try{
  await inspect(first,"UPDATE eogp.users SET status='disabled' WHERE id=$1",[disabled.userId],true);
  const disabledEmail=(await inspect(first,'SELECT email FROM eogp.users WHERE id=$1',[disabled.userId]))[0].email;
  await assert.rejects(provisionStaffMembership(pool,{...input,email:disabledEmail}),e=>e.code==='ACCOUNT_UNAVAILABLE');
- const inactive=randomUUID();await inspect(inactive,"INSERT INTO eogp.organizations(id,slug,name,status) VALUES($1,$2,'Synthetic inactive organization','suspended')",[inactive,`membership-inactive-${inactive}`],true);
+ const inactive=randomUUID();await inspect(inactive,"INSERT INTO eogp.organizations(id,slug,name,status) VALUES($1,$2,'Synthetic inactive organization','suspended')",[inactive,`ci-membership-inactive-${inactive}`],true);
  await assert.rejects(provisionStaffMembership(pool,{...input,organizationId:inactive}),e=>e.code==='ORGANIZATION_UNAVAILABLE');
  const cliAccount=await bootstrapStaffAccount(pool,{email:`membership-cli-${randomUUID()}@example.invalid`,password,displayName:'Synthetic membership CLI',reason:'synthetic CLI prerequisite'});
  const cliEmail=(await inspect(first,'SELECT email FROM eogp.users WHERE id=$1',[cliAccount.userId]))[0].email;
