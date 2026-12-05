@@ -313,3 +313,17 @@ After API/staff production builds, `bash scripts/dev/run-booking-amendment-appro
 The rollback-only atomicity probe now prelocks sorted unit/pool catalogs before reservation rows and observes genuine pooled/unit contenders plus canonical cancellation preview serialization. Run it after core fixtures on an isolated database; candidate effects always roll back. It remains an engineering probe, with no command/source/head activation or global ordering/recovery credit.
 
 Validate reusable synthetic donors by restoring into a **new** database and comparing all data, frozen ledger, routine bodies/identity/owners/effective ACLs, table/sequence grants, forced RLS, policies and triggers. Normalize function OIDs and explicit versus implicit default ACL representation, then compare effective permissions; never discard a real grant difference as formatting. In the controlled schema245 rehearsal, raw restore omitted owner SELECT/UPDATE on one identity sequence while retaining USAGE. A hashed, required restore sidecar reproduced only the verified source owner's grants in the new database, after which the full comparison matched. The private dump, ledger, manifest, sidecar and restored donor remain ignored. Raw dump alone is not the verified artifact. Only same-cluster bootstrap-role preservation was rehearsed; cross-host/production recovery and release acceptance remain separate.
+
+### One-command isolated amendment verification
+
+Build the API first, select an **idle synthetic donor** using the normal connection environment, then run:
+
+```bash
+./scripts/dev/check-amendment-evidence.sh --synthetic-only
+```
+
+The donor must contain only CI tenants and its complete migration ledger must match the current repository. Migrator/runtime/auth/worker URLs must select the same donor/cluster; `ADMIN_URL` may select the cluster's `postgres` control database. The script clones three disposable databases, runs commercial evidence and source review concurrently in separate clones, then runs the always-rollback replacement probe in the third. Each suite remains sequential within its own database. This is the same three native checks used by CI; browsers and the remaining integration gates are unchanged. No source data or migration is written.
+
+Owned clones are removed on success/failure, while private logs remain under `.eventor-dev/logs/amendment-isolated-*`. Failure output contains only the suite/location/SQLSTATE; inspect the private log for full diagnostics. A donor with an active connection is refused without terminating it. Mismatched URLs, stale ledgers and absent explicit opt-in are rejected before cloning. Help requires no connection. The runner does not build distributions, start services, publish a preview or grant acceptance.
+
+Local receipt: all three checks pass using both a donor-selected and `postgres`-selected admin URL. All owned clones are removed after successful checks and controlled suite/setup failures; the selected donor's1,313 data/ledger/routine/effective-security comparison lines remain identical. Missing opt-in, mismatched URL and help paths pass; retained directories/files use0700/0600. An independently held donor connection remains alive when cloning is refused.

@@ -148,6 +148,7 @@ jobs:
           bash -n scripts/db/test-concurrency.sh
           bash -n scripts/db/test-migrations.sh
           bash -n scripts/db/test-migration-history-gap.sh
+          bash -n scripts/dev/check-amendment-evidence.sh
 
       - name: Bootstrap least-privilege roles
         run: |
@@ -740,11 +741,8 @@ jobs:
       - name: Verify authenticated amendment approval review and canonical action hints
         run: node apps/api/scripts/booking-amendment-approval-review-smoke.mjs --synthetic-only
 
-      - name: Verify private recorded amendment commercial evidence
-        run: node apps/api/scripts/booking-amendment-commercial-evidence-smoke.mjs --synthetic-only
-
-      - name: Verify retained amendment agreement and current source review
-        run: node apps/api/scripts/booking-amendment-source-review-smoke.mjs --synthetic-only
+      - name: Verify amendment evidence and rollback mechanics on isolated clones
+        run: bash scripts/dev/check-amendment-evidence.sh --synthetic-only
 
       - name: Verify independent amendment approvals in Chromium and Firefox
         env:
@@ -765,9 +763,6 @@ jobs:
         run: |
           psql "$RUNTIME_URL" -X -v ON_ERROR_STOP=1 -f tests/database/booking_draft_reservation_parent_smoke.sql
           node apps/api/scripts/booking-confirmation-parent-ordering-probe.mjs --rollback-only --expect-ordered
-
-      - name: Probe rollback-only reservation replacement mechanics
-        run: node apps/api/scripts/booking-amendment-reservation-atomicity-probe.mjs --rollback-only
 
       - name: Verify complete initial commercial source coverage
         run: psql "$MIGRATOR_URL" -v ON_ERROR_STOP=1 -f tests/database/booking_commercial_source_backfill.sql
