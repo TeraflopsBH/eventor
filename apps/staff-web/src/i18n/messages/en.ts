@@ -1,4 +1,57 @@
 export default {
+  approvalReview: {
+  "title": "Review amendment approvals",
+  "help": "Review the original and proposed booking terms and the requirements pinned to this exact revision. Approval does not change the confirmed booking.",
+  "termsTitle": "Original and proposed booking terms",
+  "termsHelp": "These are the recorded terms for this amendment. Final confirmation separately checks the current source and resource availability.",
+  "back": "Back to workspace",
+  "open": "Open staff approval review",
+  "loading": "Loading the approval review…",
+  "failed": "The approval review could not be loaded.",
+  "mismatch": "The approval response did not match this review. Retry or reload the exact review.",
+  "revision": "Offer revision {revision}",
+  "historical": "This is a historical offer revision. New decisions require the current issued or accepted revision.",
+  "current": "Review the current revision",
+  "requirements": "Pinned approval requirements",
+  "evidenceHelp": "Recorded requirements and decisions are evidence. They do not confirm or reserve the amendment.",
+  "none": "This pinned policy has no matching approval requirements.",
+  "blocked": "A rejection or return for changes blocks this revision.",
+  "satisfied": "The pinned approval requirements are satisfied. Separate amendment confirmation is still required.",
+  "count": "{approved} of {required} required approvals recorded",
+  "creator": "This requirement must be decided by someone other than the offer creator.",
+  "separation": "The offer creator cannot decide this requirement.",
+  "yours": "Your decision",
+  "readOnly": "You can read this review. Current approval authority is required to record a decision.",
+  "record": "Record a decision",
+  "rule": "Approval requirement",
+  "choose": "Choose a requirement",
+  "reason": "Decision reason",
+  "approve": "Approve",
+  "reject": "Reject",
+  "return": "Return for changes",
+  "saving": "Recording the decision…",
+  "pending": "Check your submitted decision",
+  "pendingHelp": "The reply was not confirmed. Retry the same request before starting another decision.",
+  "retry": "Retry the same decision",
+  "recorded": "The approval decision is recorded. The confirmed booking remains unchanged.",
+  "decisions": {
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "returned_for_changes": "Returned for changes"
+  },
+  "conditions": {
+    "always": "Always required",
+    "total": "Required when the total is at least {amount}",
+    "discount": "Required when discounts reach {amount}",
+    "adjustment": "Required when an adjustment is present",
+    "adjustmentKind": "Required when a {kind} adjustment is present"
+  },
+  "adjustments": {
+    "fee": "fee",
+    "discount": "discount",
+    "credit": "credit"
+  }
+},
   amendmentIssue: {
     retained: "Manage existing amendment links",
     none: "No amendment offer has been prepared for this request.",
@@ -2417,6 +2470,7 @@ export default {
     "revision": "REVISION",
   },
   "apiErrors": {
+    "bookingAmendmentApprovalReviewInvalid": "The exact amendment approval review could not be read. Reload and review again.",
     "bookingAmendmentPublicProjectionInvalid": "The amendment information could not be read. Reload and review again.",
     "bookingAmendmentIssueContactUnavailable": "The recorded amendment recipient is currently unavailable.",
     "bookingAmendmentIssueReviewInvalid": "The amendment information could not be read. Reload and review again.",

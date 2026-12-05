@@ -292,3 +292,10 @@ After API/staff production builds, `bash scripts/dev/run-booking-amendment-publi
 ### Private pinned amendment approval evidence
 
 `node apps/api/scripts/booking-amendment-approval-evidence-smoke.mjs --synthetic-only` uses a new isolated242 database, migrator and either runtime database alias. It reads the deliberately private adapter through controlled owner execution and writes approvals through the existing real runtime command. No new approval ledger or application execution grant is present. Run core checks before the synthetic expiry case; do not reseed after deliberately overdue reservations. Logs contain only synthetic data and belong in ignored local storage. Source/role wait receipts, populated/fresh checks and exact-head integration must be recorded separately from this command description.
+
+
+### Authenticated amendment approval review
+
+`node apps/api/scripts/booking-amendment-approval-review-smoke.mjs --synthetic-only` uses an isolated243 migrator/runtime database and either runtime URL alias. It exercises the narrow authenticated read wrapper, current server action hints and the unchanged canonical approval writer/receipt authorizer. It deliberately leaves the private242 engine unavailable to application roles.
+
+After API/staff production builds, `bash scripts/dev/run-booking-amendment-approval-acceptance.sh` creates synthetic approval-only, manager and creator accounts, including a second existing CI-organization membership. The temporary8081/4174 services are trap-stopped. The internal `/staff/booking-offers/{offerId}/approval?issueId={issueId}` link carries IDs, never a customer credential; login and current membership govern access. Organization switching retains that canonical path through a full reload while ordinary workspace switches retain their default destination. Chromium/Firefox check protected review/action/cleanup and bilingual/mobile behavior. Keep fixtures/logs ignored, do not rebuild served distributions, and run native suites sequentially per database. These tests do not start the owner preview or establish physical replacement/release acceptance.

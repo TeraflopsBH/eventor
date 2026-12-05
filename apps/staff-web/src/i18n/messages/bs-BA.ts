@@ -1,4 +1,57 @@
 export default {
+  approvalReview: {
+  "title": "Pregled odobrenja izmjene",
+  "help": "Pregledajte izvorne i predložene uslove rezervacije te zahtjeve vezane za ovu tačnu reviziju. Odobrenje ne mijenja potvrđenu rezervaciju.",
+  "termsTitle": "Izvorni i predloženi uslovi rezervacije",
+  "termsHelp": "Ovo su zabilježeni uslovi ove izmjene. Zasebna potvrda provjerava trenutni izvor i raspoloživost resursa.",
+  "back": "Nazad na radni prostor",
+  "open": "Otvori pregled odobrenja za osoblje",
+  "loading": "Učitavanje pregleda odobrenja…",
+  "failed": "Pregled odobrenja nije moguće učitati.",
+  "mismatch": "Odgovor za odobrenje ne odgovara ovom pregledu. Ponovite zahtjev ili učitajte tačan pregled.",
+  "revision": "Revizija ponude {revision}",
+  "historical": "Ovo je historijska revizija ponude. Nove odluke zahtijevaju trenutnu objavljenu ili prihvaćenu reviziju.",
+  "current": "Pregledaj trenutnu reviziju",
+  "requirements": "Vezani zahtjevi za odobrenje",
+  "evidenceHelp": "Zabilježeni zahtjevi i odluke predstavljaju dokaz. Oni ne potvrđuju izmjenu niti rezervišu resurse.",
+  "none": "Vezana politika nema primjenjivih zahtjeva za odobrenje.",
+  "blocked": "Odbijanje ili vraćanje na doradu blokira ovu reviziju.",
+  "satisfied": "Vezani zahtjevi za odobrenje su ispunjeni. I dalje je potrebna zasebna potvrda izmjene.",
+  "count": "Zabilježeno {approved} od {required} potrebnih odobrenja",
+  "creator": "O ovom zahtjevu mora odlučiti osoba koja nije autor ponude.",
+  "separation": "Autor ponude ne može odlučivati o ovom zahtjevu.",
+  "yours": "Vaša odluka",
+  "readOnly": "Možete pročitati ovaj pregled. Za evidentiranje odluke potrebno je trenutno ovlaštenje za odobravanje.",
+  "record": "Evidentiraj odluku",
+  "rule": "Zahtjev za odobrenje",
+  "choose": "Odaberite zahtjev",
+  "reason": "Obrazloženje odluke",
+  "approve": "Odobri",
+  "reject": "Odbij",
+  "return": "Vrati na doradu",
+  "saving": "Evidentiranje odluke…",
+  "pending": "Provjerite poslanu odluku",
+  "pendingHelp": "Odgovor nije potvrđen. Ponovite isti zahtjev prije nove odluke.",
+  "retry": "Ponovi istu odluku",
+  "recorded": "Odluka o odobrenju je evidentirana. Potvrđena rezervacija ostaje nepromijenjena.",
+  "decisions": {
+    "approved": "Odobreno",
+    "rejected": "Odbijeno",
+    "returned_for_changes": "Vraćeno na doradu"
+  },
+  "conditions": {
+    "always": "Uvijek potrebno",
+    "total": "Potrebno kada je ukupni iznos najmanje {amount}",
+    "discount": "Potrebno kada popusti dostignu {amount}",
+    "adjustment": "Potrebno kada postoji korekcija iznosa",
+    "adjustmentKind": "Potrebno kada postoji korekcija: {kind}"
+  },
+  "adjustments": {
+    "fee": "naknada",
+    "discount": "popust",
+    "credit": "odobrenje"
+  }
+},
   amendmentIssue: {
     retained: "Upravljaj postojećim poveznicama za izmjenu",
     none: "Za ovaj zahtjev nije pripremljena ponuda izmjene.",
@@ -2418,6 +2471,7 @@ export default {
     "revision": "VERZIJA",
   },
   "apiErrors": {
+    "bookingAmendmentApprovalReviewInvalid": "Tačan pregled odobrenja izmjene nije moguće učitati. Učitajte i ponovo pregledajte.",
     "bookingAmendmentPublicProjectionInvalid": "Podatke o izmjeni nije moguće učitati. Učitajte i ponovo pregledajte.",
     "bookingAmendmentIssueContactUnavailable": "Zabilježeni primalac izmjene trenutno nije dostupan.",
     "bookingAmendmentIssueReviewInvalid": "Podatke o izmjeni nije moguće učitati. Učitajte i ponovo pregledajte.",

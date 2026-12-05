@@ -1,3 +1,4 @@
+import {projectBookingAmendmentApprovalReview} from './booking-amendment-approval-review.js';
 import {projectBookingAmendmentRecipientReview,projectBookingAmendmentRecipientReceipt,projectBookingAmendmentRecipientHistory} from './booking-amendment-recipient-authorization.js';
 import {projectBookingOfferAgreement} from './booking-offer-agreement.js';
 import {BookingAmendmentIssueContactUnavailable,projectBookingAmendmentIssueReference,projectBookingAmendmentIssueReview,projectBookingAmendmentIssueReceipt,projectBookingAmendmentOfferIssues,projectBookingAmendmentIssueRevocation} from './booking-amendment-offer-issue.js';
@@ -4272,6 +4273,15 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
     return withRegistryRead(issueHeaders(reply),principal,'SELECT eogp.read_booking_amendment_issue_reference($1::uuid,$3::uuid,$4::uuid,$2::uuid) AS result',[bookingId,requestId],value=>{
       try{const data=projectBookingAmendmentIssueReference(value);if(data.bookingId!==bookingId||data.requestId!==requestId)throw new TypeError('Unexpected retained issue scope.');return data;}
       catch{throw new ApiError(500,'BOOKING_AMENDMENT_ISSUE_HISTORY_INVALID','The retained amendment link reference could not be read.');}
+    });
+  });
+  server.get<{Params:{offerId:string};Querystring:{issueId?:string}}>('/booking-offers/:offerId/amendment-approval-review',{
+    preValidation:recipientInput([],['issueId']),schema:{params:bookingOfferParams,querystring:{type:'object',additionalProperties:false,properties:{issueId:{type:'string',pattern:uuidPattern}}}},
+  },(request,reply)=>{
+    const principal=registryPrincipal(request),offerId=request.params.offerId.toLowerCase(),issueId=request.query.issueId?.toLowerCase()??null;
+    return withRegistryRead(issueHeaders(reply),principal,'SELECT eogp.read_booking_amendment_approval_review($1::uuid,$3::uuid,$4::uuid,$2::uuid) AS result',[offerId,issueId],value=>{
+      try{const data=projectBookingAmendmentApprovalReview(value);if(data.offerId!==offerId||issueId!==null&&data.issueId!==issueId||data.reviewingMembershipId!==principal.membershipId)throw new TypeError('Unexpected approval review scope.');return data;}
+      catch{throw new ApiError(500,'BOOKING_AMENDMENT_APPROVAL_REVIEW_INVALID','The amendment approval review could not be read.');}
     });
   });
   server.get<{Params:{offerId:string}}>('/booking-offers/:offerId/amendment-issue-review',{

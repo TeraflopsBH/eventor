@@ -1,6 +1,6 @@
 # ADR 0059 — Retained amendment approval evidence
 
-- Status: bounded private read direction under #112; local populated/fresh verification passed, integration pending; no runtime activation or fulfillment credit.
+- Status: bounded private read direction under #112; local populated/fresh verification passed, all five296 exact-head/post-merge checks and tested/merged tree equality passed; no runtime activation or fulfillment credit.
 - Date:2026-12-05.
 - Related: ADR0046/0047/0056–0058; commercial workflow sections5–6.
 

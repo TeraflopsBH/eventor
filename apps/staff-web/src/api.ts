@@ -1327,6 +1327,7 @@ export interface BookingAmendmentCustomerPreview {
 }
 export interface BookingAmendmentIssueReview {reviewContext:BookingAmendmentCommercialReview;customerPreview:BookingAmendmentCustomerPreview['customerPreview'];capacityReview:BookingAmendmentCapacityReview;recipient:{eventId:string;contactId:string;displayName:string|null;email:string|null;recordedByMembershipId:string;recordedAt:string};issueFingerprint:string;capabilityIssued:false;effectiveAmendment:false}
 export interface BookingAmendmentIssueReceipt {offerId:string;offerRevisionId:string;revisionNumber:number;state:'issued';validUntil:string;capabilityId:string;issueId:string;bookingId:string;expiresAt:string;customerLocale:'en'|'bs-BA';publicFingerprint:string;effectiveAmendment:false;publicAccessEnabled:true;acceptanceToken:string}
+export interface BookingAmendmentApprovalReview {issueId:string;bookingId:string;requestId:string;sourceVersionId:string;offerId:string;offerRevisionId:string;draftRevisionId:string;approvalPolicyRevisionId:string;reviewingMembershipId:string;offerRevisionNumber:number;evidenceFingerprint:string;publicFingerprint:string;customerPreview:BookingAmendmentCustomerPreview['customerPreview'];approvalRequirements:BookingApprovalRule[];requirements:Array<{requirement:BookingApprovalRule;approvedCount:number;blocked:boolean;satisfied:boolean;canDecide:boolean}>;decisions:Array<{decisionId:string;ruleCode:string;actorMembershipId:string;decision:'approved'|'rejected'|'returned_for_changes';reason:string;decidedAt:string}>;requirementsSatisfied:boolean;blocked:boolean;historicalOnly:true;effectiveAmendment:false;offerRevisionState:'draft'|'issued'|'accepted'|'rejected'|'expired'|'withdrawn';isLatestOfferRevision:boolean;canApprove:boolean;isOfferCreator:boolean}
 export interface BookingAmendmentIssueReference {bookingId:string;requestId:string;canManageIssues:boolean;offer:{offerId:string;offerRevisionId:string;offerState:'prepared'|'issued'|'accepted'|'rejected'|'expired'|'withdrawn'}|null}
 export interface BookingAmendmentOfferIssue {issueId:string;offerRevisionId:string;offerRevisionNumber:number;offerState:'draft'|'issued'|'accepted'|'rejected'|'expired'|'withdrawn';publicAccessEnabled:boolean;canRequestLink:boolean;issuedAt:string;expiresAt:string;revokedAt:string|null;useCount:number;customerLocale:'en'|'bs-BA';recipient:{eventId:string;contactId:string;displayName:string|null;email:string|null};customerDecision:{decisionHistoryId:string;decision:'accepted'|'rejected'|'expired';decidedAt:string;displayedLocale:'en'|'bs-BA'}|null}
 export interface BookingAmendmentOfferIssues {offerId:string;bookingId:string;historicalOnly:true;entries:BookingAmendmentOfferIssue[];nextBeforeIssueId:string|null}
@@ -2438,6 +2439,7 @@ export const api = {
     ),
 
   readBookingAmendmentIssueReview:(offerId:string)=>request<Envelope<BookingAmendmentIssueReview>>(`/booking-offers/${encodeURIComponent(offerId)}/amendment-issue-review`),
+  readBookingAmendmentApprovalReview:(offerId:string,issueId?:string)=>request<Envelope<BookingAmendmentApprovalReview>>(`/booking-offers/${encodeURIComponent(offerId)}/amendment-approval-review${issueId?'?issueId='+encodeURIComponent(issueId):''}`),
   readBookingAmendmentIssueReference:(bookingId:string,requestId:string)=>request<Envelope<BookingAmendmentIssueReference>>(`/bookings/${encodeURIComponent(bookingId)}/date-change-requests/${encodeURIComponent(requestId)}/amendment-issue-reference`),
   readBookingAmendmentOfferIssues:(offerId:string,beforeIssueId?:string)=>request<Envelope<BookingAmendmentOfferIssues>>(`/booking-offers/${encodeURIComponent(offerId)}/amendment-issues${beforeIssueId?'?beforeIssueId='+encodeURIComponent(beforeIssueId):''}`),
   issueBookingAmendmentAgreement:(offerId:string,body:{reviewFingerprint:string;publicationConfirmed:true},key:string)=>request<Envelope<BookingAmendmentIssueReceipt>>(`/booking-offers/${encodeURIComponent(offerId)}/amendment-issue`,{method:'POST',idempotent:true,idempotencyKey:key,body}),
@@ -2546,10 +2548,11 @@ export const api = {
       decision: "approved" | "rejected" | "returned_for_changes";
       reason: string;
     },
+    key?:string,
   ) =>
     request<Envelope<Record<string, unknown>>>(
       `/booking-offers/${encodeURIComponent(offerId)}/approvals`,
-      { method: "POST", body, idempotent: true },
+      { method: "POST", body, idempotent: true, idempotencyKey:key },
     ),
   confirmBookingFromOffer: (
     draftRevisionId: string,

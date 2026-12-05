@@ -737,6 +737,15 @@ jobs:
       - name: Verify private pinned amendment approval evidence and retained authority
         run: node apps/api/scripts/booking-amendment-approval-evidence-smoke.mjs --synthetic-only
 
+      - name: Verify authenticated amendment approval review and canonical action hints
+        run: node apps/api/scripts/booking-amendment-approval-review-smoke.mjs --synthetic-only
+
+      - name: Verify independent amendment approvals in Chromium and Firefox
+        env:
+          EVENTOR_RUNTIME_DATABASE_URL: ${{ env.RUNTIME_URL }}
+          EVENTOR_AUTH_DATABASE_URL: ${{ env.AUTH_URL }}
+        run: bash scripts/dev/run-booking-amendment-approval-acceptance.sh
+
       - name: Verify amendment customer review and exact lost-reply decisions in Chromium and Firefox
         env:
           EVENTOR_RUNTIME_DATABASE_URL: ${{ env.RUNTIME_URL }}
