@@ -25,7 +25,8 @@ export async function createUnconfirmedCommercialFixture(owner,{org,key}){
  await owner.query(sql);const source=(await owner.query("SELECT current_setting('app.ci_bound_review')::jsonb data")).rows[0].data;await owner.query('COMMIT');return source;
 }
 
-export async function createAmendmentCommercialFixture(owner,{org,key,sourceSeconds=null,targetSeconds=null}){
+export async function createAmendmentCommercialFixture(owner,{org,key,sourceSeconds=null,targetSeconds=null,quoteSeconds=null}){
+ assert.ok(quoteSeconds===null||(Number.isInteger(quoteSeconds)&&quoteSeconds>=3&&quoteSeconds<=600));
  const {sql,values}=await initialFixtureSql(owner,{org,key,sourceSeconds});
  await owner.query(sql);const s=(await owner.query("SELECT current_setting('app.ci_bound_review')::jsonb data")).rows[0].data;
  await owner.query("SELECT set_config('app.organization_id',$1,true),set_config('app.actor_membership_id',$2,true)",[org,s.creator]);
@@ -35,6 +36,6 @@ export async function createAmendmentCommercialFixture(owner,{org,key,sourceSeco
  const preparation=(await owner.query('SELECT eogp.read_booking_date_amendment_preparation($1,$2,$3,$4,true) result',[org,s.booking,request.requestId,s.creator])).rows[0].result;
  const encrypted=encryptContactValue(JSON.stringify({...values,requested:{startAt:preparation.requestedStart,endAt:preparation.requestedEnd,timezone:preparation.timezone}}),key,{organizationId:org,contactKind:'other'});
  const created=(await owner.query("SELECT eogp.create_booking_date_amendment_draft($1,$2,$3,$4,$5,$6,'Synthetic exact commercial context') result",[org,s.booking,request.requestId,s.creator,preparation.reviewFingerprint,encrypted])).rows[0].result;
- const priced=(await owner.query("SELECT eogp.save_booking_offer_revision($1,$2,$3,NULL,$4,$5,$6,'USD','exclusive',clock_timestamp()+interval '2 days','[{\"itemCode\":\"ROOM\",\"quantity\":1}]','[]',0,'Synthetic bound review prices',false) result",[org,created.draftRevisionId,s.creator,s.price,s.policy,s.approval])).rows[0].result;
+ const priced=(await owner.query("SELECT eogp.save_booking_offer_revision($1,$2,$3,NULL,$4,$5,$6,'USD','exclusive',clock_timestamp()+$7::interval,'[{\"itemCode\":\"ROOM\",\"quantity\":1}]','[]',0,'Synthetic bound review prices',false) result",[org,created.draftRevisionId,s.creator,s.price,s.policy,s.approval,quoteSeconds===null?'2 days':quoteSeconds+' seconds'])).rows[0].result;
  await owner.query('COMMIT');return{...s,request:request.requestId,draft:created.draftId,draftRevision:created.draftRevisionId,offer:priced.offerId,offerRevision:priced.offerRevisionId};
 }

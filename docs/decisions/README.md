@@ -98,3 +98,7 @@ Read both decisions. ADR 0025 is accepted and supersedes only the blanket manage
 | [0059 — retained amendment approval evidence](0059-booking-amendment-approval-evidence.md) | Bounded private read direction;verified296 exact-head/post-merge integration | Reuse canonical approval history and pinned requirements; no second ledger, writer, runtime grant or fulfillment authority. |
 
 | [0060 — authenticated amendment approval review](0060-booking-amendment-staff-approval-review.md) | Bounded authenticated integration direction;243 local verification passed, integration pending | Exact known published review and canonical approvals without draft permissions; no new ledger or fulfillment authority. |
+
+| [0061 — recorded amendment commercial evidence](0061-booking-amendment-commercial-evidence.md) | Bounded private composition;244 local verification passed, integration pending | Exact source/request/proposal lineage, acknowledged canonical customer decision and pinned approvals; historical completeness never grants fulfillment authority. |
+
+| [0062 — retained amendment agreement and current source review](0062-booking-amendment-retained-agreement-source-review.md) | Owner-approved retained-agreement policy;245 local verification passed, integration pending | Accepted agreement survives quote expiry/contact edits; exact current source/proposal review stays private/advisory, with final holds/capacity/recovery and explicit fulfillment still gated. |

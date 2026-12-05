@@ -740,6 +740,12 @@ jobs:
       - name: Verify authenticated amendment approval review and canonical action hints
         run: node apps/api/scripts/booking-amendment-approval-review-smoke.mjs --synthetic-only
 
+      - name: Verify private recorded amendment commercial evidence
+        run: node apps/api/scripts/booking-amendment-commercial-evidence-smoke.mjs --synthetic-only
+
+      - name: Verify retained amendment agreement and current source review
+        run: node apps/api/scripts/booking-amendment-source-review-smoke.mjs --synthetic-only
+
       - name: Verify independent amendment approvals in Chromium and Firefox
         env:
           EVENTOR_RUNTIME_DATABASE_URL: ${{ env.RUNTIME_URL }}
