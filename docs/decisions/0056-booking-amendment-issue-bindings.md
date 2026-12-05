@@ -1,6 +1,6 @@
 # ADR 0056 — Immutable amendment offer issue bindings
 
-- Status: accepted engineering direction under #112; local private implementation and verification passed; integration pending, no public activation.
+- Status: accepted engineering direction under #112; local private implementation and verification passed; merged293 after all five exact-head checks and tested/merged tree equality; post-merge verification pending, no public activation.
 - Date: 2026-12-04.
 - Related: ADR0044/0047/0049–0055; Blueprint B13-BOOK-02–04.
 
