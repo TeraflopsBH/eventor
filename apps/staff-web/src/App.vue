@@ -3,6 +3,7 @@ import { storedStaffLocale } from "./i18n/staff-locale";
 import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import type { SupportedLocale } from "./i18n";
+import BookingAmendmentApprovalPage from './features/booking-amendment-approvals/BookingAmendmentApprovalPage.vue';
 import PublicBookingOfferPage from "./features/public-booking-offers/PublicBookingOfferPage.vue";
 import PublicBookingFormPage from "./features/public-booking-forms/PublicBookingFormPage.vue";
 import GuestInvitationPage from "./features/guest-invitations/GuestInvitationPage.vue";
@@ -46,6 +47,9 @@ const localeOptions: Array<{ value: SupportedLocale; label: string }> = [
   { value: "en", label: "English" },
 ];
 
+const approvalPath=window.location.pathname.match(/^\/staff\/booking-offers\/([0-9a-fA-F-]{36})\/approval\/?$/);
+const approvalOfferId=approvalPath?.[1]?.toLowerCase()??null;
+const approvalIssueId=new URLSearchParams(window.location.search).get('issueId')?.toLowerCase()??undefined;
 const isPublicOfferPage = /^\/offers\/[0-9a-fA-F-]{36}\/?$/.test(window.location.pathname);
 const isPublicBookingFormPage = /^\/book\/[A-Za-z0-9][A-Za-z0-9-]{1,79}\/[A-Za-z0-9][A-Za-z0-9_-]{1,79}\/?$/.test(window.location.pathname);
 const isGuestInvitationPage = /(?:^|\/)guest\/invitation\/?$/.test(window.location.pathname);
@@ -67,6 +71,7 @@ const staffSessionState = useStaffSession({
   resetWorkspace: () => resetWorkspace(),
   translate,
   applyLocale: (value) => { locale.value = value as SupportedLocale; },
+  organizationSwitchPath:()=>approvalOfferId?'/staff/booking-offers/'+encodeURIComponent(approvalOfferId)+'/approval'+(approvalIssueId?'?issueId='+encodeURIComponent(approvalIssueId):''):'/',
   applyWorkspaces: (workspaces) => {
     if (!workspaces.includes(activeTab.value) || activeTab.value === "delivery") activeTab.value = workspaces.find(tab => tab !== "delivery") ?? "settings";
   },
@@ -267,8 +272,9 @@ onMounted(() => {
   <GuestInvitationPage v-else-if="isGuestInvitationPage" />
   <PublicBookingCancellationPage v-else-if="isPublicBookingCancellationRequestPage" mode="request" />
   <PublicBookingCancellationPage v-else-if="isPublicBookingCancellationStatusPage" mode="status" />
-  <StaffApplicationShell v-else :workspace="staffShellWorkspace">
-    <EmailDeliveryView v-if="activeTab === 'delivery'" :workspace="emailDeliveryWorkspace" />
+  <StaffApplicationShell v-else :workspace="staffShellWorkspace" :focused-view="!!approvalOfferId">
+    <BookingAmendmentApprovalPage v-if="approvalOfferId&&principal" :key="principal.organizationId+principal.membershipId" :organization-id="principal.organizationId" :membership-id="principal.membershipId" :offer-id="approvalOfferId" :issue-id="approvalIssueId" :disabled="busy" @busy="busy=$event"/>
+    <EmailDeliveryView v-else-if="activeTab === 'delivery'" :workspace="emailDeliveryWorkspace" />
     <EventGuestListView v-else-if="activeTab === 'event-guests'" :organization-id="principal?.organizationId ?? ''" />
     <GuestRegistryView v-else-if="activeTab === 'guest-registry'" :organization-id="principal?.organizationId ?? ''" />
     <GuestInvitationManagementView v-else-if="activeTab === 'guest-invitations'" :organization-id="principal?.organizationId ?? ''" />

@@ -135,6 +135,7 @@ onBeforeUnmount(()=>{active=false;epoch++;reviewRead++;historyRead++;clearAll();
    <ol v-else><li v-for="entry in history.entries" :key="entry.issueId">
     <strong>{{t('amendmentIssue.revision',{revision:entry.offerRevisionNumber})}} · {{t(entry.publicAccessEnabled?'amendmentIssue.published':'amendmentIssue.private')}}</strong>
     <p>{{entry.recipient.displayName??entry.recipient.email??t('bookingAmendment.recipientUnknown')}}<span v-if="entry.recipient.displayName&&entry.recipient.email"> — {{entry.recipient.email}}</span></p>
+    <a v-if="entry.publicAccessEnabled" :href="'/staff/booking-offers/'+encodeURIComponent(offerId)+'/approval?issueId='+encodeURIComponent(entry.issueId)" target="_blank" rel="noopener noreferrer">{{t('approvalReview.open')}}</a>
     <p>{{t('amendmentIssue.issuedAt')}}: {{formatDateTime(entry.issuedAt,locale)}} · {{t('amendmentIssue.expiresAt')}}: {{formatDateTime(entry.expiresAt,locale)}}</p>
     <p v-if="entry.customerDecision">{{t('amendmentIssue.decision')}}: {{t('amendmentIssue.decisions.'+entry.customerDecision.decision)}} · {{formatDateTime(entry.customerDecision.decidedAt,locale)}}</p>
     <p v-if="entry.revokedAt">{{t('amendmentIssue.linkClosed')}} · {{formatDateTime(entry.revokedAt,locale)}}</p>

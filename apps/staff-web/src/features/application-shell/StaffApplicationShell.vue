@@ -19,7 +19,7 @@ type Workspace = ReturnType<typeof useStaffSession> & {
   openEvents: () => Promise<void>;
 };
 
-const props = defineProps<{ workspace: Workspace }>();
+const props = defineProps<{ workspace: Workspace;focusedView?:boolean }>();
 const {
   principal, loadingSession, loginForm, selectedOrganization, signIn, signOut,
   busy, pageError, pageNotice, activeTab, locale, localeOptions,
@@ -95,7 +95,7 @@ const selectedLocale = computed({
     </section>
 
     <template v-else>
-      <section class="welcome-row">
+      <section v-if="!focusedView" class="welcome-row">
         <div>
           <p class="eyebrow">{{ $t("workspace.organization") }}</p>
           <h1>{{ $t("workspace.section", { section: $t(`navigation.${sectionKey}`) }) }}</h1>
@@ -104,7 +104,7 @@ const selectedLocale = computed({
         <div class="session-chip"><span class="status-dot"></span> {{ $t("workspace.active") }}</div>
       </section>
 
-      <nav class="tabs" :aria-label="$t('app.workspaceSections')">
+      <nav v-if="!focusedView" class="tabs" :aria-label="$t('app.workspaceSections')">
         <button v-if="canOpen('campaign')" :disabled="busy" :class="{ active: activeTab === 'campaign' }" @click="activeTab = 'campaign'">{{ $t("navigation.campaigns") }}</button>
         <button v-if="canOpen('event-guests')" :disabled="busy" :class="{ active: activeTab === 'event-guests' }" @click="activeTab = 'event-guests'">{{ $t("navigation.eventGuests") }}</button>
         <button v-if="canOpen('guest-registry')" :disabled="busy" :class="{ active: activeTab === 'guest-registry' }" @click="activeTab = 'guest-registry'">{{ $t("navigation.guestRegistry") }}</button>

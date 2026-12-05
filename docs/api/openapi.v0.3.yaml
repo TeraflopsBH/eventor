@@ -42,6 +42,46 @@ tags:
   - name: Jobs
   - name: Audit
 paths:
+  /booking-offers/{offerId}/amendment-approval-review:
+    get:
+      tags:
+      - Booking Administration
+      operationId: readBookingAmendmentApprovalReview
+      summary: Read exact published amendment terms and pinned canonical approval evidence
+      description: Authenticated organization commercial audience, independent of draft access. An explicit
+        retained issue is historical evidence; server action hints do not authorize fulfillment. Private
+        issues remain closed.
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/POfferId'
+      - name: issueId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Strict safe staff approval projection; never cache.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingAmendmentApprovalReviewEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /bookings/{bookingId}/date-change-requests/{requestId}/amendment-issue-reference:
     get:
       tags:
@@ -12706,6 +12746,194 @@ components:
               type: boolean
               const: false
     BookingAmendmentIssueReferenceEnvelope: {"type": "object", "additionalProperties": false, "required": ["data"], "properties": {"data": {"type": "object", "additionalProperties": false, "required": ["bookingId", "requestId", "canManageIssues", "offer"], "properties": {"bookingId": {"type": "string", "format": "uuid"}, "requestId": {"type": "string", "format": "uuid"}, "canManageIssues": {"type": "boolean"}, "offer": {"oneOf": [{"type": "null"}, {"type": "object", "additionalProperties": false, "required": ["offerId", "offerRevisionId", "offerState"], "properties": {"offerId": {"type": "string", "format": "uuid"}, "offerRevisionId": {"type": "string", "format": "uuid"}, "offerState": {"type": "string", "enum": ["prepared", "issued", "accepted", "rejected", "expired", "withdrawn"]}}}]}}}}}
+    BookingAmendmentApprovalReviewEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+      - data
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required:
+          - issueId
+          - bookingId
+          - requestId
+          - sourceVersionId
+          - offerId
+          - offerRevisionId
+          - draftRevisionId
+          - approvalPolicyRevisionId
+          - reviewingMembershipId
+          - offerRevisionNumber
+          - evidenceFingerprint
+          - publicFingerprint
+          - customerPreview
+          - approvalRequirements
+          - requirements
+          - decisions
+          - requirementsSatisfied
+          - blocked
+          - historicalOnly
+          - effectiveAmendment
+          - offerRevisionState
+          - isLatestOfferRevision
+          - canApprove
+          - isOfferCreator
+          properties:
+            issueId:
+              type: string
+              format: uuid
+            bookingId:
+              type: string
+              format: uuid
+            requestId:
+              type: string
+              format: uuid
+            sourceVersionId:
+              type: string
+              format: uuid
+            offerId:
+              type: string
+              format: uuid
+            offerRevisionId:
+              type: string
+              format: uuid
+            draftRevisionId:
+              type: string
+              format: uuid
+            approvalPolicyRevisionId:
+              type: string
+              format: uuid
+            reviewingMembershipId:
+              type: string
+              format: uuid
+            offerRevisionNumber:
+              type: integer
+              minimum: 1
+            evidenceFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+            publicFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+            customerPreview:
+              type: object
+              additionalProperties: false
+              required:
+              - purpose
+              - bookingCode
+              - proposalOnly
+              - original
+              - proposal
+              properties:
+                purpose:
+                  type: string
+                  const: booking_amendment
+                bookingCode:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 80
+                proposalOnly:
+                  type: boolean
+                  const: true
+                original:
+                  $ref: '#/components/schemas/BookingAmendmentCustomerPreviewTerms'
+                proposal:
+                  $ref: '#/components/schemas/BookingAmendmentCustomerPreviewTerms'
+            approvalRequirements:
+              type: array
+              maxItems: 50
+              items:
+                $ref: '#/components/schemas/BookingApprovalRule'
+            requirements:
+              type: array
+              maxItems: 50
+              items:
+                type: object
+                additionalProperties: false
+                required:
+                - requirement
+                - approvedCount
+                - blocked
+                - satisfied
+                - canDecide
+                properties:
+                  requirement:
+                    $ref: '#/components/schemas/BookingApprovalRule'
+                  approvedCount:
+                    type: integer
+                    minimum: 0
+                    maximum: 10
+                  blocked:
+                    type: boolean
+                  satisfied:
+                    type: boolean
+                  canDecide:
+                    type: boolean
+            decisions:
+              type: array
+              maxItems: 500
+              items:
+                type: object
+                additionalProperties: false
+                required:
+                - decisionId
+                - ruleCode
+                - actorMembershipId
+                - decision
+                - reason
+                - decidedAt
+                properties:
+                  decisionId:
+                    type: string
+                    format: uuid
+                  ruleCode:
+                    type: string
+                    minLength: 1
+                    maxLength: 100
+                  actorMembershipId:
+                    type: string
+                    format: uuid
+                  decision:
+                    type: string
+                    enum:
+                    - approved
+                    - rejected
+                    - returned_for_changes
+                  reason:
+                    type: string
+                    minLength: 3
+                    maxLength: 2000
+                  decidedAt:
+                    type: string
+                    format: date-time
+            requirementsSatisfied:
+              type: boolean
+            blocked:
+              type: boolean
+            historicalOnly:
+              type: boolean
+              const: true
+            effectiveAmendment:
+              type: boolean
+              const: false
+            offerRevisionState:
+              type: string
+              enum:
+              - draft
+              - issued
+              - accepted
+              - rejected
+              - expired
+              - withdrawn
+            isLatestOfferRevision:
+              type: boolean
+            canApprove:
+              type: boolean
+            isOfferCreator:
+              type: boolean
     BookingAmendmentIssueEnvelope:
       type: object
       additionalProperties: false
@@ -13078,6 +13306,18 @@ components:
             kind: { type: string, const: total_at_least }
             amount: { type: number, exclusiveMinimum: 0 }
             currency: { type: string, pattern: '^[A-Z]{3}$' }
+        - type: object
+          required: [kind, amount]
+          properties:
+            kind: { type: string, const: discount_at_least }
+            amount: { type: number, exclusiveMinimum: 0 }
+          additionalProperties: false
+        - type: object
+          required: [kind]
+          properties:
+            kind: { type: string, const: adjustment_present }
+            adjustmentKind: { type: string, enum: [fee, discount, credit] }
+          additionalProperties: false
     BookingConfirmationRequest:
       type: object
       required: [expectedDraftRevisionId, confirmationReason]

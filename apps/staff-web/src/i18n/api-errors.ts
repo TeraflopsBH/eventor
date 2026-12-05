@@ -3,6 +3,7 @@ import { ApiError } from "../api";
 export type ApiErrorTranslator = (key: string, params?: Record<string, string | number>) => string;
 
 const knownApiErrorCodes = new Set([
+  "BOOKING_AMENDMENT_APPROVAL_REVIEW_INVALID",
   "BOOKING_AMENDMENT_PUBLIC_PROJECTION_INVALID",
   "BOOKING_AMENDMENT_ISSUE_CONTACT_UNAVAILABLE",
   "BOOKING_AMENDMENT_ISSUE_REVIEW_INVALID",

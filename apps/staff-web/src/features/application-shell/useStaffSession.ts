@@ -16,10 +16,11 @@ interface StaffSessionDependencies {
   translate: (key: string, params?: Record<string, string | number>) => string;
   applyLocale: (locale: string) => void;
   applyWorkspaces: (workspaces: StaffTab[]) => void;
+  organizationSwitchPath?: () => string;
 }
 
 export function useStaffSession({
-  api, busy, pageError, pageNotice, clearMessages, resetWorkspace, translate, applyLocale, applyWorkspaces,
+  api, busy, pageError, pageNotice, clearMessages, resetWorkspace, translate, applyLocale, applyWorkspaces, organizationSwitchPath,
 }: StaffSessionDependencies) {
   const principal = ref<Principal | null>(null);
   const loadingSession = ref(true);
@@ -149,7 +150,8 @@ export function useStaffSession({
     try {
       await api.switchStaffOrganization(organizationId);
       principal.value=null;resetWorkspace();
-      window.location.replace("/");
+      const target=organizationSwitchPath?.()??"/";
+      window.location.replace(target.startsWith("/")&&!target.startsWith("//")?target:"/");
     } catch(error){showError(error);busy.value=false;}
   }
   async function signOut(): Promise<void> {
