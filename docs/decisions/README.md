@@ -93,6 +93,6 @@ Read both decisions. ADR 0025 is accepted and supersedes only the blanket manage
 
 | [0057 — exact amendment customer agreement context](0057-booking-amendment-customer-agreement-context.md) | Accepted private customer-context engine; verified294 exact-head and post-merge integration | Canonical decisions and immutable displayed context; legacy public/HTTP routes unchanged, explicit publication and client activation still gated. |
 
-| [0058 — explicit amendment customer publication](0058-booking-amendment-customer-publication.md) | Accepted bounded publication direction;241 local verification passed, integration pending | Version-aware original/proposed review, explicit publication, current original-issuer link retrieval and retained status/revocation; no effective replacement. |
+| [0058 — explicit amendment customer publication](0058-booking-amendment-customer-publication.md) | Accepted bounded publication direction;merged295 after exact-head checks/tree equality; post-merge pending | Version-aware original/proposed review, explicit publication, current original-issuer link retrieval and retained status/revocation; no effective replacement. |
 
 | [0059 — retained amendment approval evidence](0059-booking-amendment-approval-evidence.md) | Bounded private read direction;242 local verification passed, integration pending | Reuse canonical approval history and pinned requirements; no second ledger, writer, runtime grant or fulfillment authority. |
