@@ -6,6 +6,7 @@ import {formatApiError} from "../../i18n/api-errors";
 import {formatDateTime} from "../../i18n/format";
 import {sessionLocalTime,unambiguousZonedLocalDateTimeToIso} from "../../local-date-time";
 import BookingDateIntervals from "./BookingDateIntervals.vue";
+import BookingAmendmentRetainedIssues from './BookingAmendmentRetainedIssues.vue';
 import BookingAmendmentPreparation from "./BookingAmendmentPreparation.vue";
 const props=defineProps<{organizationId:string;bookingId:string;disabled:boolean}>();
 const emit=defineEmits<{busy:[value:boolean];denied:[failure:ApiError]}>();
@@ -75,7 +76,7 @@ const date=(value:string)=>formatDateTime(value,locale.value);
    </form><p v-else>{{t('bookingDate.unsupported')}}</p>
    <BookingDateIntervals :blocks="context.blocks"/>
    <h5>{{t('bookingDate.history')}}</h5><p v-if="!context.requests.length">{{t('bookingDate.empty')}}</p>
-   <ol class="booking-date-history"><li v-for="item in context.requests" :key="item.requestId"><p>{{date(item.recordedAt)}} · {{t('bookingDate.recorded')}}</p><p v-if="item.sourceChanged">{{t('bookingDate.sourceChanged')}}</p><button type="button" class="button button-secondary" :disabled="busy||disabled" @click="openDetail(item.requestId)">{{t('bookingDate.detail')}}</button><BookingAmendmentPreparation v-if="context.canPrepareAmendment" :organization-id="organizationId" :booking-id="bookingId" :request-id="item.requestId" :disabled="busy||disabled" @busy="setBusy" @denied="amendmentDenied"/></li></ol>
+   <ol class="booking-date-history"><li v-for="item in context.requests" :key="item.requestId"><p>{{date(item.recordedAt)}} · {{t('bookingDate.recorded')}}</p><p v-if="item.sourceChanged">{{t('bookingDate.sourceChanged')}}</p><button type="button" class="button button-secondary" :disabled="busy||disabled" @click="openDetail(item.requestId)">{{t('bookingDate.detail')}}</button><BookingAmendmentRetainedIssues :organization-id="organizationId" :booking-id="bookingId" :request-id="item.requestId" :disabled="busy||disabled" @busy="setBusy" @denied="amendmentDenied"/><BookingAmendmentPreparation v-if="context.canPrepareAmendment" :organization-id="organizationId" :booking-id="bookingId" :request-id="item.requestId" :disabled="busy||disabled" @busy="setBusy" @denied="amendmentDenied"/></li></ol>
    <div class="toolbar"><button type="button" class="button button-secondary" :disabled="busy||disabled" @click="load(0)">{{t('bookingDate.reload')}}</button><template v-if="offset||context.nextOffset!==null"><button type="button" class="button button-secondary" :disabled="busy||disabled||!offset" @click="load(Math.max(0,offset-50))">{{t('registry.previous')}}</button><button type="button" class="button button-secondary" :disabled="busy||disabled||context.nextOffset===null" @click="load(context.nextOffset??0)">{{t('registry.next')}}</button></template></div>
   </template>
   <section v-if="detail" class="date-detail"><h5 ref="detailHeading" tabindex="-1">{{t('bookingDate.detail')}}</h5><p>{{detail.bookingCode}} · {{date(detail.recordedAt)}}</p><p class="private-reason">{{t('bookingDate.reason')}}: {{detail.reason}}</p><BookingDateIntervals :blocks="detail.blocks"/><p>{{t('bookingDate.separation')}}</p><button type="button" class="button button-secondary" :disabled="busy||disabled" @click="closeDetail">{{t('common.close')}}</button></section>

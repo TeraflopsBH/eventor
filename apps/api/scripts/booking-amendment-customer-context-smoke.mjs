@@ -74,6 +74,9 @@ async function postDecisionWait(kind,deadline){
 }
 try{
  await Promise.all([owner.connect(),other.connect(),runtime.connect()]);await owner.query('SET ROLE eventor_owner');await other.query('SET ROLE eventor_owner');for(const c of[owner,other,runtime])await c.query("SET statement_timeout='20s'");
+ const gate="\n  IF EXISTS(SELECT 1 FROM eogp.booking_amendment_offer_issues WHERE organization_id=v_organization_id AND token_sha256=p_token_sha256) THEN\n    RAISE EXCEPTION 'amendment agreement requires its exact original and proposed context' USING ERRCODE='55000';\n  END IF;";
+ const canonical=(await owner.query("SELECT prosrc FROM pg_proc WHERE oid='eogp.decide_booking_offer_with_capability(uuid,text,text,text,text,bytea,bytea,text,bytea)'::regprocedure")).rows[0].prosrc;
+ assert.equal(canonical.split(gate).length,2);assert.equal((await owner.query("SELECT prosrc FROM pg_proc WHERE oid='eogp.decide_booking_offer_agreement_engine(uuid,text,text,text,text,bytea,bytea,text,bytea)'::regprocedure")).rows[0].prosrc,canonical.replace(gate,''),'Canonical customer engines drifted; review both owners before changing decision behavior');
  await fixture();let before=await original();
  await assert.rejects(tx(runtime,()=>runtime.query('SELECT eogp.get_public_booking_offer_agreement($1,$2)',[source.offer,source.hash]),null),e=>e.code==='42501');
  const v=await view();noPrivate(v);assert.equal(v.amendmentContext.purpose,'booking_amendment');assert.equal(v.amendmentContext.effectiveAmendment,false);assert.deepEqual(v.terms,v.amendmentContext.proposal.terms);assert.equal(v.customerLocale,'en');
