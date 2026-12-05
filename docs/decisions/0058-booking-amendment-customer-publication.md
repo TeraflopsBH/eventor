@@ -1,6 +1,6 @@
 # ADR 0058 — Explicit customer publication of amendment agreements
 
-- Status: accepted implementation direction under #112; local implementation and bounded verification passed; integration pending, no effective replacement or release acceptance.
+- Status: accepted implementation direction under #112; local implementation and bounded verification passed; merged295 after all five exact-head checks and tested/merged tree equality; post-merge pending, no effective replacement or release acceptance.
 - Date: 2026-12-04.
 - Related: ADR0051/0055–0057; Blueprint B13-BOOK-02–04.
 

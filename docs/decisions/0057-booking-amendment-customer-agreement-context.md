@@ -1,6 +1,6 @@
 # ADR 0057 — Exact amendment customer agreement context
 
-- Status: accepted bounded private customer-context implementation under #112; local verification passed, integration pending; no public activation.
+- Status: accepted bounded private customer-context implementation under #112; local verification and all five294 exact-head/post-merge checks passed; no public activation.
 - Date: 2026-12-04.
 - Related: ADR0049–0056; Blueprint B13-BOOK-02–04.
 
