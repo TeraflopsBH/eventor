@@ -32,6 +32,8 @@ Published244/[PR298](https://github.com/TeraflopsBH/eventor/pull/298)/[ADR0061](
 
 Private245/[ADR0062](decisions/0062-booking-amendment-retained-agreement-source-review.md) implements the owner-approved retained-agreement rule: accepted agreement survives quote expiry/contact edits while current staff/source/exact approved proposal, required holds and final availability remain necessary. Its source/proposal review stays private/advisory. Populated244 preservation, fresh/core/authority/runtime and actual canonical agreement/source/date/authority-wait checks pass; source material changes and incomplete evidence cannot pass. The existing publication owner still rejects changed physical demand. Both private readers are included in PR298; no physical replacement or runtime grant is added.
 
+An unpublished engineering follow-up orders the always-rollback candidate catalog locks before reservation rows. Populated/fresh probes observe real pool/unit contenders and canonical cancellation preview serialization with original protection preserved. A synthetic245 donor dump plus a required exact-owner-ACL restore sidecar is verified in a new same-cluster database; all1,313 comparison lines match. These are local mechanics/restore receipts, not a replacement command or production recovery acceptance.
+
 Next: finish243 post-merge checks, then PR298 exact-head/expected-head/post-merge integration in order. Continue current/retained source eligibility, serialized physical replacement, rollback/recovery and explicit human fulfillment. Do not infer GHB fees, approvers or a final no-hold policy. No PAC activation, environment republication or final acceptance follows.
 
 ## Implemented behavior and open boundaries

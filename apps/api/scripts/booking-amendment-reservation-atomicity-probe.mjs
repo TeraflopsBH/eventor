@@ -14,7 +14,7 @@ async function fixture(){
  const end="  v_booking_id:=(v_confirmation->>'bookingId')::uuid;";assert.equal(sql.split(end).length,2);sql=sql.slice(0,sql.indexOf(end)+end.length);
  for(const id of ['dddddddd-4444-4444-8444-dddddddddddd','dddddddd-dddd-4ddd-8ddd-dddddddddddd','cccccccc-3333-4333-8333-cccccccccccc','cccccccc-cccc-4ccc-8ccc-cccccccccccc'])sql=sql.replaceAll(id,randomUUID());
  const tag=randomUUID().slice(0,8);sql=sql.replaceAll('CI-',`CI-${tag}-`).replaceAll('ci-',`ci-${tag}-`).split('\n').filter(line=>!line.startsWith('\\')).join('\n');
- sql+="\n PERFORM set_config('app.ci_atomic_probe',jsonb_build_object('booking',v_booking_id,'creator',v_creator,'draft',v_draft_revision_id)::text,false);END;$test$;COMMIT;";
+ sql+="\n PERFORM set_config('app.ci_atomic_probe',jsonb_build_object('booking',v_booking_id,'creator',v_creator,'reviewer',v_approver,'draft',v_draft_revision_id)::text,false);END;$test$;COMMIT;";
  await writer.query(sql);return(await writer.query("SELECT current_setting('app.ci_atomic_probe')::jsonb data")).rows[0].data;
 }
 async function originalDomain(){
@@ -34,6 +34,19 @@ async function contenderReservations(){
 async function candidate(){
  await writer.query('BEGIN');await context(writer);
  const b=(await writer.query('SELECT status FROM eogp.booking_records WHERE organization_id=$1 AND id=$2 FOR UPDATE',[org,source.booking])).rows[0];assert.equal(b.status,'confirmed');
+ // Catalog protection precedes every original reservation row. Match the
+ // bounded initial-confirmation unit -> pool order; never assume a join's
+ // row-lock order or acquire a unit while already retaining its pool.
+ await writer.query(`SELECT u.id FROM eogp.resource_units u WHERE u.organization_id=$1 AND EXISTS(
+  SELECT 1 FROM eogp.resource_reservations r WHERE r.organization_id=u.organization_id AND r.booking_id=$2 AND r.status='confirmed' AND r.resource_unit_id=u.id) ORDER BY u.id FOR UPDATE OF u`,[org,source.booking]);
+ await writer.query(`SELECT p.id FROM eogp.resource_pools p WHERE p.organization_id=$1 AND p.id IN(
+  SELECT coalesce(r.resource_pool_id,u.resource_pool_id) FROM eogp.resource_reservations r LEFT JOIN eogp.resource_units u ON u.organization_id=r.organization_id AND u.id=r.resource_unit_id
+  WHERE r.organization_id=$1 AND r.booking_id=$2 AND r.status='confirmed') ORDER BY p.id FOR UPDATE OF p`,[org,source.booking]);
+ // The capacity trigger may take the matching line after its pool. These
+ // original rows are retained, rather than treating a current label as a plan.
+ await writer.query('SELECT id FROM eogp.booking_resource_lines WHERE organization_id=$1 AND booking_id=$2 ORDER BY id FOR UPDATE',[org,source.booking]);
+ await writer.query(`SELECT s.id FROM eogp.venue_spaces s WHERE s.organization_id=$1 AND EXISTS(
+  SELECT 1 FROM eogp.venue_space_time_blocks b WHERE b.organization_id=s.organization_id AND b.booking_id=$2 AND b.status='confirmed' AND b.venue_space_id=s.id) ORDER BY s.id FOR UPDATE OF s`,[org,source.booking]);
  const spaces=(await writer.query("SELECT id FROM eogp.venue_space_time_blocks WHERE organization_id=$1 AND booking_id=$2 AND status='confirmed' ORDER BY id FOR UPDATE",[org,source.booking])).rows.map(r=>r.id);
  const resources=(await writer.query("SELECT id FROM eogp.resource_reservations WHERE organization_id=$1 AND booking_id=$2 AND status='confirmed' ORDER BY id FOR UPDATE",[org,source.booking])).rows.map(r=>r.id);
  await writer.query("UPDATE eogp.venue_space_time_blocks SET status='released' WHERE organization_id=$1 AND id=ANY($2::uuid[])",[org,spaces]);
@@ -53,6 +66,26 @@ async function waitForBlock(client,blocker){
   await new Promise(resolve=>setTimeout(resolve,20));
  }
  assert.fail('Expected independently observed lock wait');
+}
+async function cancellationReviewContention(before){
+ const args=[org,source.booking,source.reviewer,before.booking.revision_number];
+ const query='SELECT eogp.preview_booking_cancellation($1,$2,$3,$4,NULL) data';
+ const reviewContext=async()=>{await context(contender);await contender.query("SELECT set_config('app.actor_membership_id',$1,true)",[source.reviewer]);};
+ await contender.query('BEGIN');let baseline;try{await reviewContext();baseline=(await contender.query(query,args)).rows[0].data;}finally{await contender.query('ROLLBACK');}
+ await candidate();await contender.query('BEGIN');await reviewContext();const pending=contender.query(query,args).then(result=>({result}),error=>({error}));
+ try{await waitForBlock(contender,writer);assert.deepEqual(await originalDomain(),before);await writer.query('ROLLBACK');const outcome=await pending;assert.equal(outcome.error,undefined);assert.deepEqual(outcome.result.rows[0].data,baseline);}
+ finally{await writer.query('ROLLBACK');await contender.query('ROLLBACK');await pending;}
+ assert.deepEqual(await originalDomain(),before);console.log('PASS canonical authorized cancellation preview waits behind the original booking lock and retains exact original terms/protection after candidate rollback');
+}
+async function orderedCandidateContention(before,unit){
+ const resource=before.resources.find(r=>unit?r.resource_unit_id:r.resource_pool_id);assert.ok(resource);
+ const pool=unit?(await writer.query('SELECT resource_pool_id FROM eogp.resource_units WHERE organization_id=$1 AND id=$2',[org,resource.resource_unit_id])).rows[0].resource_pool_id:resource.resource_pool_id;
+ await candidate();assert.deepEqual(await originalDomain(),before);await contender.query('BEGIN');await context(contender);
+ const pending=contender.query(unit?`SELECT eogp.reserve_resource_unit($1,$2,$3,NULL,NULL,NULL,$4::timestamptz+interval '60 days',$5::timestamptz+interval '60 days',clock_timestamp()+interval '1 hour',$6)`:
+  `SELECT eogp.reserve_pooled_resource($1,$2,$3,NULL,NULL,$4::timestamptz+interval '60 days',$5::timestamptz+interval '60 days',1,clock_timestamp()+interval '1 hour',$6)`,[org,unit?resource.resource_unit_id:pool,contenderSource.draft,resource.starts_at,resource.ends_at,'ci-ordered-candidate-'+randomUUID()]).then(result=>({result}),error=>({error}));
+ try{await waitForBlock(contender,writer);assert.deepEqual(await originalDomain(),before);await writer.query('ROLLBACK');const outcome=await pending;assert.equal(outcome.error,undefined);assert.equal(outcome.result.rowCount,1);}
+ finally{await writer.query('ROLLBACK');await contender.query('ROLLBACK');await pending;}
+ assert.deepEqual(await originalDomain(),before);console.log(`PASS ordered rollback-only candidate retains ${unit?'unit and pool':'pool'} before reservation rows; real independent-draft contender waits then completes after rollback`);
 }
 async function expiryOrdering(before,unit=false){
  const resource=before.resources.find(r=>unit?r.resource_unit_id:r.resource_pool_id);assert.ok(resource,'Synthetic reservation required');
@@ -165,6 +198,9 @@ try{
   await candidate();assert.deepEqual(await originalDomain(),before);await assert.rejects(writer.query(`SET CONSTRAINTS eogp.${hook} IMMEDIATE`),e=>e.code==='23514'&&e.message==='Synthetic deferred replacement failure');
  }finally{await writer.query('ROLLBACK');await writer.query(`DROP TRIGGER IF EXISTS ${hook} ON eogp.resource_reservations`);await writer.query(`DROP FUNCTION IF EXISTS eogp.${hook}()`);}
  assert.deepEqual(await originalDomain(),before);console.log('PASS deferred failure rollback preserves original booking/source/history/protection; no candidate was committed');
+ await cancellationReviewContention(before);
+ await orderedCandidateContention(before,false);
+ await orderedCandidateContention(before,true);
  await expiryOrdering(before);
  await expiryOrdering(before,true);
  await unitPoolOrdering(before);
