@@ -1,4 +1,34 @@
 export default {
+  amendmentFulfillment: {
+  "title": "Apply the agreed booking change",
+  "help": "Review the exact agreement, then explicitly apply the replacement dates. Availability and your permission are checked again when applying.",
+  "termsTitle": "Original and agreed replacement terms",
+  "termsHelp": "The original confirmation is preserved. These are the exact original and agreed replacement terms.",
+  "loading": "Loading the final review…",
+  "failed": "The amendment could not be loaded or applied.",
+  "exactIssue": "Open this review from the exact amendment approval link.",
+  "mismatch": "The response did not match this amendment. Retry the same request.",
+  "saving": "Applying the agreed change…",
+  "pending": "The outcome is not yet known",
+  "pendingHelp": "Keep this page open and retry the same request to recover its recorded result.",
+  "retry": "Retry the same apply request",
+  "applied": "Booking change applied",
+  "appliedAt": "Applied on {date}.",
+  "history": "The booking now uses the agreed replacement dates and terms. Its original confirmation and agreement history remain available.",
+  "reviewedAt": "Availability reviewed on {date}.",
+  "ready": "The recorded agreement and approvals are complete and the replacement is currently available. This review does not reserve resources.",
+  "confirm": "I reviewed the original and agreed replacement terms and authorize applying this booking change.",
+  "apply": "Apply the agreed change",
+  "open": "Review and apply the agreed change",
+  "reasons": {
+    "commercial_evidence_incomplete": "The exact customer agreement or required independent approvals are incomplete.",
+    "current_source_requires_review": "The current booking has changed. Staff must review its source.",
+    "future_dates_required": "Both the original and replacement dates must still be in the future.",
+    "proposal_plan_changed": "The proposal changes resources beyond the supported date-only move.",
+    "accepted_current_proposal_required": "The exact current proposal must be accepted.",
+    "replacement_unavailable": "The replacement dates or required resources are unavailable."
+  }
+},
   approvalReview: {
   "title": "Review amendment approvals",
   "help": "Review the original and proposed booking terms and the requirements pinned to this exact revision. Approval does not change the confirmed booking.",

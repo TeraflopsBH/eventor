@@ -4,14 +4,14 @@ import type {BookingAmendmentCustomerPreview} from '../../api';
 import {formatDateTime} from '../../i18n/format';
 import {resolveLocale} from '../../i18n';
 import {formatRecordedMoney} from './amendment-review-presentation';
-const props=withDefaults(defineProps<{preview:BookingAmendmentCustomerPreview['customerPreview'];audience?:'staff'|'customer'|'approver'}>(),{audience:'staff'});
+const props=withDefaults(defineProps<{preview:BookingAmendmentCustomerPreview['customerPreview'];audience?:'staff'|'customer'|'approver'|'fulfillment'}>(),{audience:'staff'});
 const {t,locale}=useI18n();
 const money=(amount:string|number,currency:string)=>formatRecordedMoney(amount,currency,resolveLocale(locale.value));
 const date=(value:string|null,zone:string|null)=>value?formatDateTime(value,locale.value,zone??undefined):t('common.notProvided');
 </script>
 <template>
- <section :aria-label="t(props.audience==='approver'?'approvalReview.termsTitle':props.audience==='customer'?'publicAmendment.termsTitle':'bookingAmendment.customerPreviewTitle')">
-  <p>{{t(props.audience==='approver'?'approvalReview.termsHelp':props.audience==='customer'?'publicAmendment.termsHelp':'bookingAmendment.customerPreviewHelp')}}</p>
+ <section :aria-label="t(props.audience==='fulfillment'?'amendmentFulfillment.termsTitle':props.audience==='approver'?'approvalReview.termsTitle':props.audience==='customer'?'publicAmendment.termsTitle':'bookingAmendment.customerPreviewTitle')">
+  <p>{{t(props.audience==='fulfillment'?'amendmentFulfillment.termsHelp':props.audience==='approver'?'approvalReview.termsHelp':props.audience==='customer'?'publicAmendment.termsHelp':'bookingAmendment.customerPreviewHelp')}}</p>
   <div class="customer-preview-grid">
    <article v-for="key in (['original','proposal'] as const)" :key="key" class="customer-preview-card">
     <component :is="props.audience!=='staff'?'h2':'h6'">{{t(props.audience!=='staff'?(key==='original'?'publicAmendment.originalTerms':'publicAmendment.proposedTerms'):(key==='original'?'bookingAmendment.recordedTerms':'bookingAmendment.savedProposal'))}}</component>

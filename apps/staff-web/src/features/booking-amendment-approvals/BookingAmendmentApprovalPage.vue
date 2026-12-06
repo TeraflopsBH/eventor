@@ -72,6 +72,7 @@ onBeforeUnmount(()=>{active=false;generation++;read++;clear();busy(false);});
   <template v-if="review">
    <p>{{t('approvalReview.revision',{revision:review.offerRevisionNumber})}}<span v-if="review.customerPreview.bookingCode"> · {{review.customerPreview.bookingCode}}</span></p>
    <p v-if="!review.isLatestOfferRevision" class="form-error">{{t('approvalReview.historical')}} <a :href="currentUrl">{{t('approvalReview.current')}}</a></p>
+   <a v-if="review.canFulfill===true&&!pending" :href="'/staff/booking-offers/'+encodeURIComponent(offerId)+'/fulfillment?issueId='+encodeURIComponent(review.issueId)">{{t('amendmentFulfillment.open')}}</a>
    <BookingAmendmentCustomerTerms :preview="review.customerPreview" audience="approver"/>
    <section class="approval-requirements"><h2>{{t('approvalReview.requirements')}}</h2><p>{{t('approvalReview.evidenceHelp')}}</p>
     <p v-if="!review.requirements.length">{{t('approvalReview.none')}}</p>

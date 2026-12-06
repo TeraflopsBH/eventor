@@ -42,6 +42,85 @@ tags:
   - name: Jobs
   - name: Audit
 paths:
+  /booking-offers/{offerId}/amendment-fulfillment:
+    get:
+      tags:
+      - Booking Administration
+      operationId: readBookingAmendmentFulfillment
+      summary: Review exact agreed amendment before explicit fulfillment
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/POfferId'
+      - name: issueId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Exact amendment fulfillment review or immutable applied receipt. Never cache.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingAmendmentFulfillmentReviewEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags:
+      - Booking Administration
+      operationId: fulfillBookingAmendment
+      summary: Review and explicitly apply an agreed date-only booking amendment
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/POfferId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: Exact amendment fulfillment review or immutable applied receipt. Never cache.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingAmendmentFulfillmentEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingAmendmentFulfillmentRequest'
   /booking-offers/{offerId}/amendment-approval-review:
     get:
       tags:
@@ -10948,6 +11027,13 @@ components:
         taxAmount: { type: string, minLength: 1, maxLength: 64, pattern: '^-?[0-9]+([.][0-9]+)?$' }
         totalAmount: { type: string, minLength: 1, maxLength: 64, pattern: '^-?[0-9]+([.][0-9]+)?$' }
     BookingRecordedCommercialSource:
+      oneOf:
+      - properties:
+          versionNumber: {const: 1}
+          sourceKind: {const: initial_snapshot}
+      - properties:
+          versionNumber: {const: 2}
+          sourceKind: {const: amendment_offer}
       type: object
       additionalProperties: false
       required:
@@ -10965,8 +11051,8 @@ components:
       - priceSummary
       properties:
         versionId: { type: string, format: uuid }
-        versionNumber: { type: integer, enum: [1] }
-        sourceKind: { type: string, enum: [initial_snapshot] }
+        versionNumber: { type: integer, enum: [1, 2] }
+        sourceKind: { type: string, enum: [initial_snapshot, amendment_offer] }
         initialSnapshotId: { type: string, format: uuid }
         offerId: { type: string, format: uuid }
         offerRevisionId: { type: string, format: uuid }
@@ -12781,6 +12867,7 @@ components:
           - canApprove
           - isOfferCreator
           properties:
+            canFulfill: {type: boolean}
             issueId:
               type: string
               format: uuid
@@ -15497,3 +15584,166 @@ components:
             alreadyArchived: { type: boolean }
           additionalProperties: false
       additionalProperties: false
+    BookingAmendmentFulfillmentReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - bookingId
+      - issueId
+      - effectId
+      - sourceVersionId
+      - sourceVersionNumber
+      - bookingRevision
+      - appliedAt
+      - effectiveAmendment
+      properties:
+        bookingId:
+          type: string
+          format: uuid
+        issueId:
+          type: string
+          format: uuid
+        effectId:
+          type: string
+          format: uuid
+        sourceVersionId:
+          type: string
+          format: uuid
+        sourceVersionNumber:
+          type: integer
+          const: 2
+        bookingRevision:
+          type: integer
+          minimum: 1
+        appliedAt:
+          type: string
+          format: date-time
+        effectiveAmendment:
+          type: boolean
+          const: true
+    BookingAmendmentFulfillmentReviewEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+      - data
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required:
+          - bookingId
+          - offerId
+          - issueId
+          - offerRevisionId
+          - customerPreview
+          - bookingRevision
+          - canApply
+          - available
+          - reasonCodes
+          - reviewFingerprint
+          - appliedReceipt
+          - reviewedAt
+          - createsHold
+          properties:
+            bookingId:
+              type: string
+              format: uuid
+            offerId:
+              type: string
+              format: uuid
+            issueId:
+              type: string
+              format: uuid
+            offerRevisionId:
+              type: string
+              format: uuid
+            customerPreview:
+              type: object
+              additionalProperties: false
+              required:
+              - purpose
+              - bookingCode
+              - proposalOnly
+              - original
+              - proposal
+              properties:
+                purpose:
+                  type: string
+                  const: booking_amendment
+                bookingCode:
+                  type:
+                  - string
+                  - 'null'
+                  minLength: 1
+                  maxLength: 80
+                proposalOnly:
+                  type: boolean
+                  const: true
+                original:
+                  $ref: '#/components/schemas/BookingAmendmentCustomerPreviewTerms'
+                proposal:
+                  $ref: '#/components/schemas/BookingAmendmentCustomerPreviewTerms'
+            bookingRevision:
+              type: integer
+              minimum: 1
+            canApply:
+              type: boolean
+            available:
+              type: boolean
+            reasonCodes:
+              type: array
+              maxItems: 6
+              uniqueItems: true
+              items:
+                type: string
+                enum:
+                - commercial_evidence_incomplete
+                - current_source_requires_review
+                - future_dates_required
+                - proposal_plan_changed
+                - accepted_current_proposal_required
+                - replacement_unavailable
+            reviewFingerprint:
+              anyOf:
+              - type: string
+                pattern: ^[a-f0-9]{64}$
+              - type: 'null'
+            appliedReceipt:
+              anyOf:
+              - $ref: '#/components/schemas/BookingAmendmentFulfillmentReceipt'
+              - type: 'null'
+            reviewedAt:
+              type: string
+              format: date-time
+            createsHold:
+              type: boolean
+              const: false
+    BookingAmendmentFulfillmentRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - issueId
+      - expectedBookingRevision
+      - reviewFingerprint
+      - reviewedTerms
+      properties:
+        issueId:
+          type: string
+          format: uuid
+        expectedBookingRevision:
+          type: integer
+          minimum: 1
+        reviewFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        reviewedTerms:
+          type: boolean
+          const: true
+    BookingAmendmentFulfillmentEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+      - data
+      properties:
+        data:
+          $ref: '#/components/schemas/BookingAmendmentFulfillmentReceipt'

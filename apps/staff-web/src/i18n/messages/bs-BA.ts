@@ -1,4 +1,34 @@
 export default {
+  amendmentFulfillment: {
+  "title": "Primijeni dogovorenu izmjenu rezervacije",
+  "help": "Pregledajte tačan dogovor, a zatim izričito primijenite zamjenske termine. Dostupnost i vaša ovlaštenja ponovo se provjeravaju pri primjeni.",
+  "termsTitle": "Izvorni i dogovoreni zamjenski uslovi",
+  "termsHelp": "Izvorna potvrda ostaje sačuvana. Prikazani su tačni izvorni i dogovoreni zamjenski uslovi.",
+  "loading": "Učitavanje završnog pregleda…",
+  "failed": "Izmjenu nije moguće učitati ili primijeniti.",
+  "exactIssue": "Otvorite ovaj pregled putem veze za odobrenje tačne izmjene.",
+  "mismatch": "Odgovor ne odgovara ovoj izmjeni. Ponovite isti zahtjev.",
+  "saving": "Primjena dogovorene izmjene…",
+  "pending": "Ishod još nije poznat",
+  "pendingHelp": "Ostavite stranicu otvorenom i ponovite isti zahtjev kako biste dobili zabilježeni ishod.",
+  "retry": "Ponovi isti zahtjev za primjenu",
+  "applied": "Izmjena rezervacije je primijenjena",
+  "appliedAt": "Primijenjeno {date}.",
+  "history": "Rezervacija sada koristi dogovorene zamjenske termine i uslove. Izvorna potvrda i historija dogovora ostaju dostupne.",
+  "reviewedAt": "Dostupnost pregledana {date}.",
+  "ready": "Zabilježeni dogovor i odobrenja su potpuni, a zamjenski termini su trenutno dostupni. Ovaj pregled ne rezerviše resurse.",
+  "confirm": "Pregledao/la sam izvorne i dogovorene zamjenske uslove i odobravam primjenu ove izmjene rezervacije.",
+  "apply": "Primijeni dogovorenu izmjenu",
+  "open": "Pregledaj i primijeni dogovorenu izmjenu",
+  "reasons": {
+    "commercial_evidence_incomplete": "Nedostaje tačan dogovor s korisnikom ili obavezna nezavisna odobrenja.",
+    "current_source_requires_review": "Trenutna rezervacija je izmijenjena. Osoblje mora pregledati njen izvor.",
+    "future_dates_required": "Izvorni i zamjenski termini moraju još biti u budućnosti.",
+    "proposal_plan_changed": "Prijedlog mijenja resurse izvan podržane izmjene termina.",
+    "accepted_current_proposal_required": "Tačan trenutni prijedlog mora biti prihvaćen.",
+    "replacement_unavailable": "Zamjenski termini ili obavezni resursi nisu dostupni."
+  }
+},
   approvalReview: {
   "title": "Pregled odobrenja izmjene",
   "help": "Pregledajte izvorne i predložene uslove rezervacije te zahtjeve vezane za ovu tačnu reviziju. Odobrenje ne mijenja potvrđenu rezervaciju.",
