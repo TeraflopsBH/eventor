@@ -1,7 +1,8 @@
 // Complete supported fulfillment with real runtime SQL and HTTP command cache.
 // Run only in an isolated, disposable, already migrated synthetic database.
 import assert from 'node:assert/strict';
-import {randomBytes,randomUUID} from 'node:crypto';
+import {createHash,randomBytes,randomUUID} from 'node:crypto';
+import {readFile,readdir} from 'node:fs/promises';
 import pg from 'pg';
 import {buildApi} from '../dist/src/server.js';
 import {encryptContactValue} from '../dist/src/contact-crypto.js';
@@ -35,7 +36,11 @@ try{
  const database=(await owner.query('SELECT current_database() name')).rows[0].name;assert.ok(/^eventor_fulfillment246_/.test(database)||(process.env.CI==='true'&&database==='eventor'),'use a disposable fulfillment database or the isolated CI database');
  await owner.query("SELECT set_config('app.organization_id',$1,false)",[org]);
  assert.equal((await owner.query("SELECT count(*)>0 AND coalesce(bool_and(slug ~ '^ci[-_]'),false) synthetic FROM eogp.organizations")).rows[0].synthetic,true);
- assert.equal((await owner.query('SELECT max(version::integer) n FROM eogp.schema_migrations')).rows[0].n,246);
+ const migrationRoot=new URL('../../../database/migrations/',import.meta.url);
+ const files=(await readdir(migrationRoot)).filter(name=>/^\d{6}_.+\.sql$/.test(name)).sort();
+ const expected=await Promise.all(files.map(async filename=>({filename,checksum_sha256:createHash('sha256').update(await readFile(new URL(filename,migrationRoot))).digest('hex')})));
+ const actual=(await owner.query('SELECT filename,checksum_sha256 FROM eogp.schema_migrations ORDER BY version')).rows;
+ assert.deepEqual(actual,expected,'fulfillment requires the exact current repository migration ledger');
  for(const role of ['eventor_runtime','eventor_auth','eventor_worker']){
   assert.equal((await owner.query("SELECT has_table_privilege($1,'eogp.booking_amendment_effects','SELECT,INSERT,UPDATE,DELETE,TRUNCATE') allowed",[role])).rows[0].allowed,false);
   assert.equal((await owner.query("SELECT has_function_privilege($1,'eogp.apply_booking_amendment_engine(uuid,uuid,uuid,integer,text,text,interval)','EXECUTE') allowed",[role])).rows[0].allowed,false);
