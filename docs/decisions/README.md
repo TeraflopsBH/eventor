@@ -1,6 +1,6 @@
 # Architectural decision status and supersession index
 
-**Date:** 2026-12-04. All57 decisions are accepted as design records. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
+**Date:** 2026-12-06. All63 decisions record accepted design or bounded implementation direction. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
 
 | ADR | Design status | Relationship / implementation caveat |
 |---|---|---|
@@ -99,8 +99,8 @@ Read both decisions. ADR 0025 is accepted and supersedes only the blanket manage
 
 | [0060 — authenticated amendment approval review](0060-booking-amendment-staff-approval-review.md) | Bounded authenticated integration direction;verified297 exact-head/post-merge integration | Exact known published review and canonical approvals without draft permissions; no new ledger or fulfillment authority. |
 
-| [0061 — recorded amendment commercial evidence](0061-booking-amendment-commercial-evidence.md) | Bounded private composition;244 local verification passed, integration pending | Exact source/request/proposal lineage, acknowledged canonical customer decision and pinned approvals; historical completeness never grants fulfillment authority. |
+| [0061 — recorded amendment commercial evidence](0061-booking-amendment-commercial-evidence.md) | Bounded private composition; verified298 exact-head/post-merge integration | Exact source/request/proposal lineage, acknowledged canonical customer decision and pinned approvals; historical completeness never grants fulfillment authority. |
 
-| [0062 — retained amendment agreement and current source review](0062-booking-amendment-retained-agreement-source-review.md) | Owner-approved retained-agreement policy;245 local verification passed, integration pending | Accepted agreement survives quote expiry/contact edits; exact current source/proposal review stays private/advisory, with final holds/capacity/recovery and explicit fulfillment still gated. |
+| [0062 — retained amendment agreement and current source review](0062-booking-amendment-retained-agreement-source-review.md) | Owner-approved retained-agreement policy; verified298 exact-head/post-merge integration | Accepted agreement survives quote expiry/contact edits; exact current source/proposal review stays private/advisory, with final holds/capacity/recovery and explicit fulfillment still gated. |
 
-| [0063 — date-only amendment fulfillment](0063-booking-amendment-fulfillment.md) | Bounded implementation locally verified; exact-head/post-merge integration pending | Complete supported first date-only apply with real holds, exact agreement/approvals, typed current terms, closed proposal, recovery and preserved history; Phase9 remains separate. |
+| [0063 — date-only amendment fulfillment](0063-booking-amendment-fulfillment.md) | Bounded implementation; verified305 exact-head/post-merge integration | Complete supported first date-only apply with real holds, exact agreement/approvals, typed current terms, closed proposal, recovery and preserved history; Phase9 remains separate. |

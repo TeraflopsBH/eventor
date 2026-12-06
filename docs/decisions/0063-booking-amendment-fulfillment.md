@@ -1,6 +1,6 @@
 # ADR0063 — Complete date-only amendment fulfillment
 
-- Status: bounded implementation locally verified under the owner-approved complete-workflow milestone; exact-head and post-merge integration pending.
+- Status: accepted bounded implementation under the owner-approved complete-workflow milestone; verified [PR305](https://github.com/TeraflopsBH/eventor/pull/305) exact-head and post-merge integration.
 - Date:2026-12-06.
 - Related: ADR0036–0043/0050/0052–0062; booking commercial workflow §§5–7; cancellation/disruption §7.2.
 

@@ -15,7 +15,7 @@ for(const engine of [chromium,firefox]){
   };
   const get=async path=>{const response=await context.request.get(base+'/api'+path);assert.equal(response.status(),200,await response.text());return(await response.json()).data;};
   await write('/me/preferences',{locale:'en'},'patch');const tag=`RelationshipMerge${randomUUID()}`;
-  const create=displayName=>write(`/organizations/${org}/persons`,{firstName:'Synthetic',lastName:tag,displayName});
+  const create=async(displayName,lastName=tag)=>({...await write(`/organizations/${org}/persons`,{firstName:'Synthetic',lastName,displayName}),displayName});
   const source=await create(`Source ${tag}`);const destination=await create(`Destination ${tag}`);const third=await create(`Related ${tag}`);
   const outgoing=await write(`/persons/${source.personId}/relationships`,{relatedPersonId:third.personId,kind:'assistant',directionality:'directed'});
   const incoming=await write(`/persons/${third.personId}/relationships`,{relatedPersonId:source.personId,kind:'delegate',directionality:'directed'});
@@ -48,6 +48,91 @@ for(const engine of [chromium,firefox]){
   await write(`/persons/${destination.personId}/relationships/${outgoing.relationshipId}/end`);
   const refused=await context.request.post(base+`/api/organizations/${org}/persons/merges/${second.mergeId}/restore`,{headers:{origin:base,'x-csrf-token':csrf,'idempotency-key':randomUUID()}});
   assert.equal(refused.status(),409);assert.equal((await refused.json()).code,'MERGE_RELATIONSHIPS_CHANGED');
-  await context.close();console.log(`PASS ${engine.name()} reviewed relationship transfer, direction, confirmation cancellation, replay, destination preservation, restoration and changed-link guard`);
+  // Resolve genuine blockers through separate owning commands, then merge and
+  // restore. No test route substitutes for these successful domain operations.
+  const correctionSource=await create(`Conflict source ${tag}`,`Conflict${tag}`),correctionDestination=await create(`Conflict destination ${tag}`,`Conflict${tag}`),related=await create(`Conflict related ${tag}`);
+  const link=async(from,to,kind,directionality='directed')=>write(`/persons/${from.personId}/relationships`,{relatedPersonId:to.personId,kind,directionality});
+  const outgoingCorrection=await link(correctionSource,related,'assistant');
+  const incomingCorrection=await link(related,correctionSource,'delegate');
+  const mutualCorrection=await link(correctionSource,related,'family','mutual');
+  const selfLink=await link(correctionSource,correctionDestination,'partner','mutual');
+  const duplicate=await link(correctionDestination,related,'assistant');
+  const opposite=await link(correctionDestination,related,'delegate');
+  const destinationKeep=await link(correctionDestination,related,'colleague','mutual');
+  const sourcePath=`/persons/${correctionSource.personId}`,destinationPath=`/persons/${correctionDestination.personId}`;
+  const current=async path=>(await get(path+'/relationships')).relationships;
+  const activeIds=rows=>rows.filter(item=>!item.endedAt).map(item=>item.relationshipId).sort();
+  const openCorrection=async(bs=false)=>{
+   await page.getByRole('button',{name:bs?'Registar gostiju':'Guest Registry',exact:true}).click();
+   await page.getByLabel(bs?'Pretraga po imenu':'Search by name',{exact:true}).fill(tag);
+   await page.locator('form.registry-toolbar').getByRole('button',{name:bs?'Pretraži':'Search',exact:true}).click();
+   await page.getByRole('row').filter({hasText:correctionSource.displayName}).getByRole('button',{name:bs?'Pogledaj profil':'View profile',exact:true}).click();
+   await page.getByRole('button',{name:bs?'Pregledaj duplikat profila':'Review duplicate profile',exact:true}).click();
+   const compare=page.getByRole('button',{name:bs?`Uporedi s profilom ${correctionDestination.displayName}`:`Compare with ${correctionDestination.displayName}`,exact:true});await compare.waitFor();
+   const response=page.waitForResponse(item=>item.request().method()==='POST'&&item.url().endsWith(sourcePath+'/merge-preview'));
+   await compare.click();
+   return(await(await response).json()).data;
+  };
+  let correctionMergeWrites=0;
+  const countMerge=request=>{if(request.method()==='POST'&&request.url().endsWith(sourcePath+'/merge'))correctionMergeWrites++;};
+  page.on('request',countMerge);
+  const blocked=await openCorrection();assert.equal(blocked.blocker,'relationship_self_link');
+  const conflicts=page.getByRole('region',{name:'Review conflicting relationships',exact:true});
+  await conflicts.getByRole('button').first().waitFor();assert.equal(await conflicts.getByRole('button').count(),3,'self-link must be offered once; only exact duplicate tuples are corrections');
+  const selfRow=conflicts.getByRole('row').filter({hasText:'Partner'});
+  page.once('dialog',dialog=>dialog.dismiss());await selfRow.getByRole('button').click();
+  assert.equal((await current(sourcePath)).find(item=>item.relationshipId===selfLink.relationshipId).endedAt,null,'cancelled correction changed the relationship');
+  const endAndReview=async button=>{
+   const refreshed=page.waitForResponse(item=>item.request().method()==='POST'&&item.url().endsWith(sourcePath+'/merge-preview'));
+   page.once('dialog',dialog=>dialog.accept());await button.click();
+   const next=(await(await refreshed).json()).data;
+   assert.equal(next.source.status,'active');assert.equal(next.destination.status,'active');
+   assert.equal(correctionMergeWrites,0,'ending a link must never submit a merge');return next;
+  };
+  const afterSelf=await endAndReview(selfRow.getByRole('button'));
+  assert.notEqual(afterSelf.reviewId,blocked.reviewId);assert.equal(afterSelf.blocker,'relationship_conflict');
+  await conflicts.getByRole('button').first().waitFor();assert.equal(await conflicts.getByRole('button').count(),2);
+  const endedSelf=(await current(sourcePath)).find(item=>item.relationshipId===selfLink.relationshipId);assert.ok(endedSelf.endedAt);
+  const ready=await endAndReview(conflicts.getByRole('row').filter({hasText:correctionDestination.displayName}).getByRole('button'));
+  assert.equal(ready.blocker,null);assert.notEqual(ready.reviewId,afterSelf.reviewId);
+  const apply=review.getByRole('button',{name:'Merge as duplicate',exact:true});assert.equal(await apply.isDisabled(),true);
+  await review.getByRole('checkbox',{name:'I reviewed these relationships and agree to transfer the active source links unchanged.',exact:true}).check();
+  const applied=page.waitForResponse(item=>item.request().method()==='POST'&&item.url().endsWith(sourcePath+'/merge'));
+  page.once('dialog',dialog=>dialog.accept());await apply.click();const mergeResponse=await applied;assert.equal(mergeResponse.status(),201,await mergeResponse.text());
+  const correctionMerge=(await mergeResponse.json()).data;assert.equal(mergeResponse.request().postDataJSON().reviewId,ready.reviewId);
+  assert.deepEqual(activeIds(await current(destinationPath)),[outgoingCorrection,incomingCorrection,mutualCorrection,opposite,destinationKeep].map(item=>item.relationshipId).sort());
+  assert.equal((await current(sourcePath)).find(item=>item.relationshipId===selfLink.relationshipId).endedAt,endedSelf.endedAt);
+  const correctionHistory=page.getByRole('row').filter({hasText:`Conflict${tag}`}).filter({has:page.getByRole('button',{name:'Restore source profile',exact:true})});
+  await correctionHistory.getByRole('button',{name:'Restore source profile',exact:true}).waitFor();
+  const restoreResponse=page.waitForResponse(item=>item.request().method()==='POST'&&item.url().endsWith(`/merges/${correctionMerge.mergeId}/restore`));
+  page.once('dialog',dialog=>dialog.accept());await correctionHistory.getByRole('button',{name:'Restore source profile',exact:true}).click();assert.equal((await restoreResponse).status(),200);
+  assert.deepEqual(activeIds(await current(sourcePath)),[outgoingCorrection,incomingCorrection,mutualCorrection].map(item=>item.relationshipId).sort());
+  assert.deepEqual(activeIds(await current(destinationPath)),[opposite,destinationKeep].map(item=>item.relationshipId).sort());
+  assert.equal((await current(sourcePath)).find(item=>item.relationshipId===selfLink.relationshipId).endedAt,endedSelf.endedAt);
+  assert.ok((await current(destinationPath)).find(item=>item.relationshipId===duplicate.relationshipId).endedAt,'restoration reopened the separately ended destination link');
+  page.off('request',countMerge);
+  // A denied command clears its old sensitive review and performs no correction.
+  const deniedSelf=await link(correctionSource,correctionDestination,'partner','mutual');await openCorrection();
+  const deniedUrl=base+'/api'+sourcePath+`/relationships/${deniedSelf.relationshipId}/end`;
+  await page.route(deniedUrl,route=>route.fulfill({status:403,contentType:'application/json',body:JSON.stringify({code:'FORBIDDEN',error:'Forbidden',message:'Synthetic current authority denial'})}));
+  const deniedResponse=page.waitForResponse(item=>item.url()===deniedUrl);
+  page.once('dialog',dialog=>dialog.accept());await conflicts.getByRole('button').click();assert.equal((await deniedResponse).status(),403);
+  await review.getByRole('alert').waitFor();assert.equal(await conflicts.count(),0);assert.ok(!(await review.innerText()).includes(related.displayName));
+  assert.equal((await current(sourcePath)).find(item=>item.relationshipId===deniedSelf.relationshipId).endedAt,null);await page.unroute(deniedUrl);
+  // The real end commits, but its late reply must not start a review after leaving.
+  await openCorrection();let releaseEnd,observedEnd;const endGate=new Promise(resolve=>{releaseEnd=resolve;}),endObserved=new Promise(resolve=>{observedEnd=resolve;});
+  await page.route(deniedUrl,async route=>{const response=await route.fetch();assert.equal(response.status(),200);observedEnd();await endGate;await route.fulfill({response});});
+  let lateReviews=0;const countLate=request=>{if(request.method()==='POST'&&request.url().endsWith(sourcePath+'/merge-preview'))lateReviews++;};page.on('request',countLate);
+  const lateResponse=page.waitForResponse(item=>item.url()===deniedUrl);page.once('dialog',dialog=>dialog.accept());await conflicts.getByRole('button').click();await endObserved;
+  await page.getByRole('button',{name:'Events',exact:true}).click();releaseEnd();await lateResponse;
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));assert.equal(lateReviews,0);assert.equal(await review.count(),0);
+  page.off('request',countLate);await page.unroute(deniedUrl);assert.ok((await current(sourcePath)).find(item=>item.relationshipId===deniedSelf.relationshipId).endedAt);
+  // The same explicit correction remains usable in Bosnian on a narrow screen.
+  const bosnianSelf=await link(correctionSource,correctionDestination,'partner','mutual');await write('/me/preferences',{locale:'bs-BA'},'patch');await page.setViewportSize({width:390,height:844});await page.reload();await openCorrection(true);
+  const bosnian=page.getByRole('region',{name:'Pregled konfliktnih veza',exact:true});await bosnian.getByRole('button').waitFor();assert.ok((await bosnian.innerText()).includes('zasebnu ispravku'));
+  const bosnianResponse=page.waitForResponse(item=>item.request().method()==='POST'&&item.url().endsWith(sourcePath+'/merge-preview'));
+  page.once('dialog',dialog=>{assert.ok(dialog.message().includes('zasebno'));return dialog.accept();});await bosnian.getByRole('button').click();assert.equal((await(await bosnianResponse).json()).data.blocker,null);
+  assert.ok((await current(sourcePath)).find(item=>item.relationshipId===bosnianSelf.relationshipId).endedAt);
+  await context.close();console.log(`PASS ${engine.name()} reviewed relationship transfer/restoration and changed-link guard; explicit self/duplicate correction, fresh review, separate merge, unchanged/ended history, direction, confirmation cancellation, denied/late cleanup and Bosnian mobile`);
  }finally{await browser.close();}
 }
