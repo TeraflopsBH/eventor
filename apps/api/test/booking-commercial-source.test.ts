@@ -47,3 +47,9 @@ test("commercial source rejects unknown kinds, unsafe projections and arbitrary 
   const missing=raw();Reflect.deleteProperty(missing.currentSource,"initialSnapshotId");assert.throws(()=>projectBookingCommercialSource(missing),TypeError);
  }finally{await h.app.close();}
 });
+
+test('current commercial terms accept only the reviewed source kind and version pairs',()=>{
+ const original=raw();const amended={...original,currentSource:{...original.currentSource,versionNumber:2,sourceKind:'amendment_offer'}};
+ assert.equal(projectBookingCommercialSource(amended).currentSource?.sourceKind,'amendment_offer');
+ for(const [versionNumber,sourceKind] of [[1,'amendment_offer'],[2,'initial_snapshot'],[3,'amendment_offer']])assert.throws(()=>projectBookingCommercialSource({...original,currentSource:{...original.currentSource,versionNumber,sourceKind}}),TypeError);
+});

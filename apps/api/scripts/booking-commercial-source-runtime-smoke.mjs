@@ -84,9 +84,11 @@ try{
  for(const query of [
   "UPDATE eogp.booking_commercial_source_versions SET source_kind='future' WHERE organization_id=$1 AND booking_id=$2",
   "DELETE FROM eogp.booking_commercial_source_versions WHERE organization_id=$1 AND booking_id=$2",
-  "UPDATE eogp.booking_commercial_source_heads SET registered_at=clock_timestamp() WHERE organization_id=$1 AND booking_id=$2",
   "DELETE FROM eogp.booking_commercial_source_heads WHERE organization_id=$1 AND booking_id=$2",
  ])await assert.rejects(own(()=>owner.query(query,[source.org,source.booking])),error=>error.code==='55000');
+ // Updates now require a complete replacement effect; unrelated metadata edits
+ // must still fail without manufacturing one.
+ await assert.rejects(own(()=>owner.query('UPDATE eogp.booking_commercial_source_heads SET registered_at=clock_timestamp() WHERE organization_id=$1 AND booking_id=$2',[source.org,source.booking])),error=>error.code==='23514'&&error.message==='head transition requires its complete same-booking amendment effect');
  await assert.rejects(own(()=>owner.query("INSERT INTO eogp.booking_commercial_source_versions(organization_id,booking_id,initial_snapshot_id,offer_revision_id,version_number) VALUES($1,$2,$3,$4,2)",[source.org,source.booking,evidence.id,source.offerRevision])),error=>error.code==='23514');
  await assert.rejects(own(()=>owner.query("INSERT INTO eogp.booking_commercial_source_versions(organization_id,booking_id,initial_snapshot_id,offer_revision_id,source_kind) VALUES($1,$2,$3,$4,'future')",[source.org,source.booking,evidence.id,source.offerRevision])),error=>error.code==='23514');
  await assert.rejects(own(()=>owner.query('INSERT INTO eogp.booking_commercial_source_versions(organization_id,booking_id,initial_snapshot_id,offer_revision_id) VALUES($1,$2,$3,$4)',[source.org,source.booking,randomUUID(),source.offerRevision])),error=>error.code==='23514');

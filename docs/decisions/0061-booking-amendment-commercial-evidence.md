@@ -1,6 +1,6 @@
 # ADR 0061 — Recorded amendment commercial evidence
 
-- Status: private composition direction under #112; local populated/fresh verification passed; integration pending, no activation or fulfillment credit.
+- Status: private composition direction under #112; local populated/fresh verification passed; verified PR298 integration, no activation or fulfillment credit.
 - Date:2026-12-05.
 - Related: ADR0036/0037/0041/0056–0060; commercial workflow sections5–6.
 

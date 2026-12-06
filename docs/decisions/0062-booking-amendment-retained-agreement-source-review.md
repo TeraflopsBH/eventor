@@ -1,6 +1,6 @@
 # ADR0062 — Retained amendment agreement and current source review
 
-- Status: owner-approved retained-agreement policy; bounded private implementation locally verified, integration pending, no fulfillment activation.
+- Status: owner-approved retained-agreement policy; bounded private implementation locally verified, verified PR298 integration, no fulfillment activation.
 - Date:2026-12-05.
 - Related: ADR0036/0037/0041/0050/0056–0061; commercial workflow sections5–6.
 

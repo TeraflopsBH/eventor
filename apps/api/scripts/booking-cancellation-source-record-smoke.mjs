@@ -75,8 +75,8 @@ try{
  assert.equal((await owner.query('SELECT (eogp.lock_initial_booking_source_for_registration($1,$2)).id id',[source.org,source.booking])).rows[0].id,null);
  await owner.query('ROLLBACK TO SAVEPOINT missing_source');await owner.query('RELEASE SAVEPOINT missing_source');
  await owner.query('SAVEPOINT future_source_kind');
- await owner.query('ALTER TABLE eogp.booking_commercial_source_versions DISABLE TRIGGER USER');
- await owner.query('ALTER TABLE eogp.booking_commercial_source_versions DROP CONSTRAINT booking_commercial_source_versions_source_kind_check');
+ await owner.query('SET CONSTRAINTS ALL IMMEDIATE');await owner.query('ALTER TABLE eogp.booking_commercial_source_versions DISABLE TRIGGER USER');
+ await owner.query('ALTER TABLE eogp.booking_commercial_source_versions DROP CONSTRAINT IF EXISTS booking_commercial_source_versions_source_kind_check, DROP CONSTRAINT IF EXISTS commercial_source_supported_shape');
  await owner.query("UPDATE eogp.booking_commercial_source_versions SET source_kind='future_test_only' WHERE organization_id=$1 AND booking_id=$2",[source.org,source.booking]);
  await denied('SELECT eogp.lock_initial_booking_source_for_registration($1,$2)',[source.org,source.booking],'55000');
  await owner.query('ROLLBACK TO SAVEPOINT future_source_kind');await owner.query('RELEASE SAVEPOINT future_source_kind');

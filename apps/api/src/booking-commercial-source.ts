@@ -16,17 +16,17 @@ function timestamp(value:unknown):string{
 }
 function decimal(value:unknown):string{if(typeof value!=="string"||value.length>64||!(/^-?[0-9]+([.][0-9]+)?$/).test(value))return invalid();return value;}
 function source(value:unknown):Source{
- const row=record(value);if(row.versionNumber!==1||row.sourceKind!=="initial_snapshot")return invalid();
+ const row=record(value);if(!((row.versionNumber===1&&row.sourceKind==="initial_snapshot")||(row.versionNumber===2&&row.sourceKind==="amendment_offer")))return invalid();
  if(typeof row.snapshotSha256!=="string"||!(/^[a-f0-9]{64}$/).test(row.snapshotSha256))return invalid();
  let priceSummary:Source["priceSummary"]=null;
  if(row.priceSummary!==null){const price=record(row.priceSummary);if(typeof price.currency!=="string"||!(/^[A-Z]{3}$/).test(price.currency))return invalid();
   priceSummary={currency:price.currency,subtotal:decimal(price.subtotal),taxAmount:decimal(price.taxAmount),totalAmount:decimal(price.totalAmount)};}
- return{versionId:id(row.versionId),versionNumber:1,sourceKind:"initial_snapshot",initialSnapshotId:id(row.initialSnapshotId),offerId:id(row.offerId),
+ return{versionId:id(row.versionId),...(row.versionNumber===1?{versionNumber:1 as const,sourceKind:"initial_snapshot" as const}:{versionNumber:2 as const,sourceKind:"amendment_offer" as const}),initialSnapshotId:id(row.initialSnapshotId),offerId:id(row.offerId),
   offerRevisionId:id(row.offerRevisionId),draftRevisionId:id(row.draftRevisionId),cancellationPolicyRevisionId:row.cancellationPolicyRevisionId===null?null:id(row.cancellationPolicyRevisionId),
   snapshotSha256:row.snapshotSha256,ledgerRegisteredAt:timestamp(row.ledgerRegisteredAt),confirmationRecordedAt:row.confirmationRecordedAt===null?null:timestamp(row.confirmationRecordedAt),priceSummary};
 }
 /** Explicit boundary: no arbitrary stored document/PII and no decimal coercion.
- * A later source kind needs a separately reviewed adapter and contract. */
+ * Only the initial source and the exact supported amendment source are accepted. */
 export function projectBookingCommercialSource(value:unknown):Result{
  const row=record(value);
  if(row.bookingCode!==null&&(typeof row.bookingCode!=="string"||!row.bookingCode.trim()||[...row.bookingCode].length>80||/[\p{Cc}\p{Cs}]/u.test(row.bookingCode)))return invalid();

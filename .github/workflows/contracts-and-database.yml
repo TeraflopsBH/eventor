@@ -149,6 +149,7 @@ jobs:
           bash -n scripts/db/test-migrations.sh
           bash -n scripts/db/test-migration-history-gap.sh
           bash -n scripts/dev/check-amendment-evidence.sh
+          bash -n scripts/dev/run-booking-amendment-fulfillment-acceptance.sh
 
       - name: Bootstrap least-privilege roles
         run: |
@@ -743,6 +744,15 @@ jobs:
 
       - name: Verify amendment evidence and rollback mechanics on isolated clones
         run: bash scripts/dev/check-amendment-evidence.sh --synthetic-only
+
+      - name: Verify explicit amendment fulfillment, retained recovery and current cancellation
+        run: node apps/api/scripts/booking-amendment-fulfillment-smoke.mjs --synthetic-only
+
+      - name: Verify complete amendment agreement, approvals and fulfillment in Chromium and Firefox
+        env:
+          EVENTOR_RUNTIME_DATABASE_URL: ${{ env.RUNTIME_URL }}
+          EVENTOR_AUTH_DATABASE_URL: ${{ env.AUTH_URL }}
+        run: bash scripts/dev/run-booking-amendment-fulfillment-acceptance.sh
 
       - name: Verify independent amendment approvals in Chromium and Firefox
         env:

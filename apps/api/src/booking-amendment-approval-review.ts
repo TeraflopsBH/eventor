@@ -52,5 +52,5 @@ export function projectBookingAmendmentApprovalReview(value:unknown):Review{
   offerRevisionNumber:integer(row.offerRevisionNumber,1),evidenceFingerprint:proof(row.evidenceFingerprint),publicFingerprint:proof(row.publicFingerprint),
   customerPreview:{purpose:'booking_amendment',bookingCode,proposalOnly:true,original:projectBookingCustomerPreviewTerms(preview.original),proposal:projectBookingCustomerPreviewTerms(preview.proposal)},
   approvalRequirements,requirements,decisions,requirementsSatisfied:row.requirementsSatisfied as boolean,blocked:row.blocked as boolean,historicalOnly:true,effectiveAmendment:false,
-  offerRevisionState:state as Review['offerRevisionState'],isLatestOfferRevision,canApprove,isOfferCreator};
+  offerRevisionState:state as Review['offerRevisionState'],isLatestOfferRevision,canApprove,isOfferCreator,...(row.canFulfill===undefined?{}:{canFulfill:bool(row.canFulfill)})};
 }

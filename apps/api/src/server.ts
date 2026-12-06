@@ -1,3 +1,4 @@
+import {projectBookingAmendmentFulfillmentReceipt,projectBookingAmendmentFulfillmentReview} from './booking-amendment-fulfillment.js';
 import {projectBookingAmendmentApprovalReview} from './booking-amendment-approval-review.js';
 import {projectBookingAmendmentRecipientReview,projectBookingAmendmentRecipientReceipt,projectBookingAmendmentRecipientHistory} from './booking-amendment-recipient-authorization.js';
 import {projectBookingOfferAgreement} from './booking-offer-agreement.js';
@@ -1324,6 +1325,7 @@ async function runIdempotentCommand(
   command: Command,
   authorizeReplay: (client: PoolClient) => Promise<void>,
   responseStatus = 201,
+  authorizeCommit?: (client: PoolClient) => Promise<void>,
 ): Promise<CommandResponse> {
   const client = await dependencies.pool.connect();
   const hash = requestHash(requestBody, dependencies.privateFieldEncryptionKey);
@@ -1381,6 +1383,7 @@ async function runIdempotentCommand(
       "UPDATE eogp.idempotency_records SET response_status=$6,response_body=$7::jsonb WHERE organization_id=$1 AND principal_kind='membership' AND principal_id=$2 AND operation_id=$3 AND idempotency_key=$4 AND request_sha256=$5",
       [principal.organizationId, principal.membershipId, operationId, idempotencyKey, hash, responseStatus, JSON.stringify(responseBody)],
     );
+    if (authorizeCommit) await authorizeCommit(client);
     await client.query("COMMIT");
     return { status: responseStatus, body: responseBody };
   } catch (error) {
@@ -1648,6 +1651,7 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
     command: Command,
     authorizeReplay: (client: PoolClient) => Promise<void>,
     responseStatus = 201,
+    authorizeCommit?: (client: PoolClient) => Promise<void>,
   ) => {
     const principal = request.staffPrincipal;
     if (!principal) throw new ApiError(401, "UNAUTHENTICATED", "Authentication is required.");
@@ -1655,7 +1659,7 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
     if (typeof key !== "string" || key.length < 8 || key.length > 200) {
       throw new ApiError(400, "IDEMPOTENCY_KEY_REQUIRED", "A valid Idempotency-Key header is required.");
     }
-    const response = await runIdempotentCommand(dependencies, principal, operationId, key, body, command, authorizeReplay, responseStatus);
+    const response = await runIdempotentCommand(dependencies, principal, operationId, key, body, command, authorizeReplay, responseStatus, authorizeCommit);
     return reply.code(response.status).send(response.body);
   };
 
@@ -4274,6 +4278,38 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
       try{const data=projectBookingAmendmentIssueReference(value);if(data.bookingId!==bookingId||data.requestId!==requestId)throw new TypeError('Unexpected retained issue scope.');return data;}
       catch{throw new ApiError(500,'BOOKING_AMENDMENT_ISSUE_HISTORY_INVALID','The retained amendment link reference could not be read.');}
     });
+  });
+  server.get<{Params:{offerId:string};Querystring:{issueId:string}}>('/booking-offers/:offerId/amendment-fulfillment',{
+    preValidation:recipientInput([],['issueId']),schema:{params:bookingOfferParams,querystring:{type:'object',additionalProperties:false,required:['issueId'],properties:{issueId:{type:'string',pattern:uuidPattern}}}},
+  },(request,reply)=>{
+    const principal=registryPrincipal(request),offerId=request.params.offerId.toLowerCase(),issueId=request.query.issueId.toLowerCase();
+    return withRegistryRead(issueHeaders(reply),principal,'SELECT eogp.read_booking_amendment_fulfillment($1::uuid,$3::uuid,$4::uuid,$2::uuid) AS result',[offerId,issueId],value=>{
+      const data=projectBookingAmendmentFulfillmentReview(value);
+      if(data.offerId!==offerId||data.issueId!==issueId)throw new ApiError(500,'BOOKING_AMENDMENT_FULFILLMENT_INVALID','The amendment fulfillment review could not be read.');
+      return data;
+    });
+  });
+  server.post<{Params:{offerId:string};Body:{issueId:string;expectedBookingRevision:number;reviewFingerprint:string;reviewedTerms:true}}>('/booking-offers/:offerId/amendment-fulfillment',{
+    preValidation:async request=>{
+      await recipientInput(['issueId','expectedBookingRevision','reviewFingerprint','reviewedTerms'])(request);
+      if((request.body as {reviewedTerms?:unknown}|null)?.reviewedTerms!==true)throw new ApiError(400,'VALIDATION_FAILED','Explicit review of the agreed replacement is required.');
+    },schema:{params:bookingOfferParams,headers:idempotencyHeaders,body:{type:'object',additionalProperties:false,required:['issueId','expectedBookingRevision','reviewFingerprint','reviewedTerms'],properties:{issueId:{type:'string',pattern:uuidPattern},expectedBookingRevision:{type:'integer',minimum:1,maximum:2147483647},reviewFingerprint:recipientFingerprint,reviewedTerms:{type:'boolean',const:true}}}},
+  },async(request,reply)=>{
+    issueHeaders(reply);
+    const principal=registryPrincipal(request),offerId=request.params.offerId.toLowerCase(),body={...request.body,issueId:request.body.issueId.toLowerCase()};
+    // One intent and the existing canonical command cache; no parallel receipt store.
+    if(!dependencies.privateFieldEncryptionKey||dependencies.privateFieldEncryptionKey.length!==32)throw new ApiError(503,'PRIVATE_FIELD_KEY_UNAVAILABLE','Private command protection is not configured.');
+    const intent={offerId,...body};let freshEffect=false;
+    const authorize=async(client:PoolClient,forNew:boolean)=>{await client.query('SELECT eogp.assert_booking_amendment_apply_receipt($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::boolean)',[principal.organizationId,offerId,body.issueId,principal.membershipId,forNew]);};
+    return withCommand(request,reply,'fulfillBookingAmendment',intent,async client=>{
+      const result=await client.query<ResultRow>('SELECT eogp.fulfill_booking_amendment($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::integer,$6::text,$7::text) AS result',[principal.organizationId,offerId,body.issueId,principal.membershipId,body.expectedBookingRevision,body.reviewFingerprint,requestHash(intent,dependencies.privateFieldEncryptionKey)]);
+      const raw=result.rows[0]?.result as Record<string,unknown>|undefined;
+      if(!raw||typeof raw._freshEffect!=='boolean')throw new ApiError(500,'BOOKING_AMENDMENT_FULFILLMENT_INVALID','The amendment receipt could not be read.');
+      freshEffect=raw._freshEffect;
+      const receipt=projectBookingAmendmentFulfillmentReceipt(raw);
+      if(receipt.issueId!==body.issueId)throw new ApiError(500,'BOOKING_AMENDMENT_FULFILLMENT_INVALID','Unexpected amendment receipt scope.');
+      return receipt;
+    },client=>authorize(client,false),201,client=>authorize(client,freshEffect));
   });
   server.get<{Params:{offerId:string};Querystring:{issueId?:string}}>('/booking-offers/:offerId/amendment-approval-review',{
     preValidation:recipientInput([],['issueId']),schema:{params:bookingOfferParams,querystring:{type:'object',additionalProperties:false,properties:{issueId:{type:'string',pattern:uuidPattern}}}},

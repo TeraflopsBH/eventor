@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BookingAmendmentFulfillmentPage from './features/booking-amendment-fulfillment/BookingAmendmentFulfillmentPage.vue';
 import { storedStaffLocale } from "./i18n/staff-locale";
 import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
@@ -47,6 +48,8 @@ const localeOptions: Array<{ value: SupportedLocale; label: string }> = [
   { value: "en", label: "English" },
 ];
 
+const fulfillmentPath=window.location.pathname.match(/^\/staff\/booking-offers\/([0-9a-fA-F-]{36})\/fulfillment\/?$/);
+const fulfillmentOfferId=fulfillmentPath?.[1]?.toLowerCase()??null;
 const approvalPath=window.location.pathname.match(/^\/staff\/booking-offers\/([0-9a-fA-F-]{36})\/approval\/?$/);
 const approvalOfferId=approvalPath?.[1]?.toLowerCase()??null;
 const approvalIssueId=new URLSearchParams(window.location.search).get('issueId')?.toLowerCase()??undefined;
@@ -71,7 +74,7 @@ const staffSessionState = useStaffSession({
   resetWorkspace: () => resetWorkspace(),
   translate,
   applyLocale: (value) => { locale.value = value as SupportedLocale; },
-  organizationSwitchPath:()=>approvalOfferId?'/staff/booking-offers/'+encodeURIComponent(approvalOfferId)+'/approval'+(approvalIssueId?'?issueId='+encodeURIComponent(approvalIssueId):''):'/',
+  organizationSwitchPath:()=>fulfillmentOfferId?'/staff/booking-offers/'+encodeURIComponent(fulfillmentOfferId)+'/fulfillment'+(approvalIssueId?'?issueId='+encodeURIComponent(approvalIssueId):''):approvalOfferId?'/staff/booking-offers/'+encodeURIComponent(approvalOfferId)+'/approval'+(approvalIssueId?'?issueId='+encodeURIComponent(approvalIssueId):''):'/',
   applyWorkspaces: (workspaces) => {
     if (!workspaces.includes(activeTab.value) || activeTab.value === "delivery") activeTab.value = workspaces.find(tab => tab !== "delivery") ?? "settings";
   },
@@ -272,8 +275,9 @@ onMounted(() => {
   <GuestInvitationPage v-else-if="isGuestInvitationPage" />
   <PublicBookingCancellationPage v-else-if="isPublicBookingCancellationRequestPage" mode="request" />
   <PublicBookingCancellationPage v-else-if="isPublicBookingCancellationStatusPage" mode="status" />
-  <StaffApplicationShell v-else :workspace="staffShellWorkspace" :focused-view="!!approvalOfferId">
-    <BookingAmendmentApprovalPage v-if="approvalOfferId&&principal" :key="principal.organizationId+principal.membershipId" :organization-id="principal.organizationId" :membership-id="principal.membershipId" :offer-id="approvalOfferId" :issue-id="approvalIssueId" :disabled="busy" @busy="busy=$event"/>
+  <StaffApplicationShell v-else :workspace="staffShellWorkspace" :focused-view="!!approvalOfferId||!!fulfillmentOfferId">
+    <BookingAmendmentFulfillmentPage v-if="fulfillmentOfferId&&principal" :key="principal.organizationId+principal.membershipId" :organization-id="principal.organizationId" :membership-id="principal.membershipId" :offer-id="fulfillmentOfferId" :issue-id="approvalIssueId" :disabled="busy" @busy="busy=$event"/>
+    <BookingAmendmentApprovalPage v-else-if="approvalOfferId&&principal" :key="principal.organizationId+principal.membershipId" :organization-id="principal.organizationId" :membership-id="principal.membershipId" :offer-id="approvalOfferId" :issue-id="approvalIssueId" :disabled="busy" @busy="busy=$event"/>
     <EmailDeliveryView v-else-if="activeTab === 'delivery'" :workspace="emailDeliveryWorkspace" />
     <EventGuestListView v-else-if="activeTab === 'event-guests'" :organization-id="principal?.organizationId ?? ''" />
     <GuestRegistryView v-else-if="activeTab === 'guest-registry'" :organization-id="principal?.organizationId ?? ''" />
