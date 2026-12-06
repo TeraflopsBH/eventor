@@ -39,8 +39,8 @@ try{
  await owner.query('SELECT eogp.decide_booking_cancellation_request($1,$2,$3,$4,\'approved\',\'Synthetic independent approval\')',[...args,source.request,source.approver]);
  for(const field of ['source_kind','version_number']){
   await owner.query('SAVEPOINT unsupported_source');
-  await owner.query('ALTER TABLE eogp.booking_commercial_source_versions DISABLE TRIGGER USER');
-  await owner.query(`ALTER TABLE eogp.booking_commercial_source_versions DROP CONSTRAINT booking_commercial_source_versions_${field}_check`);
+  await owner.query('SET CONSTRAINTS ALL IMMEDIATE');await owner.query('ALTER TABLE eogp.booking_commercial_source_versions DISABLE TRIGGER USER');
+  await owner.query(`ALTER TABLE eogp.booking_commercial_source_versions DROP CONSTRAINT IF EXISTS booking_commercial_source_versions_${field}_check, DROP CONSTRAINT IF EXISTS commercial_source_supported_shape`);
   await owner.query(`UPDATE eogp.booking_commercial_source_versions SET ${field}=${field==='source_kind'?"'future_test_only'":'2'} WHERE organization_id=$1 AND booking_id=$2`,args);
   await denied(adapter,args,'55000');await denied(preview,reviewArgs,'55000');
   await denied('SELECT eogp.assert_booking_cancellation_request_policy($1,$2)',args,'55000');
@@ -48,12 +48,12 @@ try{
   await owner.query('SAVEPOINT pinned_effect_guard');
   await assert.rejects(owner.query(`INSERT INTO eogp.booking_cancellation_effects(id,organization_id,booking_id,cancellation_request_id,policy_revision_id,effective_at,commercial_consequence_snapshot,resource_release_completed_at,executed_by_membership_id,executed_by_kind)
    SELECT gen_random_uuid(),$1,$2,$3,cancellation_policy_revision_id,clock_timestamp(),jsonb_build_object('confirmedPriceSnapshot',price_snapshot),clock_timestamp(),$4,'membership'
-   FROM eogp.booking_confirmed_snapshots WHERE organization_id=$1 AND booking_id=$2`,executeArgs),error=>error.code==='55000'&&error.message.includes('current cancellation source requires an explicit supported adapter'));
+   FROM eogp.booking_confirmed_snapshots WHERE organization_id=$1 AND booking_id=$2`,executeArgs),error=>error.code==='55000'&&['current cancellation source requires an explicit supported adapter','unsupported current commercial source'].some(message=>error.message.includes(message)));
   await owner.query('ROLLBACK TO SAVEPOINT pinned_effect_guard');await owner.query('RELEASE SAVEPOINT pinned_effect_guard');
   assert.equal((await owner.query('SELECT status FROM eogp.booking_records WHERE organization_id=$1 AND id=$2',args)).rows[0].status,'confirmed');
   await owner.query('ROLLBACK TO SAVEPOINT unsupported_source');await owner.query('RELEASE SAVEPOINT unsupported_source');
  }
- await owner.query('SAVEPOINT inconsistent_lineage');await owner.query('ALTER TABLE eogp.booking_commercial_source_versions DISABLE TRIGGER USER');
+ await owner.query('SAVEPOINT inconsistent_lineage');await owner.query('SET CONSTRAINTS ALL IMMEDIATE');await owner.query('ALTER TABLE eogp.booking_commercial_source_versions DISABLE TRIGGER USER');
  const foreignKey=(await owner.query("SELECT conname FROM pg_constraint WHERE conrelid='eogp.booking_commercial_source_versions'::regclass AND confrelid='eogp.booking_offer_revisions'::regclass AND contype='f'")).rows;assert.equal(foreignKey.length,1);
  await owner.query(`ALTER TABLE eogp.booking_commercial_source_versions DROP CONSTRAINT "${foreignKey[0].conname.replaceAll('"','""')}"`);
  await owner.query('UPDATE eogp.booking_commercial_source_versions SET offer_revision_id=$3 WHERE organization_id=$1 AND booking_id=$2',[...args,randomUUID()]);
@@ -67,7 +67,7 @@ try{
  const effective=(await owner.query(execute,executeArgs)).rows[0].result;assert.equal(effective.status,'cancelled');
  // A retained effect is its own receipt. A rollback-only future-kind
  // simulation must not reinterpret that receipt as a fresh current action.
- await owner.query('SAVEPOINT historical_receipt');await owner.query('ALTER TABLE eogp.booking_commercial_source_versions DISABLE TRIGGER USER');await owner.query('ALTER TABLE eogp.booking_commercial_source_versions DROP CONSTRAINT booking_commercial_source_versions_source_kind_check');await owner.query("UPDATE eogp.booking_commercial_source_versions SET source_kind='future_test_only' WHERE organization_id=$1 AND booking_id=$2",args);
+ await owner.query('SAVEPOINT historical_receipt');await owner.query('SET CONSTRAINTS ALL IMMEDIATE');await owner.query('ALTER TABLE eogp.booking_commercial_source_versions DISABLE TRIGGER USER');await owner.query('ALTER TABLE eogp.booking_commercial_source_versions DROP CONSTRAINT IF EXISTS booking_commercial_source_versions_source_kind_check, DROP CONSTRAINT IF EXISTS commercial_source_supported_shape');await owner.query("UPDATE eogp.booking_commercial_source_versions SET source_kind='future_test_only' WHERE organization_id=$1 AND booking_id=$2",args);
  const receipt=(await owner.query(execute,executeArgs)).rows[0].result;assert.equal(receipt.replayed,true);assert.equal(receipt.effectId,effective.effectId);
  await owner.query('ROLLBACK TO SAVEPOINT historical_receipt');await owner.query('RELEASE SAVEPOINT historical_receipt');
  console.log('PASS supported cancellation source: exact original terms/legacy preview, no invented head, unknown kind/version denies current policy/preview/execution, private tenant scope and historical effect retry preserved; all fixture effects rolled back');

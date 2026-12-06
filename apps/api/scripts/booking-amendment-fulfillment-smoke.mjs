@@ -46,7 +46,17 @@ try{
   actor=manager.id;assert.equal((await get()).statusCode,403,'manager acquired fresh confirmation authority');actor=confirmer.id;
   const response=await get();assert.equal(response.statusCode,200,response.body);const review=response.json().data;assert.equal(review.canApply,true);assert.equal(review.appliedReceipt,null);assert.equal(review.createsHold,false);
   await permission(s,confirmer.id,['booking.cancellation.request','booking.cancellation.review','booking.cancellation.approve','booking.cancellation.execute']);
-  const oldRequest=await tx(runtime,confirmer.id,async()=>(await runtime.query("SELECT eogp.submit_booking_cancellation_request($1,$2,$3,'customer_request',NULL) data",[org,s.booking,confirmer.id])).rows[0].data);
+  await tx(owner,s.creator,()=>owner.query("UPDATE eogp.booking_party_contacts SET authorized_actions=ARRAY['booking_cancellation_request','booking_cancellation_status']::text[] WHERE organization_id=$1 AND id=$2",[org,s.contact]));
+  const issueCancellationLink=async()=>{
+   const token=randomBytes(32).toString('hex');
+   const issued=await tx(runtime,s.creator,async()=>(await runtime.query("SELECT eogp.issue_external_booking_action_capability($1,$2,$3,$4,'booking_cancellation_request',$5,clock_timestamp()+interval '1 hour',1) data",[org,s.booking,s.contact,s.creator,token])).rows[0].data);
+   return{token,capabilityId:issued.capabilityId,key:randomBytes(32).toString('hex'),payload:randomBytes(32).toString('hex'),statusToken:randomBytes(32).toString('hex')};
+  };
+  const originalRequestLink=await issueCancellationLink();
+  const oldRequest=await tx(runtime,null,async()=>(await runtime.query("SELECT eogp.submit_external_booking_cancellation_request($1,$2,$3,'schedule_change',NULL,$4) data",[originalRequestLink.token,originalRequestLink.key,originalRequestLink.payload,originalRequestLink.statusToken])).rows[0].data);
+  const originalStatus=()=>tx(runtime,null,async()=>(await runtime.query('SELECT eogp.get_external_booking_cancellation_request_status($1,$2) data',[originalRequestLink.statusToken,oldRequest.requestId])).rows[0].data);assert.equal((await originalStatus()).status,'submitted');
+  const oldLink=await issueCancellationLink();
+
   const body={issueId:s.issue.issueId,expectedBookingRevision:review.bookingRevision,reviewFingerprint:review.reviewFingerprint,reviewedTerms:true},headers={'idempotency-key':randomUUID()};
   const send=()=>app.inject({method:'POST',url,headers,payload:body});
   // A failure at canonical response storage must restore every physical and
@@ -154,6 +164,7 @@ try{
   const replay=await send();assert.deepEqual(replay.json(),applied.json(),'lost-reply recovery changed exact receipt');
   const newKey=await app.inject({method:'POST',url,headers:{'idempotency-key':randomUUID()},payload:body});assert.equal(newKey.statusCode,201,newKey.body);assert.deepEqual(newKey.json(),applied.json(),'same recorded intent created a second effect');
   assert.equal((await app.inject({method:'POST',url,headers,payload:{...body,expectedBookingRevision:body.expectedBookingRevision+1}})).statusCode,409);
+  assert.equal((await originalStatus()).status,'submitted','recorded initial request status became unreadable after replacement');
   const retained=await get();assert.equal(retained.statusCode,200,retained.body);assert.equal(retained.json().data.canApply,false);assert.deepEqual(retained.json().data.appliedReceipt,receipt);
   const current=await app.inject({method:'GET',url:`/bookings/${s.booking}/commercial-source`});assert.equal(current.statusCode,200,current.body);assert.equal(current.json().data.currentSource.sourceKind,'amendment_offer');assert.equal(current.json().data.currentSource.versionId,receipt.sourceVersionId);
   assert.deepEqual(await original(s),before,'immutable original confirmation changed');
@@ -169,15 +180,21 @@ try{
   await assert.rejects(tx(runtime,confirmer.id,()=>runtime.query("SELECT eogp.decide_booking_cancellation_request($1,$2,$3,$4,'approved','Synthetic stale request rejection')",[org,s.booking,oldRequest.requestId,confirmer.id])),e=>e.code==='40001');
   await assert.rejects(tx(runtime,confirmer.id,()=>runtime.query("SELECT eogp.execute_booking_cancellation($1,$2,$3,$4,$5,'Synthetic stale request rejection')",[org,s.booking,oldRequest.requestId,confirmer.id,receipt.bookingRevision])),e=>e.code==='40001');
   await tx(runtime,confirmer.id,()=>runtime.query("SELECT eogp.decide_booking_cancellation_request($1,$2,$3,$4,'rejected','Synthetic stale request closed without effects')",[org,s.booking,oldRequest.requestId,confirmer.id]));
+  await assert.rejects(tx(runtime,null,()=>runtime.query("SELECT eogp.resolve_external_booking_action_capability($1,'booking_cancellation_request')",[oldLink.token])),e=>e.code==='40001');
+  const currentLink=await issueCancellationLink();
+  const linkContext=await tx(runtime,null,async()=>(await runtime.query("SELECT eogp.resolve_external_booking_action_capability($1,'booking_cancellation_request') data",[currentLink.token])).rows[0].data);assert.ok(linkContext);
+  await tx(owner,s.creator,async()=>{assert.equal((await owner.query('SELECT observed_source_version_id FROM eogp.booking_cancellation_capability_sources WHERE organization_id=$1 AND capability_id=$2',[org,currentLink.capabilityId])).rows[0].observed_source_version_id,receipt.sourceVersionId);});
   // Current cancellation and its separately authorized effect use v2 terms.
-  const request=await tx(runtime,confirmer.id,async()=>(await runtime.query("SELECT eogp.submit_booking_cancellation_request($1,$2,$3,'customer_request',NULL) data",[org,s.booking,confirmer.id])).rows[0].data);
-  const requestId=request.requestId;assert.ok(requestId);
+  const submitCurrentLink=()=>tx(runtime,null,async()=>(await runtime.query("SELECT eogp.submit_external_booking_cancellation_request($1,$2,$3,'schedule_change',NULL,$4) data",[currentLink.token,currentLink.key,currentLink.payload,currentLink.statusToken])).rows[0].data);
+  const request=await submitCurrentLink(),requestId=request.requestId;assert.ok(requestId);
+  const requestReplay=await submitCurrentLink();assert.equal(requestReplay.requestId,requestId);assert.equal(requestReplay.replayed,true);
+  const status=()=>tx(runtime,null,async()=>(await runtime.query('SELECT eogp.get_external_booking_cancellation_request_status($1,$2) data',[currentLink.statusToken,requestId])).rows[0].data);assert.equal((await status()).status,'submitted');
   const cancellation=await tx(runtime,confirmer.id,async()=>(await runtime.query('SELECT eogp.preview_booking_cancellation($1,$2,$3,$4,$5) data',[org,s.booking,confirmer.id,receipt.bookingRevision,requestId])).rows[0].data);assert.ok(cancellation);
   await tx(runtime,confirmer.id,()=>runtime.query("SELECT eogp.decide_booking_cancellation_request($1,$2,$3,$4,'approved','Synthetic current source cancellation')",[org,s.booking,requestId,confirmer.id]));
-  const cancelled=await tx(runtime,confirmer.id,async()=>(await runtime.query("SELECT eogp.execute_booking_cancellation($1,$2,$3,$4,$5,'Synthetic current source cancellation') data",[org,s.booking,requestId,confirmer.id,receipt.bookingRevision])).rows[0].data);assert.equal(cancelled.status,'cancelled');
+  const cancelled=await tx(runtime,confirmer.id,async()=>(await runtime.query("SELECT eogp.execute_booking_cancellation($1,$2,$3,$4,$5,'Synthetic current source cancellation') data",[org,s.booking,requestId,confirmer.id,receipt.bookingRevision])).rows[0].data);assert.equal(cancelled.status,'cancelled');assert.equal((await originalStatus()).status,'rejected');assert.equal((await status()).status,'effective');assert.equal((await submitCurrentLink()).requestId,requestId);
   const afterCancellation=await send();assert.equal(afterCancellation.statusCode,201,afterCancellation.body);assert.deepEqual(afterCancellation.json(),applied.json(),'retained apply receipt followed mutable cancellation state');assert.deepEqual(await original(s),before);
   await tx(owner,s.creator,async()=>{const observation=(await owner.query('SELECT observed_source_version_id FROM eogp.booking_cancellation_effect_sources WHERE organization_id=$1 AND booking_id=$2',[org,s.booking])).rows;assert.equal(observation.length,1);assert.equal(observation[0].observed_source_version_id,receipt.sourceVersionId);});
   await app.close();app=null;
-  console.log('PASS '+(overlap?'self-overlap':'non-overlap')+': independent agreement/approval, runtime HTTP apply/recovery, final receipt failure rollback, stale-request denial, one effect/outbox, current cancellation and immutable original history');
+  console.log('PASS '+(overlap?'self-overlap':'non-overlap')+': independent agreement/approval, runtime HTTP apply/recovery, final receipt failure rollback, stale-request denial, one effect/outbox, old/new external link/status/replay scopes, current cancellation and immutable original history');
  }
 }finally{if(app)await app.close();await pool.end();await runtime.end();await owner.end();}

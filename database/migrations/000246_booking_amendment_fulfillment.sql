@@ -156,7 +156,9 @@ CREATE OR REPLACE FUNCTION eogp.assert_booking_cancellation_capability_current_s
 RETURNS void LANGUAGE plpgsql SET search_path=pg_catalog,eogp AS $function$
 DECLARE terms record;observed eogp.booking_commercial_source_versions%ROWTYPE;
 BEGIN
- IF p_capability IS NULL THEN RAISE EXCEPTION 'exact cancellation request capability source scope is required' USING ERRCODE='22023';END IF;
+ IF p_org IS NULL OR p_booking IS NULL OR p_capability IS NULL THEN RAISE EXCEPTION 'exact cancellation request capability source scope is required' USING ERRCODE='22023';END IF;
+ IF eogp.current_organization_id() IS DISTINCT FROM p_org THEN RAISE EXCEPTION 'cancellation request capability source tenant mismatch' USING ERRCODE='42501';END IF;
+ IF NOT EXISTS(SELECT 1 FROM eogp.external_action_capabilities WHERE organization_id=p_org AND booking_id=p_booking AND id=p_capability AND action_code='booking_cancellation_request') THEN RAISE EXCEPTION 'request capability source is unavailable' USING ERRCODE='P0002';END IF;
  SELECT * INTO terms FROM eogp.lock_booking_current_commercial_terms(p_org,p_booking);
  IF NOT FOUND THEN RAISE EXCEPTION 'cancellation source is unavailable' USING ERRCODE='55000';END IF;
  SELECT version.* INTO observed FROM eogp.booking_cancellation_capability_sources source JOIN eogp.booking_commercial_source_versions version

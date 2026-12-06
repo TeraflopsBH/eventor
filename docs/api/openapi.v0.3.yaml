@@ -15733,6 +15733,7 @@ components:
         expectedBookingRevision:
           type: integer
           minimum: 1
+          maximum: 2147483647
         reviewFingerprint:
           type: string
           pattern: ^[a-f0-9]{64}$
