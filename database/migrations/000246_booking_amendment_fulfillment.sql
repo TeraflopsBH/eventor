@@ -1,5 +1,5 @@
--- Complete date-only fulfillment (ADR0063). This unpublished migration is being
--- assembled with its owning adapters/command; do not apply a partial file.
+-- Date-only amendment fulfillment and exact current/retained source adapters
+-- (ADR0063). Forward migration; published migrations 1–245 remain unchanged.
 ALTER TABLE eogp.booking_amendment_offer_issues ADD CONSTRAINT booking_amendment_issues_book_id_unique UNIQUE(organization_id,booking_id,id);
 ALTER TABLE eogp.booking_commercial_source_versions ADD COLUMN amendment_issue_id uuid;
 ALTER TABLE eogp.booking_commercial_source_versions ADD CONSTRAINT commercial_source_amendment_issue_fk
@@ -40,6 +40,55 @@ CREATE POLICY booking_amendment_effects_owner ON eogp.booking_amendment_effects 
 REVOKE ALL ON eogp.booking_amendment_effects FROM PUBLIC,eventor_runtime,eventor_auth,eventor_worker;
 CREATE TRIGGER booking_amendment_effects_append_only BEFORE UPDATE OR DELETE ON eogp.booking_amendment_effects
  FOR EACH ROW EXECUTE FUNCTION eogp.reject_append_only_mutation();
+
+-- Check fresh hold insertions after natural-key receipt recovery. Existing
+-- primitive retries keep their original identity without creating a new hold.
+CREATE FUNCTION eogp.guard_applied_amendment_hold_target() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,eogp AS $function$
+DECLARE draft_id uuid;
+BEGIN
+ IF NEW.status='held' AND NEW.booking_draft_revision_id IS NOT NULL THEN
+  PERFORM eogp.lock_booking_draft_reservation_parent(NEW.organization_id,NEW.booking_draft_revision_id);
+  SELECT revision.draft_id INTO draft_id FROM eogp.booking_draft_revisions revision
+  WHERE revision.organization_id=NEW.organization_id AND revision.id=NEW.booking_draft_revision_id;
+  IF EXISTS(SELECT 1 FROM eogp.booking_amendment_effects effect JOIN eogp.booking_amendment_offer_issues issue
+   ON issue.organization_id=effect.organization_id AND issue.id=effect.issue_id AND issue.booking_id=effect.booking_id
+   WHERE issue.organization_id=NEW.organization_id AND (issue.commercial_context->>'draftId')::uuid=draft_id) THEN
+   RAISE EXCEPTION 'an applied amendment proposal cannot receive new reservation holds' USING ERRCODE='55000';END IF;
+ END IF;
+ RETURN NEW;
+END;
+$function$;
+REVOKE ALL ON FUNCTION eogp.guard_applied_amendment_hold_target() FROM PUBLIC,eventor_runtime,eventor_auth,eventor_worker;
+-- Alphabetical BEFORE order retains the draft parent before capacity/catalog
+-- triggers even for owning direct hold insertions.
+CREATE TRIGGER amendment_proposal_hold_scope BEFORE INSERT ON eogp.resource_reservations
+ FOR EACH ROW EXECUTE FUNCTION eogp.guard_applied_amendment_hold_target();
+CREATE TRIGGER amendment_proposal_hold_scope BEFORE INSERT ON eogp.venue_space_time_blocks
+ FOR EACH ROW EXECUTE FUNCTION eogp.guard_applied_amendment_hold_target();
+
+-- Confirmed-booking writers must also retain their parent before inventory.
+-- Otherwise their later booking FK wait can cycle with apply's book -> pool.
+-- Retain existing scopes, natural receipts, future-expiry checks and ACLs.
+DO $booking_reservation_parent_order$
+DECLARE signature text;definition text;marker text:=$marker$    IF p_booking_draft_revision_id IS NOT NULL THEN
+      PERFORM eogp.lock_booking_draft_reservation_parent(p_organization_id,p_booking_draft_revision_id);
+    END IF;
+$marker$;addition text:=$addition$    IF p_booking_id IS NOT NULL THEN
+      PERFORM 1 FROM eogp.booking_records WHERE organization_id=p_organization_id AND id=p_booking_id FOR SHARE;
+    END IF;
+$addition$;
+BEGIN
+ FOREACH signature IN ARRAY ARRAY[
+  'eogp.reserve_pooled_resource(uuid,uuid,uuid,uuid,uuid,timestamptz,timestamptz,integer,timestamptz,text)',
+  'eogp.reserve_resource_unit(uuid,uuid,uuid,uuid,uuid,uuid,timestamptz,timestamptz,timestamptz,text)'
+ ] LOOP
+  definition:=pg_get_functiondef(signature::regprocedure);
+  IF (length(definition)-length(replace(definition,marker,'')))/length(marker)<>1 THEN RAISE EXCEPTION 'unexpected reservation parent owner: %',signature;END IF;
+  EXECUTE replace(definition,marker,marker||addition);
+ END LOOP;
+END;
+$booking_reservation_parent_order$;
 
 CREATE FUNCTION eogp.booking_amendment_commercial_document(p_org uuid,p_issue uuid)
 RETURNS jsonb LANGUAGE sql STABLE SET search_path=pg_catalog,eogp SET timezone='UTC' AS $function$
@@ -260,6 +309,11 @@ BEGIN
   SELECT 1 FROM eogp.booking_commercial_source_heads h JOIN eogp.booking_records b ON b.organization_id=h.organization_id AND b.id=h.booking_id
   WHERE h.organization_id=p_org AND h.booking_id=e.booking_id AND h.current_version_id=e.source_version_id AND b.revision_number=e.booking_revision AND b.status='confirmed') THEN
   RAISE EXCEPTION 'amendment source requires its committed head/effect/booking transition' USING ERRCODE='23514';END IF;
+ IF NOT EXISTS(SELECT 1 FROM eogp.booking_amendment_offer_issues issue JOIN eogp.booking_drafts draft
+  ON draft.organization_id=issue.organization_id AND draft.id=(issue.commercial_context->>'draftId')::uuid
+  JOIN eogp.booking_draft_revisions revision ON revision.organization_id=draft.organization_id AND revision.draft_id=draft.id AND revision.revision_number=draft.current_revision_number
+  WHERE issue.organization_id=p_org AND issue.id=e.issue_id AND draft.status='confirmed' AND revision.id=(issue.commercial_context->>'draftRevisionId')::uuid) THEN
+  RAISE EXCEPTION 'applied amendment requires its exact confirmed proposal draft' USING ERRCODE='23514';END IF;
  delta:=e.proposed_reference_starts_at-e.original_reference_starts_at;
  IF (SELECT array_agg(old_id.id ORDER BY old_id.id) FROM unnest(e.old_space_ids) AS old_id(id)) IS DISTINCT FROM (SELECT array_agg(block.source_space_block_id ORDER BY block.source_space_block_id) FROM eogp.booking_date_change_blocks block JOIN eogp.booking_amendment_offer_issues issue ON issue.organization_id=block.organization_id AND issue.booking_id=block.booking_id AND (issue.commercial_context->>'requestId')::uuid=block.request_id WHERE issue.organization_id=p_org AND issue.id=e.issue_id AND block.source_space_block_id IS NOT NULL) THEN
   RAISE EXCEPTION 'effect must retain the entire reviewed original space footprint' USING ERRCODE='23514';END IF;
@@ -308,7 +362,7 @@ REVOKE ALL ON FUNCTION eogp.booking_amendment_effect_receipt(uuid,uuid) FROM PUB
 CREATE FUNCTION eogp.booking_amendment_apply_context(p_org uuid,p_issue uuid,p_actor uuid,p_for_write boolean)
 RETURNS jsonb LANGUAGE plpgsql SET search_path=pg_catalog,eogp SET timezone='UTC' AS $function$
 DECLARE issue eogp.booking_amendment_offer_issues%ROWTYPE;b eogp.booking_records%ROWTYPE;r eogp.booking_date_change_requests%ROWTYPE;
- review jsonb;source jsonb;target jsonb;data jsonb;effect uuid;current_draft uuid;
+ review jsonb;source jsonb;target jsonb;data jsonb;effect uuid;current_draft uuid;current_draft_status text;
 BEGIN
  PERFORM eogp.assert_booking_commercial_permission_current(p_org,p_actor,ARRAY['booking.confirm']);
  IF p_issue IS NULL OR p_for_write IS NULL THEN RAISE EXCEPTION 'exact amendment apply scope required' USING ERRCODE='22023';END IF;
@@ -329,9 +383,10 @@ BEGIN
   PERFORM 1 FROM eogp.booking_offer_revisions WHERE organization_id=p_org AND id=issue.offer_revision_id FOR UPDATE;
  END IF;
  review:=eogp.read_booking_amendment_source_review(p_org,p_issue,p_actor);
- SELECT dr.id INTO current_draft FROM eogp.booking_drafts d JOIN eogp.booking_draft_revisions dr
+ SELECT dr.id,d.status INTO current_draft,current_draft_status FROM eogp.booking_drafts d JOIN eogp.booking_draft_revisions dr
  ON dr.organization_id=d.organization_id AND dr.draft_id=d.id AND dr.revision_number=d.current_revision_number
  WHERE d.organization_id=p_org AND d.id=(issue.commercial_context->>'draftId')::uuid;
+ IF current_draft_status IS DISTINCT FROM 'draft' THEN RAISE EXCEPTION 'only an active proposal draft may be fulfilled' USING ERRCODE='55000';END IF;
  IF current_draft IS DISTINCT FROM (issue.commercial_context->>'draftRevisionId')::uuid THEN RAISE EXCEPTION 'proposal draft changed; review the exact current proposal' USING ERRCODE='40001';END IF;
  source:=eogp.booking_date_change_source(p_org,b.id);
  IF coalesce((review->>'eligibleForReplacementReview')::boolean,false) THEN target:=eogp.booking_amendment_target_availability(p_org,b.id,source,r.proposed_reference_starts_at,(issue.commercial_context->>'draftId')::uuid);END IF;
@@ -477,6 +532,9 @@ BEGIN
  FROM(SELECT eogp.read_booking_amendment_commercial_evidence(p_org,p_issue,p_actor) evidence) proof;
  UPDATE eogp.booking_commercial_source_heads SET current_version_id=version_id WHERE organization_id=p_org AND booking_id=prior.id AND current_version_id=issue.source_version_id;
  GET DIAGNOSTICS changed=ROW_COUNT;IF changed<>1 THEN RAISE EXCEPTION 'current source changed before apply' USING ERRCODE='40001';END IF;
+ UPDATE eogp.booking_drafts SET status='confirmed',updated_at=clock_timestamp()
+ WHERE organization_id=p_org AND id=(issue.commercial_context->>'draftId')::uuid AND status='draft';
+ GET DIAGNOSTICS changed=ROW_COUNT;IF changed<>1 THEN RAISE EXCEPTION 'proposal draft changed before fulfillment completion' USING ERRCODE='40001';END IF;
  SET CONSTRAINTS eogp.booking_amendment_source_complete IMMEDIATE;
  INSERT INTO eogp.audit_events(organization_id,actor_organization_id,actor_membership_id,actor_kind,action,aggregate_type,aggregate_id,safe_metadata)
  VALUES(p_org,p_org,p_actor,'membership','booking.amendment.applied','booking_record',prior.id,jsonb_build_object('issueId',p_issue,'effectId',effect_id,'sourceVersionId',version_id,'bookingRevision',prior.revision_number+1));
