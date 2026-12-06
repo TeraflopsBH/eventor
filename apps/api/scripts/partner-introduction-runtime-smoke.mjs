@@ -51,6 +51,12 @@ try{
  assert.equal(wrongKey.statusCode,500,'changed key returned a different link for the retained introduction');
  assert.equal(wrongKey.json().data,undefined);
  assert.ok((await post(`/partner-introductions/${id}/link`,{})).json().data.introductionToken===token,'failed key recovery altered the original credential');
+ await tx(b,actorB,()=>owner.query("DELETE FROM eogp.idempotency_records WHERE organization_id=$1 AND principal_id=$2 AND operation_id='collaboration.partner_introduction.issue'",[b,actorB]));
+ const rotatedIssuance=await rotated.inject({method:'POST',url:issuePath,payload:issueBody,headers:{'idempotency-key':issueKey}});
+ assert.equal(rotatedIssuance.statusCode,409,'same retained issuance with a rotated key must fail closed after cache expiry');assert.equal(rotatedIssuance.json().data,undefined);
+ await post(issuePath,{...issueBody,expiresAt:new Date(Date.parse(issueBody.expiresAt)+60000).toISOString()},409,issueKey);
+ const exactReissue=(await post(issuePath,issueBody,201,issueKey)).json().data;
+ assert.ok(exactReissue.introductionId===id&&exactReissue.introductionToken===token,'cache-independent original issuance recovery changed its link');
  const listed=(await read(issuePath)).json().data;
  assert.equal(listed.introductions.filter(item=>item.introductionId===id).length,1);
  assert.ok(!JSON.stringify(listed).includes(token)&&!JSON.stringify(listed).includes('derivationNonce')&&!JSON.stringify(listed).includes('token_sha256'),'history leaked private credential material');
