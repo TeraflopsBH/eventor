@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { formatDateTime } from "../../i18n/format";
-import { computed, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { api, ApiError, type GuestRegistryMergeHistory, type GuestRegistryMergePreview, type GuestRegistryProfile, type RegistryContact, type GuestRegistryReference } from "../../api";
+import { api, ApiError, type GuestRegistryMergeHistory, type GuestRegistryMergePreview, type GuestRegistryProfile, type GuestRegistryRelationship, type RegistryContact, type GuestRegistryReference } from "../../api";
 import GuestRegistryRestoration from "./GuestRegistryRestoration.vue";
 import { formatApiError } from "../../i18n/api-errors";
 
@@ -30,11 +30,32 @@ const referenceRows = computed(() => [
 const sourceContacts = ref<RegistryContact[]>([]);
 const destinationContacts = ref<RegistryContact[]>([]);
 type MergeContactRow = RegistryContact & { profile: "source" | "destination" };
-const contactReviewNotice = ref("");
+const correctionReviewNotice = ref("");
 const contactRows = computed<MergeContactRow[]>(() => [
   ...sourceContacts.value.map(contact=>({...contact,profile:"source" as const})),
   ...destinationContacts.value.map(contact=>({...contact,profile:"destination" as const})),
 ]);
+type MergeRelationshipRow = GuestRegistryRelationship & { profile: "source" | "destination" };
+const relationshipConflictRows = computed<MergeRelationshipRow[]>(() => {
+  const reviewed = preview.value;
+  if (!reviewed || !["relationship_self_link", "relationship_conflict"].includes(reviewed.blocker ?? "")) return [];
+  const rows: MergeRelationshipRow[] = [
+    ...reviewed.sourceRelationships.map(link => ({ ...link, profile: "source" as const })),
+    ...reviewed.destinationRelationships.map(link => ({ ...link, profile: "destination" as const })),
+  ];
+  const seen = new Set<string>();
+  return rows.filter(link => {
+    const other = link.profile === "source" ? "destination" : "source";
+    const conflicts = link.relatedPersonId === reviewed[other].personId || rows.some(candidate =>
+      candidate.profile === other && !candidate.endedAt && candidate.relatedPersonId === link.relatedPersonId &&
+      candidate.kind === link.kind && candidate.direction === link.direction);
+    if (link.endedAt || !conflicts || seen.has(link.relationshipId)) return false;
+    seen.add(link.relationshipId);
+    return true;
+  });
+});
+let active = true;
+onBeforeUnmount(() => { active = false; });
 const offset = ref(0);
 const nextOffset = ref<number | null>(null);
 const busy = ref(false);
@@ -47,12 +68,13 @@ async function run(operation: () => Promise<void>): Promise<void> {
   try {
     await operation();
   } catch (failure) {
+    if (!active) return;
     if (failure instanceof ApiError && [401, 403].includes(failure.status)) {
       candidates.value = null;
       preview.value = null;
       history.value = null;
       correctionMergeId.value = null;
-      contactReviewNotice.value = "";
+      correctionReviewNotice.value = "";
       sourceContacts.value = [];
       destinationContacts.value = [];
       transferContacts.value = false;
@@ -89,7 +111,7 @@ function search(): void {
 
 async function loadReview(destination: GuestRegistryProfile): Promise<void> {
   const source = props.source;
-  if (!source) return;
+  if (!active || !source) return;
   preview.value = null;
   transferContacts.value = false;
   transferReferences.value = false;
@@ -100,10 +122,12 @@ async function loadReview(destination: GuestRegistryProfile): Promise<void> {
   sourceContacts.value = [];
   destinationContacts.value = [];
   const reviewed = (await api.previewGuestRegistryMerge(source.personId,destination.personId)).data;
+  if (!active) return;
   if ((!reviewed.blocker && reviewed.contactCount>0) || reviewed.blocker === "contact_conflict") {
     const [from,to] = await Promise.all([
       api.getGuestRegistryContacts(source.personId),api.getGuestRegistryContacts(destination.personId),
     ]);
+    if (!active) return;
     if (!from.data.canManage || !to.data.canManage) throw new ApiError("Contact access changed",403,"FORBIDDEN");
     sourceContacts.value = from.data.contacts;
     destinationContacts.value = to.data.contacts;
@@ -112,6 +136,7 @@ async function loadReview(destination: GuestRegistryProfile): Promise<void> {
     const [from,to] = await Promise.all([
       api.getGuestRegistryReferences(source.personId),api.getGuestRegistryReferences(destination.personId),
     ]);
+    if (!active) return;
     if (!from.data.canManage || !to.data.canManage) throw new ApiError("Reference access changed",403,"FORBIDDEN");
     sourceReferences.value = from.data.references;
     destinationReferences.value = to.data.references;
@@ -120,7 +145,7 @@ async function loadReview(destination: GuestRegistryProfile): Promise<void> {
 }
 
 function review(destination: GuestRegistryProfile): void {
-  contactReviewNotice.value = "";
+  correctionReviewNotice.value = "";
   void run(() => loadReview(destination));
 }
 
@@ -137,11 +162,35 @@ function clearPrimary(contact: MergeContactRow): void {
   void run(async () => {
     // Invalidate the old review before editing; merge remains a separate, explicit command.
     preview.value = null;
-    contactReviewNotice.value = "";
+    correctionReviewNotice.value = "";
     await api.updateGuestRegistryContact(person.personId, contact.contactId, {
       expectedRevision: contact.revision, consent: contact.consent, primary: false,
     });
-    contactReviewNotice.value = t("registry.merge.primaryUpdated");
+    correctionReviewNotice.value = t("registry.merge.primaryUpdated");
+    await loadReview(reviewed.destination);
+  });
+}
+
+function endConflictingRelationship(link: MergeRelationshipRow): void {
+  const reviewed = preview.value;
+  if (!active || busy.value || !reviewed || !relationshipConflictRows.value.some(row =>
+    row.relationshipId === link.relationshipId && row.profile === link.profile)) return;
+  const person = reviewed[link.profile];
+  if (!window.confirm(t("registry.merge.confirmEndRelationship", {
+    profile: t(`registry.merge.${link.profile}`), name: person.displayName || fullName(person),
+    related: link.relatedDisplayName, kind: t(`registry.relationships.kind.${link.kind}`),
+    direction: t(`registry.relationships.direction.${link.direction}`),
+  }))) return;
+  void run(async () => {
+    preview.value = null;
+    transferContacts.value = false;
+    transferReferences.value = false;
+    transferLabels.value = false;
+    transferRelationships.value = false;
+    correctionReviewNotice.value = "";
+    await api.endGuestRegistryRelationship(person.personId, link.relationshipId);
+    if (!active) return;
+    correctionReviewNotice.value = t("registry.merge.relationshipEnded");
     await loadReview(reviewed.destination);
   });
 }
@@ -184,7 +233,7 @@ onMounted(() => run(() => load(0)));
   <section class="registry-merge" aria-labelledby="registry-merge-heading">
     <h3 id="registry-merge-heading">{{ t(source ? "registry.merge.review" : "registry.merge.history") }}</h3>
     <p v-if="error" role="alert" class="form-error">{{ error }}</p>
-    <p v-if="contactReviewNotice" role="status">{{ contactReviewNotice }}</p>
+    <p v-if="correctionReviewNotice" role="status">{{ correctionReviewNotice }}</p>
     <template v-if="source">
       <form @submit.prevent="search">
         <label>{{ t("registry.merge.destinationSearch") }} <input v-model="query" maxlength="200" :disabled="busy"></label>
@@ -232,6 +281,25 @@ onMounted(() => run(() => load(0)));
           </table>
         </section>
         <p v-if="preview.blocker" role="status">{{ t(`registry.merge.blocker.${preview.blocker}`) }}</p>
+        <section v-if="relationshipConflictRows.length" aria-labelledby="merge-relationship-conflict-heading">
+          <h4 id="merge-relationship-conflict-heading">{{ t("registry.merge.relationshipConflictReview") }}</h4>
+          <p>{{ t("registry.merge.relationshipConflictHelp") }}</p>
+          <table class="data-table">
+            <thead><tr><th scope="col">{{ t("registry.merge.relationshipProfile") }}</th>
+              <th scope="col">{{ t("registry.relationships.relatedPerson") }}</th>
+              <th scope="col">{{ t("registry.relationships.relationshipKind") }}</th>
+              <th scope="col">{{ t("registry.relationships.relationshipDirection") }}</th>
+              <th scope="col">{{ t("registry.relationships.end") }}</th></tr></thead>
+            <tbody><tr v-for="link in relationshipConflictRows" :key="link.relationshipId">
+              <td>{{ t(`registry.merge.${link.profile}`) }} · {{ preview[link.profile].displayName || fullName(preview[link.profile]) }}</td>
+              <td>{{ link.relatedDisplayName }}</td><td>{{ t(`registry.relationships.kind.${link.kind}`) }}</td>
+              <td>{{ t(`registry.relationships.direction.${link.direction}`) }}</td>
+              <td><button class="button button-secondary" type="button" :disabled="busy"
+                :aria-label="t('registry.merge.endRelationshipNamed', { profile: t(`registry.merge.${link.profile}`), name: preview[link.profile].displayName || fullName(preview[link.profile]), related: link.relatedDisplayName, kind: t(`registry.relationships.kind.${link.kind}`), direction: t(`registry.relationships.direction.${link.direction}`) })"
+                @click="endConflictingRelationship(link)">{{ t("registry.merge.endRelationship") }}</button></td>
+            </tr></tbody>
+          </table>
+        </section>
         <section v-if="preview.blocker === 'contact_conflict'" aria-labelledby="merge-contact-conflict-heading">
           <h4 id="merge-contact-conflict-heading">{{ t("registry.merge.contactConflictReview") }}</h4>
           <p>{{ t("registry.merge.contactConflictHelp") }}</p>
