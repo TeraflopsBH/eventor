@@ -1,6 +1,6 @@
 # Architectural decision status and supersession index
 
-**Date:** 2026-12-06. All63 decisions record accepted design or bounded implementation direction. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
+**Date:** 2026-12-06. The first63 decisions record accepted design or bounded implementation direction;0064 is a proposed implementation and is not activated. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
 
 | ADR | Design status | Relationship / implementation caveat |
 |---|---|---|
@@ -104,3 +104,5 @@ Read both decisions. ADR 0025 is accepted and supersedes only the blanket manage
 | [0062 — retained amendment agreement and current source review](0062-booking-amendment-retained-agreement-source-review.md) | Owner-approved retained-agreement policy; verified298 exact-head/post-merge integration | Accepted agreement survives quote expiry/contact edits; exact current source/proposal review stays private/advisory, with final holds/capacity/recovery and explicit fulfillment still gated. |
 
 | [0063 — date-only amendment fulfillment](0063-booking-amendment-fulfillment.md) | Bounded implementation; verified305 exact-head/post-merge integration | Complete supported first date-only apply with real holds, exact agreement/approvals, typed current terms, closed proposal, recovery and preserved history; Phase9 remains separate. |
+
+| [0064 — private partner introductions](0064-private-partner-introductions.md) | Proposed engineering direction; no implementation or activation | Private identity handoff replaces UUID entry while retaining the existing grant aggregate, exact review/acceptance and current authority; no directory or source-data grant. |
