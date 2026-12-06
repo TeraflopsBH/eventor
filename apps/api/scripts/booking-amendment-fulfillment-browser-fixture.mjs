@@ -5,7 +5,8 @@ import argon2 from 'argon2';
 import {approvalFixtureOrg as org,approvalFixtureTransaction as tx,createApprovalReviewFixture,createApprovalFixtureAudience,addApprovalFixtureMembership} from './booking-amendment-approval-review-fixture.mjs';
 assert.deepEqual(process.argv.slice(2),['--synthetic-only']);
 assert.ok(process.env.EVENTOR_FULFILLMENT_FIXTURE_FILE);
-const owner=new pg.Client({connectionString:process.env.MIGRATOR_URL}),runtime=new pg.Client({connectionString:process.env.DATABASE_URL_RUNTIME}),auth=new pg.Client({connectionString:process.env.AUTH_URL});
+const runtimeUrl=process.env.DATABASE_URL_RUNTIME??process.env.RUNTIME_URL;assert.ok(runtimeUrl,'Select DATABASE_URL_RUNTIME or RUNTIME_URL for the isolated synthetic database');
+const owner=new pg.Client({connectionString:process.env.MIGRATOR_URL}),runtime=new pg.Client({connectionString:runtimeUrl}),auth=new pg.Client({connectionString:process.env.AUTH_URL});
 try{
  await owner.connect();await runtime.connect();await auth.connect();await owner.query('SET ROLE eventor_owner');
  const database=(await owner.query('SELECT current_database() name')).rows[0].name;assert.ok(/^eventor_fulfillment246_/.test(database)||(process.env.CI==='true'&&database==='eventor'),'use a disposable fulfillment database or the isolated CI database');

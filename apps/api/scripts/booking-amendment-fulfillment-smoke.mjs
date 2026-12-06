@@ -8,7 +8,8 @@ import {encryptContactValue} from '../dist/src/contact-crypto.js';
 import {createUnconfirmedCommercialFixture} from './booking-amendment-review-fixture.mjs';
 import {approvalFixtureOrg as org,approvalFixtureTransaction as tx,createApprovalReviewFixture,createApprovalFixtureAudience} from './booking-amendment-approval-review-fixture.mjs';
 assert.deepEqual(process.argv.slice(2),['--synthetic-only']);
-const key=Buffer.alloc(32,88),owner=new pg.Client({connectionString:process.env.MIGRATOR_URL}),runtime=new pg.Client({connectionString:process.env.DATABASE_URL_RUNTIME}),pool=new pg.Pool({connectionString:process.env.DATABASE_URL_RUNTIME,max:3});
+const runtimeUrl=process.env.DATABASE_URL_RUNTIME??process.env.RUNTIME_URL;assert.ok(runtimeUrl,'Select DATABASE_URL_RUNTIME or RUNTIME_URL for the isolated synthetic database');
+const key=Buffer.alloc(32,88),owner=new pg.Client({connectionString:process.env.MIGRATOR_URL}),runtime=new pg.Client({connectionString:runtimeUrl}),pool=new pg.Pool({connectionString:runtimeUrl,max:3});
 let app;const apiPids=new Set();pool.on('connect',client=>apiPids.add(client.processID));
 async function agreed(options={}){
  const s=await createApprovalReviewFixture(owner,runtime,{key,...options});
