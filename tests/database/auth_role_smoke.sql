@@ -223,11 +223,14 @@ BEGIN
      AND NOT attribute.attisdropped
      AND attribute.attnotnull
      -- These are deliberately global routing/queue indexes: they expose only
-     -- opaque token digests, tenant IDs, or public route identifiers. Their
+     -- opaque token digests, tenant IDs, public route identifiers, or the exact
+     -- issuer-shared identity projection reviewed in ADR0064. Its minimal fields
+     -- are checked by partner_introduction_smoke.sql. Their
      -- direct grants are checked separately below; tenant data stays behind
      -- tenant-scoped SECURITY DEFINER functions.
      AND relation.relname NOT IN (
        'booking_offer_capability_lookup',
+       'collaboration_partner_introduction_lookup',
        'booking_offer_email_delivery_tenant_queue',
        'booking_disruption_email_tenant_queue',
        'booking_offer_expiry_tenant_queue',
@@ -258,6 +261,7 @@ BEGIN
      WHERE namespace.nspname='eogp'
        AND relation.relname IN (
          'booking_offer_capability_lookup',
+         'collaboration_partner_introduction_lookup',
          'booking_offer_email_delivery_tenant_queue',
        'booking_disruption_email_tenant_queue',
          'booking_offer_expiry_tenant_queue',

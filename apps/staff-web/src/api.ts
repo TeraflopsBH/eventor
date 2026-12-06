@@ -1283,6 +1283,18 @@ export interface StaffCollaborationGrant {
   venueId:string|null;spaceId:string|null;bookingId:string|null;purpose:string;allowedActions:string[];
   status:"proposed"|"active"|"expired"|"revoked"|"declined";validFrom:string;validUntil:string|null;effective:boolean;
   acceptedAt:string|null;revokedAt:string|null;createdAt:string;projection?:Record<string,unknown>;
+  granteeIntroduction?:{displayName:string;sharedAt:string}|null;
+}
+export interface PartnerIntroduction {
+  introductionId:string;organizationId:string;capturedName:string;issuedAt:string;expiresAt:string;revokedAt:string|null;canRecover:boolean;canRevoke:boolean;
+}
+export interface PartnerIntroductionLink extends PartnerIntroduction { introductionToken:string }
+export interface PartnerIntroductionIntent {
+  introductionToken:string;proposalKind:"booking_link"|"disruption_notice";purpose:string;validFrom:string;validUntil:string|null;
+}
+export interface BookingPartnerIntroductionReview {
+  introductionId:string;recipientOrganizationId:string;recipientDisplayName:string;sharedAt:string;expiresAt:string;bookingId:string;bookingCode:string;
+  proposalKind:PartnerIntroductionIntent["proposalKind"];purpose:string;validFrom:string;validUntil:string|null;allowedActions:("booking.event.link"|"booking.disruption.read")[];reviewFingerprint:string;
 }
 export type EventChangeKind="cancel"|"postpone"|"reschedule";
 export type EventChangeReconfirmation="none"|"accepted_tentative"|"all_active_invitees"|"all_invited";
@@ -1750,6 +1762,12 @@ export interface RegistryLabel {labelId:string;label:string;retired:boolean}
 export interface RegistryPersonLabels {revision:number;canManage:boolean;labels:RegistryLabel[];assignedLabelIds:string[]}
 export const api = {
   proposeBookingCollaboration:(bookingId:string,body:{granteeOrganizationId:string;purpose:string;validFrom:string;validUntil:string|null},idempotencyKey?:string)=>request<Envelope<StaffCollaborationGrant>>(`/bookings/${encodeURIComponent(bookingId)}/collaboration-grants`,{method:"POST",idempotent:true,idempotencyKey,body}),
+  listPartnerIntroductions:(organizationId:string,offset=0)=>request<Envelope<{organizationId:string;introductions:PartnerIntroduction[];nextOffset:number|null}>>(`/organizations/${encodeURIComponent(organizationId)}/partner-introductions?offset=${offset}`),
+  issuePartnerIntroduction:(organizationId:string,body:{expiresAt:string;identitySharingConfirmed:true},idempotencyKey?:string)=>request<Envelope<PartnerIntroductionLink>>(`/organizations/${encodeURIComponent(organizationId)}/partner-introductions`,{method:"POST",idempotent:true,idempotencyKey,body}),
+  recoverPartnerIntroduction:(introductionId:string)=>request<Envelope<PartnerIntroductionLink>>(`/partner-introductions/${encodeURIComponent(introductionId)}/link`,{method:"POST",body:{}}),
+  revokePartnerIntroduction:(introductionId:string,idempotencyKey?:string)=>request<Envelope<PartnerIntroduction>>(`/partner-introductions/${encodeURIComponent(introductionId)}/revoke`,{method:"POST",idempotent:true,idempotencyKey,body:{revocationConfirmed:true}}),
+  previewBookingPartnerIntroduction:(bookingId:string,body:PartnerIntroductionIntent)=>request<Envelope<BookingPartnerIntroductionReview>>(`/bookings/${encodeURIComponent(bookingId)}/partner-introduction-review`,{method:"POST",body}),
+  proposeIntroducedBookingCollaboration:(bookingId:string,body:PartnerIntroductionIntent&{reviewFingerprint:string;proposalConfirmed:true},idempotencyKey?:string)=>request<Envelope<StaffCollaborationGrant>>(`/bookings/${encodeURIComponent(bookingId)}/introduced-collaboration-grants`,{method:"POST",idempotent:true,idempotencyKey,body}),
   proposeBookingDisruptionSharing:(bookingId:string,body:{granteeOrganizationId:string;purpose:string;validFrom:string;validUntil:string|null},idempotencyKey?:string)=>request<Envelope<StaffCollaborationGrant>>(`/bookings/${encodeURIComponent(bookingId)}/disruption-sharing-grants`,{method:"POST",idempotent:true,idempotencyKey,body}),
   publishPartnerBookingNotice:(bookingId:string,body:{sourceNoticeId:string;grantId:string},idempotencyKey:string)=>request<Envelope<PartnerNoticePublication>>(`/bookings/${encodeURIComponent(bookingId)}/disruption-publications`,{method:"POST",idempotent:true,idempotencyKey,body}),
   listPartnerNoticeChoices:(eventId:string,offset=0)=>request<Envelope<{options:PartnerNoticeChoice[];nextOffset:number|null}>>(`/events/${encodeURIComponent(eventId)}/partner-disruption-publications?offset=${offset}`),

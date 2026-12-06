@@ -1,6 +1,6 @@
 # ADR0064 — Private partner introductions for booking collaboration
 
-- Status: bounded engineering proposal; implementation and verification pending. No runtime operation, schema or grant is activated by this record.
+- Status: bounded engineering implementation, local verification in progress; integration pending. This record alone activates no operation, schema or grant.
 - Date:2026-12-06.
 - Related: #104/#112, ADR0006/0023/0024, OAC-17, UX navigation and OLA07/08/10.
 
@@ -44,4 +44,4 @@ Show captured recipient name/time, selected booking, fixed allowed actions, purp
 
 Before activation, verify fresh/populated forward migration and unchanged old security/contract facts; private table/index ACLs and forced tenant isolation; exact token purpose and wrong/expired/revoked/self/cross-context inputs; current issuer/provider rights after waits; preserved captured names; atomic revocation/proposal ordering, response-storage/deferred rollback and idempotent recovery. Exercise real HTTP and Chromium/Firefox issuance/recovery, opening a private introduction, both canonical proposal kinds, exact recipient acceptance, scoped event link/notice use, revocation and retained history, lost replies, workspace/logout/denied/late cleanup and Bosnian mobile rendering. Use existing suites/fixtures rather than a competing acceptance framework.
 
-No implementation or test result is claimed here. SQL1–246 remains frozen; any implementation requires a new forward migration and API/schema/types/tests. This remains the existing #104/#112 roadmap, not a new track. PAC migration/activation, actual SMTP, installers, complete OLA and Phase9 acceptance retain their separate gates.
+Local SQL/API and bilingual staff implementation is present in the working branch. Fresh PostgreSQL18/historical upgrades, populated246 preservation, semantic ACL/RLS checks, native runtime final-storage expiry/rollback/serialization/recovery, and initial Chromium/Firefox cookie/CSRF issuance/proposal/acceptance flows passed. Both engines also passed genuine workspace switching, late preview/recovery response cleanup, missing CSRF rejection and explicit introduction revocation preserving accepted grants. Native API exercised both grant kinds through independent acceptance, event linking, public publication and event receipt. Final exact-head/post-merge integration remains pending. SQL1–246 remains frozen; any implementation requires a new forward migration and API/schema/types/tests. This remains the existing #104/#112 roadmap, not a new track. PAC migration/activation, actual SMTP, installers, complete OLA and Phase9 acceptance retain their separate gates.

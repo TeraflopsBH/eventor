@@ -1,58 +1,65 @@
 <script setup lang="ts">
-import {nextTick,onMounted,ref} from "vue";
+import {nextTick,onBeforeUnmount,onMounted,ref,watch} from "vue";
 import {useI18n} from "vue-i18n";
 import {api,ApiError,type StaffCollaborationGrant} from "../../api";
 import {formatApiError} from "../../i18n/api-errors";
 import {formatDateTime} from "../../i18n/format";
 import PublishPartnerNotice from "./PublishPartnerNotice.vue";
+import PartnerIntroductions from "./PartnerIntroductions.vue";
 import BookingCollaborationProposal from "./BookingCollaborationProposal.vue";
 type Review=StaffCollaborationGrant & {projection:Record<string,unknown>;reviewFingerprint:string};
 const props=defineProps<{organizationId:string}>();
 const {t,locale}=useI18n();
 const heading=ref<HTMLElement|null>(null),reviewHeading=ref<HTMLElement|null>(null);
-const referenceInput=ref<HTMLInputElement|null>(null);
 const grants=ref<StaffCollaborationGrant[]|null>(null),review=ref<Review|null>(null);
 const offset=ref(0),next=ref<number|null>(null),busy=ref(false),error=ref(""),notice=ref(""),reason=ref("");
 const incoming=(grant:StaffCollaborationGrant)=>grant.granteeOrganizationId===props.organizationId;
 const partnerId=(grant:StaffCollaborationGrant)=>incoming(grant)?grant.grantorOrganizationId:grant.granteeOrganizationId;
-const partner=(grant:StaffCollaborationGrant)=>(incoming(grant)?grant.grantorDisplayName:grant.granteeDisplayName)??t("collaborationGrants.reference",{id:partnerId(grant)});
+const partner=(grant:StaffCollaborationGrant)=>(incoming(grant)?grant.grantorDisplayName:grant.granteeDisplayName??grant.granteeIntroduction?.displayName)??t("collaborationGrants.reference",{id:partnerId(grant)});
+let active=true,generation=0;
+const context=()=>({organizationId:props.organizationId,generation});
+const valid=(scope:ReturnType<typeof context>)=>active&&scope.generation===generation&&scope.organizationId===props.organizationId;
+function leave(){generation++;grants.value=null;review.value=null;reason.value="";error.value="";notice.value="";busy.value=false;}
 async function run(operation:()=>Promise<void>){
  if(busy.value)return;
- busy.value=true;error.value="";notice.value="";
+ const scope=context();busy.value=true;error.value="";notice.value="";
  try{await operation();}catch(failure){
+  if(!valid(scope))return;
   if(failure instanceof ApiError && [401,403].includes(failure.status)){grants.value=null;review.value=null;reason.value="";}
   if(failure instanceof ApiError && failure.status===409){review.value=null;reason.value="";}
   error.value=failure instanceof ApiError?formatApiError(failure,t):t("collaborationGrants.failed");
   if(failure instanceof ApiError && failure.status===409)error.value+=` ${t("collaborationGrants.reviewAgain")}`;
- }finally{busy.value=false;}
+ }finally{if(valid(scope))busy.value=false;}
 }
-async function loadList(page=0){const {data}=await api.listCollaborationGrants(props.organizationId,page);grants.value=data.grants;offset.value=page;next.value=data.nextOffset;}
+async function loadList(page=0){const scope=context();const {data}=await api.listCollaborationGrants(scope.organizationId,page);if(!valid(scope))return;grants.value=data.grants;offset.value=page;next.value=data.nextOffset;}
 function reload(page=0){review.value=null;reason.value="";void run(()=>loadList(page));}
 function open(grantId:string){void run(async()=>{
- review.value=null;reason.value="";review.value=(await api.readCollaborationGrant(grantId)).data;await nextTick();reviewHeading.value?.focus();
+ const scope=context();review.value=null;reason.value="";const {data}=await api.readCollaborationGrant(grantId);if(!valid(scope))return;review.value=data;await nextTick();if(valid(scope))reviewHeading.value?.focus();
 });}
 async function refreshAfterAction(grantId:string){
- const [listed,details]=await Promise.all([api.listCollaborationGrants(props.organizationId,offset.value),api.readCollaborationGrant(grantId)]);
- grants.value=listed.data.grants;next.value=listed.data.nextOffset;review.value=details.data;reason.value="";
+ const scope=context();const [listed,details]=await Promise.all([api.listCollaborationGrants(props.organizationId,offset.value),api.readCollaborationGrant(grantId)]);
+ if(!valid(scope))return;grants.value=listed.data.grants;next.value=listed.data.nextOffset;review.value=details.data;reason.value="";
 }
 function accept(){
  const selected=review.value;
  if(!selected?.canAccept || !selected.reviewFingerprint || busy.value || !window.confirm(t("collaborationGrants.acceptConfirm",{partner:partner(selected)})))return;
- void run(async()=>{await api.acceptCollaborationGrant(selected.grantId,selected.reviewFingerprint);await refreshAfterAction(selected.grantId);notice.value=t("collaborationGrants.accepted");});
+ void run(async()=>{const scope=context();await api.acceptCollaborationGrant(selected.grantId,selected.reviewFingerprint);if(!valid(scope))return;await refreshAfterAction(selected.grantId);if(valid(scope))notice.value=t("collaborationGrants.accepted");});
 }
 function proposed(grantId:string){
- void run(async()=>{await loadList(0);review.value=(await api.readCollaborationGrant(grantId)).data;});
+ void run(async()=>{const scope=context();await loadList(0);if(!valid(scope))return;const {data}=await api.readCollaborationGrant(grantId);if(valid(scope))review.value=data;});
 }
 function proposalDenied(failure:ApiError){
- grants.value=null;review.value=null;reason.value="";error.value=formatApiError(failure,t);
+ leave();error.value=formatApiError(failure,t);
 }
 function revoke(){
  const selected=review.value;
  if(!selected?.canRevoke || reason.value.trim().length<3 || busy.value || !window.confirm(t("collaborationGrants.revokeConfirm",{partner:partner(selected)})))return;
  const explanation=reason.value.trim();
- void run(async()=>{await api.revokeCollaborationGrant(selected.grantId,explanation);await refreshAfterAction(selected.grantId);notice.value=t("collaborationGrants.revoked");});
+ void run(async()=>{const scope=context();await api.revokeCollaborationGrant(selected.grantId,explanation);if(!valid(scope))return;await refreshAfterAction(selected.grantId);if(valid(scope))notice.value=t("collaborationGrants.revoked");});
 }
-onMounted(()=>{heading.value?.focus();reload();});
+watch(()=>props.organizationId,()=>{leave();reload();});
+onMounted(()=>{window.addEventListener("pagehide",leave);heading.value?.focus();reload();});
+onBeforeUnmount(()=>{active=false;leave();window.removeEventListener("pagehide",leave);});
 </script>
 <template>
  <section id="collaboration-grant-workspace" class="collaboration-grants panel" aria-labelledby="collaboration-heading" :aria-busy="busy">
@@ -61,9 +68,8 @@ onMounted(()=>{heading.value?.focus();reload();});
   <p v-if="error" role="alert" class="form-error">{{error}}</p><p v-if="notice" role="status">{{notice}}</p>
   <button type="button" class="button button-secondary" :disabled="busy" @click="reload()">{{t("collaborationGrants.reload")}}</button>
   <template v-if="grants">
-   <label>{{t("bookingProposal.ownReference")}}<input ref="referenceInput" :value="organizationId" readonly @focus="referenceInput?.select()"></label>
-   <p class="fine-print">{{t("bookingProposal.shareReferenceHelp")}}</p>
-   <fieldset :disabled="busy" class="proposal-controls"><BookingCollaborationProposal :organization-id="organizationId" @created="proposed" @denied="proposalDenied" /></fieldset>
+   <PartnerIntroductions :organization-id="organizationId" @denied="proposalDenied" />
+   <fieldset :disabled="busy" class="proposal-controls"><BookingCollaborationProposal :organization-id="organizationId" :disabled="busy" @created="proposed" @denied="proposalDenied" /></fieldset>
    <p v-if="!grants.length">{{t("collaborationGrants.empty")}}</p>
    <ul v-else class="grant-list" :aria-label="t('collaborationGrants.list')">
     <li v-for="grant in grants" :key="grant.grantId" :data-grant-id="grant.grantId" class="grant-card">
@@ -81,7 +87,7 @@ onMounted(()=>{heading.value?.focus();reload();});
    <h4 id="grant-review-heading" ref="reviewHeading" tabindex="-1">{{t("collaborationGrants.reviewTitle",{purpose:review.purpose})}}</h4>
    <dl>
     <dt>{{t("collaborationGrants.partner")}}</dt><dd>{{partner(review)}}</dd>
-    <dt>{{t("collaborationGrants.partnerReference")}}</dt><dd><code>{{partnerId(review)}}</code></dd>
+    <template v-if="review.granteeIntroduction"><dt>{{t("partnerIntroductions.sharedName")}}</dt><dd>{{review.granteeIntroduction.displayName}} · {{formatDateTime(review.granteeIntroduction.sharedAt,locale)}}</dd></template>
     <dt>{{t("collaborationGrants.scope")}}</dt><dd>{{t(`collaborationGrants.scopes.${review.scopeKind}`)}} · <code>{{review.bookingId??review.spaceId??review.venueId}}</code></dd>
     <dt>{{t("collaborationGrants.state")}}</dt><dd>{{t(`collaborationGrants.statuses.${review.status}`)}}</dd>
     <dt>{{t("collaborationGrants.validFrom")}}</dt><dd>{{formatDateTime(review.validFrom,locale)}}</dd>
