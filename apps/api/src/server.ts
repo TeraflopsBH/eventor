@@ -1,4 +1,5 @@
 import {projectBookingAmendmentFulfillmentReceipt,projectBookingAmendmentFulfillmentReview} from './booking-amendment-fulfillment.js';
+import { derivePartnerIntroductionToken, hashPartnerIntroductionToken, partnerIntroductionTokenPattern, projectPartnerIntroduction, projectPartnerIntroductionList, recoverPartnerIntroductionLink, projectBookingPartnerIntroductionReview, projectIntroducedCollaborationReceipt, type PartnerIntroductionIntent } from './partner-introductions.js';
 import {projectBookingAmendmentApprovalReview} from './booking-amendment-approval-review.js';
 import {projectBookingAmendmentRecipientReview,projectBookingAmendmentRecipientReceipt,projectBookingAmendmentRecipientHistory} from './booking-amendment-recipient-authorization.js';
 import {projectBookingOfferAgreement} from './booking-offer-agreement.js';
@@ -4542,6 +4543,128 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
       const result=await client.query<ResultRow>("SELECT eogp.propose_booking_collaboration($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid,$6::text,$7::timestamptz,$8::timestamptz) AS result",[...scope,grantId,input.granteeOrganizationId,purpose,input.validFrom,input.validUntil]);
       return (result.rows[0]?.result??{}) as Record<string,unknown>;
     },async client=>{await client.query("SELECT eogp.assert_booking_collaboration_proposal_permission($1::uuid,$2::uuid,$3::uuid)",scope);},201);
+  });
+
+  // Private identity introductions never replace the canonical grant or its
+  // independent recipient acceptance. Raw credentials stay outside the cache.
+  const partnerIntroductionParams={type:"object",additionalProperties:false,required:["introductionId"],properties:{introductionId:{type:"string",pattern:uuidPattern}}};
+  const partnerIntentProperties={
+    introductionToken:{type:"string",minLength:49,maxLength:49,pattern:partnerIntroductionTokenPattern},
+    proposalKind:{type:"string",enum:["booking_link","disruption_notice"]},purpose:{type:"string",minLength:1,maxLength:1000},
+    validFrom:{type:"string",format:"date-time"},validUntil:{type:["string","null"],format:"date-time"},
+  } as const;
+  const partnerIntentKeys=["introductionToken","proposalKind","purpose","validFrom","validUntil"] as const;
+  const partnerInput=(keys:readonly string[],queryKeys:readonly string[]=[],confirmation?:string)=>async(request:FastifyRequest)=>{
+    for(const [value,allowed] of [[request.body,keys],[request.query,queryKeys]] as const)if(value&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).some(key=>!allowed.includes(key)))throw new ApiError(400,'VALIDATION_FAILED','Unsupported partner introduction fields.');
+    if(confirmation&&(!request.body||typeof request.body!=='object'||(request.body as Record<string,unknown>)[confirmation]!==true))throw new ApiError(400,'VALIDATION_FAILED','Explicit partner introduction confirmation is required.');
+  };
+  const partnerHeaders=(reply:FastifyReply)=>reply.header("cache-control","no-store, private").header("referrer-policy","no-referrer").header("x-robots-tag","noindex, nofollow, noarchive");
+  function partnerCommandKey(request:FastifyRequest):string {
+    const key=request.headers['idempotency-key'];
+    if(typeof key!=='string'||key.length<8||key.length>200||/[\p{Cc}\p{Cs}]/u.test(key))throw new ApiError(400,'IDEMPOTENCY_KEY_REQUIRED','A valid Idempotency-Key header is required.');
+    // An integration might reuse a credential as its request key. Keep only a
+    // purpose-separated digest in the canonical cache and provenance nonce.
+    return createHash('sha256').update(JSON.stringify({purpose:'eventor:partner-command-key:v1',key}),'utf8').digest('hex');
+  }
+  function partnerProject<T>(project:()=>T):T {
+    try{return project();}catch{throw new ApiError(500,"PARTNER_INTRODUCTION_PROJECTION_INVALID","The private partner introduction could not be read.");}
+  }
+  function partnerCapabilityKey():Buffer {
+    const key=dependencies.bookingCapabilityKey;
+    if(!key||key.length!==32)throw new ApiError(503,"PARTNER_INTRODUCTION_KEY_UNAVAILABLE","Private partner links are not configured.");
+    return key;
+  }
+  function normalizePartnerIntent(body:PartnerIntroductionIntent):PartnerIntroductionIntent {
+    const purpose=body.purpose.trim();
+    if(!purpose||/[\p{Cc}\p{Cs}]/u.test(purpose)||!hashPartnerIntroductionToken(body.introductionToken)||purpose.includes(body.introductionToken))throw new ApiError(400,"VALIDATION_FAILED","Enter a proposal purpose without private partner credentials.");
+    let validFrom:string,validUntil:string|null;
+    try{validFrom=new Date(body.validFrom).toISOString();validUntil=body.validUntil===null?null:new Date(body.validUntil).toISOString();}
+    catch{throw new ApiError(400,"VALIDATION_FAILED","Enter an explicit valid proposal period.");}
+    if(validUntil!==null&&validUntil<=validFrom)throw new ApiError(400,"VALIDATION_FAILED","Enter an explicit valid proposal period.");
+    return{introductionToken:body.introductionToken,proposalKind:body.proposalKind,purpose,validFrom,validUntil};
+  }
+  server.get<{Params:OrganizationAccessParams;Querystring:{offset?:number}}>(`${organizationAccessPath}/partner-introductions`,{
+    preValidation:partnerInput([],['offset']),schema:{params:organizationInquiryParams,querystring:{type:"object",additionalProperties:false,properties:{offset:{type:"integer",minimum:0,maximum:100000}}}},
+  },(request,reply)=>{
+    const principal=registryPrincipal(request,request.params.organizationId);
+    return withRegistryRead(partnerHeaders(reply),principal,'SELECT eogp.read_partner_introductions($1::uuid,$2::uuid,$3::integer) AS result',[request.query.offset??0],
+      value=>partnerProject(()=>projectPartnerIntroductionList(value,principal.organizationId)));
+  });
+  type IssuePartnerIntroductionBody=JsonRequestBody<'/organizations/{organizationId}/partner-introductions','post'>;
+  server.post<{Params:OrganizationAccessParams;Body:IssuePartnerIntroductionBody}>(`${organizationAccessPath}/partner-introductions`,{
+    preValidation:partnerInput(['expiresAt','identitySharingConfirmed'],[],'identitySharingConfirmed'),schema:{params:organizationInquiryParams,headers:idempotencyHeaders,body:{type:"object",additionalProperties:false,required:['expiresAt','identitySharingConfirmed'],properties:{expiresAt:{type:"string",format:"date-time"},identitySharingConfirmed:{type:"boolean",const:true}}}},
+  },async(request,reply)=>{
+    partnerHeaders(reply);
+    const principal=registryPrincipal(request,request.params.organizationId),key=partnerCapabilityKey(),nonce=partnerCommandKey(request);
+    let expiresAt:string;try{expiresAt=new Date(request.body.expiresAt).toISOString();}catch{throw new ApiError(400,'VALIDATION_FAILED','Enter a finite introduction expiry.');}
+    const introductionToken=derivePartnerIntroductionToken(key,{...principal,expiresAt,nonce}),hash=hashPartnerIntroductionToken(introductionToken)!;
+    const authorize=async(client:PoolClient)=>{await client.query('SELECT eogp.assert_partner_introduction_receipt($1::uuid,$2::uuid,$3::text)',[principal.organizationId,principal.membershipId,hash]);};
+    const command=await runIdempotentCommand(dependencies,principal,'collaboration.partner_introduction.issue',nonce,{expiresAt,identitySharingConfirmed:true},async client=>{
+      const result=await client.query<ResultRow>('SELECT eogp.issue_partner_introduction($1::uuid,$2::uuid,$3::text,$4::text,$5::timestamptz) AS result',[principal.organizationId,principal.membershipId,hash,nonce,expiresAt]);
+      const receipt=partnerProject(()=>projectPartnerIntroduction(result.rows[0]?.result));
+      if(receipt.organizationId!==principal.organizationId||receipt.expiresAt!==expiresAt)throw new ApiError(500,'PARTNER_INTRODUCTION_PROJECTION_INVALID','Unexpected partner introduction issuance scope.');
+      return receipt;
+    },authorize,201,authorize);
+    const receipt=partnerProject(()=>projectPartnerIntroduction(command.body.data));
+    if(receipt.organizationId!==principal.organizationId||receipt.expiresAt!==expiresAt)throw new ApiError(500,'PARTNER_INTRODUCTION_PROJECTION_INVALID','Unexpected partner introduction receipt scope.');
+    return reply.code(command.status).send({data:{...receipt,introductionToken}});
+  });
+  server.post<{Params:{introductionId:string};Body:Record<string,never>}>('/partner-introductions/:introductionId/link',{
+    preValidation:partnerInput([]),schema:{params:partnerIntroductionParams,body:{type:'object',additionalProperties:false}},
+  },async(request,reply)=>{
+    partnerHeaders(reply);
+    const principal=registryPrincipal(request),key=partnerCapabilityKey(),introductionId=request.params.introductionId.toLowerCase(),client=await dependencies.pool.connect();
+    try{
+      await client.query('BEGIN');
+      await client.query("SELECT set_config('app.organization_id',$1,true),set_config('app.actor_membership_id',$2,true)",[principal.organizationId,principal.membershipId]);
+      const result=await client.query<ResultRow>('SELECT eogp.read_partner_introduction_link_material($1::uuid,$2::uuid,$3::uuid) AS result',[principal.organizationId,principal.membershipId,introductionId]);
+      const recovered=partnerProject(()=>recoverPartnerIntroductionLink(result.rows[0]?.result,key,{...principal,introductionId}));
+      await client.query('SELECT eogp.assert_partner_introduction_receipt($1::uuid,$2::uuid,$3::text)',[principal.organizationId,principal.membershipId,recovered.tokenHash]);
+      await client.query('COMMIT');return reply.send({data:recovered.link});
+    }catch(error){try{await client.query('ROLLBACK');}catch{/* Preserve the owning failure. */}throw databaseError(error);}finally{client.release();}
+  });
+  type RevokePartnerIntroductionBody=JsonRequestBody<'/partner-introductions/{introductionId}/revoke','post'>;
+  server.post<{Params:{introductionId:string};Body:RevokePartnerIntroductionBody}>('/partner-introductions/:introductionId/revoke',{
+    preValidation:partnerInput(['revocationConfirmed'],[],'revocationConfirmed'),schema:{params:partnerIntroductionParams,headers:idempotencyHeaders,body:{type:'object',additionalProperties:false,required:['revocationConfirmed'],properties:{revocationConfirmed:{type:'boolean',const:true}}}},
+  },async(request,reply)=>{
+    const principal=registryPrincipal(request),introductionId=request.params.introductionId.toLowerCase();
+    const nonce=partnerCommandKey(request);
+    const authorize=async(client:PoolClient)=>{await client.query('SELECT eogp.assert_partner_introduction_management_receipt($1::uuid,$2::uuid,$3::uuid)',[principal.organizationId,principal.membershipId,introductionId]);};
+    partnerHeaders(reply);
+    const command=await runIdempotentCommand(dependencies,principal,'collaboration.partner_introduction.revoke',nonce,{introductionId,revocationConfirmed:true},async client=>{
+      const result=await client.query<ResultRow>('SELECT eogp.revoke_partner_introduction($1::uuid,$2::uuid,$3::uuid) AS result',[principal.organizationId,principal.membershipId,introductionId]);
+      const receipt=partnerProject(()=>projectPartnerIntroduction(result.rows[0]?.result));
+      if(receipt.organizationId!==principal.organizationId||receipt.introductionId!==introductionId)throw new ApiError(500,'PARTNER_INTRODUCTION_PROJECTION_INVALID','Unexpected partner introduction revocation scope.');
+      return receipt;
+    },authorize,200,authorize);
+    return reply.code(command.status).send(command.body);
+  });
+  type PartnerIntroductionReviewBody=JsonRequestBody<'/bookings/{bookingId}/partner-introduction-review','post'>;
+  server.post<{Params:{bookingId:string};Body:PartnerIntroductionReviewBody}>('/bookings/:bookingId/partner-introduction-review',{
+    preValidation:partnerInput(partnerIntentKeys),schema:{params:bookingNoticeParams,body:{type:'object',additionalProperties:false,required:partnerIntentKeys,properties:partnerIntentProperties}},
+  },(request,reply)=>{
+    const principal=registryPrincipal(request),bookingId=request.params.bookingId.toLowerCase(),intent=normalizePartnerIntent(request.body),hash=hashPartnerIntroductionToken(intent.introductionToken)!;
+    return withRegistryRead(partnerHeaders(reply),principal,'SELECT eogp.preview_booking_partner_introduction($1::uuid,$3::uuid,$2::uuid,$4::text,$5::text,$6::text,$7::timestamptz,$8::timestamptz) AS result',
+      [bookingId,hash,intent.proposalKind,intent.purpose,intent.validFrom,intent.validUntil],value=>partnerProject(()=>projectBookingPartnerIntroductionReview(value,{organizationId:principal.organizationId,bookingId,intent})));
+  });
+  type IntroducedCollaborationBody=JsonRequestBody<'/bookings/{bookingId}/introduced-collaboration-grants','post'>;
+  server.post<{Params:{bookingId:string};Body:IntroducedCollaborationBody}>('/bookings/:bookingId/introduced-collaboration-grants',{
+    preValidation:partnerInput([...partnerIntentKeys,'reviewFingerprint','proposalConfirmed'],[],'proposalConfirmed'),schema:{params:bookingNoticeParams,headers:idempotencyHeaders,body:{type:'object',additionalProperties:false,required:[...partnerIntentKeys,'reviewFingerprint','proposalConfirmed'],properties:{...partnerIntentProperties,reviewFingerprint:recipientFingerprint,proposalConfirmed:{type:'boolean',const:true}}}},
+  },async(request,reply)=>{
+    const principal=registryPrincipal(request),bookingId=request.params.bookingId.toLowerCase(),intent=normalizePartnerIntent(request.body),hash=hashPartnerIntroductionToken(intent.introductionToken)!;
+    const nonce=partnerCommandKey(request);
+    const {introductionToken:privateCredential,...meaning}=intent;void privateCredential;
+    const requestMeaning={bookingId,...meaning,introductionHash:hash,reviewFingerprint:request.body.reviewFingerprint,proposalConfirmed:true};
+    let freshEffect=false;
+    const authorize=async(client:PoolClient,fresh:boolean)=>{await client.query('SELECT eogp.assert_introduced_collaboration_receipt($1::uuid,$2::uuid,$3::uuid,$4::text,$5::text,$6::boolean)',[principal.organizationId,bookingId,principal.membershipId,intent.proposalKind,nonce,fresh]);};
+    partnerHeaders(reply);
+    const command=await runIdempotentCommand(dependencies,principal,'booking.collaboration.introduced.propose',nonce,requestMeaning,async client=>{
+      const result=await client.query<ResultRow>('SELECT eogp.propose_booking_partner_introduction($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::text,$6::text,$7::text,$8::timestamptz,$9::timestamptz,$10::text,$11::text) AS result',
+        [principal.organizationId,bookingId,principal.membershipId,randomUUID(),hash,intent.proposalKind,intent.purpose,intent.validFrom,intent.validUntil,request.body.reviewFingerprint,nonce]);
+      const projected=partnerProject(()=>projectIntroducedCollaborationReceipt(result.rows[0]?.result,{organizationId:principal.organizationId,bookingId,intent}));
+      freshEffect=projected.freshEffect;return projected.receipt;
+    },client=>authorize(client,false),201,client=>authorize(client,freshEffect));
+    return reply.code(command.status).send(command.body);
   });
 
   type BookingDisruptionSharingBody=JsonRequestBody<"/bookings/{bookingId}/disruption-sharing-grants","post">;

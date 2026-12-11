@@ -3898,6 +3898,194 @@ paths:
         '422': { $ref: '#/components/responses/UnprocessableEntity' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '500': { $ref: '#/components/responses/InternalServerError' }
+  "/organizations/{organizationId}/partner-introductions":
+    get:
+      tags: [Collaboration]
+      operationId: listPartnerIntroductions
+      summary: "Read this organization's private partner introductions"
+      description: "Requires current selected-organization collaboration.manage. Returns captured identity and validity/history hints only; no raw link, hash or derivation material. Read is audited."
+      security: [{ StaffSession: [] }]
+      parameters:
+        - $ref: '#/components/parameters/POrganizationId'
+        - { in: query, name: offset, schema: { type: integer, minimum: 0, maximum: 100000, default: 0 } }
+      responses:
+        '200':
+          description: "Private introduction history."
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [organizationId, introductions, nextOffset]
+                    properties:
+                      organizationId: { type: string, format: uuid }
+                      introductions: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/PartnerIntroduction' } }
+                      nextOffset: { type: [integer, 'null'], minimum: 0 }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+    post:
+      tags: [Collaboration]
+      operationId: issuePartnerIntroduction
+      summary: "Explicitly share this organization's captured partner identity"
+      description: "Requires current organization collaboration.manage, explicit identity-sharing confirmation and a finite future expiry. Supplies identity only; grants no membership, source access or acceptance. Raw credential is purpose-derived with the configured capability key and returned only after original-issuer authorization; stored responses/history contain no raw credential. Current authority and validity are rechecked after response storage."
+      security: [{ StaffSession: [], StaffCsrf: [] }]
+      parameters:
+        - $ref: '#/components/parameters/POrganizationId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expiresAt, identitySharingConfirmed]
+              properties:
+                expiresAt: { type: string, format: date-time }
+                identitySharingConfirmed: { type: boolean, const: true }
+      responses:
+        '201':
+          description: "Private introduction link material for the authorized issuer."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PartnerIntroductionLinkEnvelope' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  "/partner-introductions/{introductionId}/link":
+    post:
+      tags: [Collaboration]
+      operationId: recoverPartnerIntroductionLink
+      summary: "Recover the original issuer's current private introduction link"
+      description: "Requires current original-issuer collaboration.manage and an unexpired, unrevoked introduction in the selected organization. Re-derives the same credential and verifies its stored hash; key mismatch fails closed. No new introduction or grant is created. Read is audited."
+      security: [{ StaffSession: [], StaffCsrf: [] }]
+      parameters:
+        - { in: path, name: introductionId, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false }
+      responses:
+        '200':
+          description: "The same private link, without storing raw credentials."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PartnerIntroductionLinkEnvelope' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  "/partner-introductions/{introductionId}/revoke":
+    post:
+      tags: [Collaboration]
+      operationId: revokePartnerIntroduction
+      summary: "Stop new uses of a private partner introduction"
+      description: "Requires current selected-organization collaboration.manage, including cached replies and final response storage. Preserves the first revocation actor/time and all history. Does not revoke, accept or undo a separate canonical collaboration grant."
+      security: [{ StaffSession: [], StaffCsrf: [] }]
+      parameters:
+        - { in: path, name: introductionId, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [revocationConfirmed]
+              properties:
+                revocationConfirmed: { type: boolean, const: true }
+      responses:
+        '200':
+          description: "Retained introduction metadata with its first revocation."
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/PartnerIntroduction' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  "/bookings/{bookingId}/partner-introduction-review":
+    post:
+      tags: [Collaboration]
+      operationId: previewBookingPartnerIntroduction
+      summary: "Review the exact recipient identity and proposed booking collaboration"
+      description: "Requires current organization collaboration.manage and exact booking.manage before resolving one presented opaque introduction. Reads only its explicitly shared captured identity/validity, without a directory or recipient tenant-context switch. The actor/book/kind/purpose/period fingerprint is concurrency evidence, not authority. Audit only: no consumption, proposal or acceptance."
+      security: [{ StaffSession: [], StaffCsrf: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PBookingId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PartnerIntroductionProposalIntent' }
+      responses:
+        '200':
+          description: "Minimal exact recipient and grant-intent review."
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/BookingPartnerIntroductionReview' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  "/bookings/{bookingId}/introduced-collaboration-grants":
+    post:
+      tags: [Collaboration]
+      operationId: proposeIntroducedBookingCollaboration
+      summary: "Explicitly propose the reviewed canonical booking grant"
+      description: "Requires both current source authorities, the exact introduction credential/fingerprint and explicit proposal confirmation. Delegates only the existing booking.event.link or booking.disruption.read proposal with empty projection; recipient acceptance remains separate. Fresh use serializes against revocation and rechecks expiry/authority after waits and response storage. Retained committed proposal recovery requires current receipt authority without borrowing fresh authority from an expired/revoked introduction. Raw credentials/private markers never enter stored/public receipts. Legacy UUID-based proposal contracts remain compatible."
+      security: [{ StaffSession: [], StaffCsrf: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PBookingId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PartnerIntroductionProposalRequest' }
+      responses:
+        '201':
+          description: "Canonical proposal receipt; read grant detail for its current lifecycle."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CollaborationGrantEnvelope' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
   "/collaboration-grants/{grantId}":
     get:
       tags: ["Collaboration"]
@@ -13869,6 +14057,69 @@ components:
       properties:
         resolutionKind: { type: string, enum: [relocate, amend_booking, postpone, cancel_event, unresolved] }
         notes: { type: string, maxLength: 4000 }
+    PartnerIntroduction:
+      type: object
+      required: [introductionId, organizationId, capturedName, issuedAt, expiresAt, revokedAt, canRecover, canRevoke]
+      properties:
+        introductionId: { type: string, format: uuid }
+        organizationId: { type: string, format: uuid }
+        capturedName: { type: string, minLength: 1, description: "Organization name deliberately shared at issuance; not a live directory result." }
+        issuedAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        revokedAt: { type: [string, 'null'], format: date-time }
+        canRecover: { type: boolean, description: "Original-issuer/current-validity hint; recovery rechecks current authority." }
+        canRevoke: { type: boolean, description: "Current state hint under the authorized organization manager; never authority by itself." }
+    PartnerIntroductionLinkEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          allOf:
+            - $ref: '#/components/schemas/PartnerIntroduction'
+            - type: object
+              required: [introductionToken]
+              properties:
+                introductionToken: { type: string, minLength: 49, maxLength: 49, pattern: '^evpi1_[A-Za-z0-9_-]{43}$', description: "Private identity-only credential; returned live to the authorized issuer, never stored in command responses/history." }
+    PartnerIntroductionProposalIntent:
+      type: object
+      additionalProperties: false
+      required: [introductionToken, proposalKind, purpose, validFrom, validUntil]
+      properties:
+        introductionToken: { type: string, minLength: 49, maxLength: 49, pattern: '^evpi1_[A-Za-z0-9_-]{43}$' }
+        proposalKind: { type: string, enum: [booking_link, disruption_notice] }
+        purpose: { type: string, minLength: 1, maxLength: 1000 }
+        validFrom: { type: string, format: date-time }
+        validUntil: { type: [string, 'null'], format: date-time }
+    PartnerIntroductionProposalRequest:
+      type: object
+      additionalProperties: false
+      required: [introductionToken, proposalKind, purpose, validFrom, validUntil, reviewFingerprint, proposalConfirmed]
+      properties:
+        introductionToken: { type: string, minLength: 49, maxLength: 49, pattern: '^evpi1_[A-Za-z0-9_-]{43}$' }
+        proposalKind: { type: string, enum: [booking_link, disruption_notice] }
+        purpose: { type: string, minLength: 1, maxLength: 1000 }
+        validFrom: { type: string, format: date-time }
+        validUntil: { type: [string, 'null'], format: date-time }
+        reviewFingerprint: { type: string, pattern: '^[a-f0-9]{64}$' }
+        proposalConfirmed: { type: boolean, const: true }
+    BookingPartnerIntroductionReview:
+      type: object
+      additionalProperties: false
+      required: [introductionId, recipientOrganizationId, recipientDisplayName, sharedAt, expiresAt, bookingId, bookingCode, proposalKind, purpose, validFrom, validUntil, allowedActions, reviewFingerprint]
+      properties:
+        introductionId: { type: string, format: uuid }
+        recipientOrganizationId: { type: string, format: uuid, description: "Internal party binding; the staff workflow uses the captured name, not typed UUIDs." }
+        recipientDisplayName: { type: string, minLength: 1 }
+        sharedAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        bookingId: { type: string, format: uuid }
+        bookingCode: { type: string, minLength: 1 }
+        proposalKind: { type: string, enum: [booking_link, disruption_notice] }
+        purpose: { type: string, minLength: 1, maxLength: 1000 }
+        validFrom: { type: string, format: date-time }
+        validUntil: { type: [string, 'null'], format: date-time }
+        allowedActions: { type: array, minItems: 1, maxItems: 1, items: { type: string, enum: [booking.event.link, booking.disruption.read] } }
+        reviewFingerprint: { type: string, pattern: '^[a-f0-9]{64}$', description: "Exact actor/book/introduction/grant-intent evidence, never authority." }
     StaffCollaborationGrant:
       type: object
       additionalProperties: false
@@ -13879,6 +14130,14 @@ components:
         granteeOrganizationId: { type: string, format: uuid }
         grantorDisplayName: { type: [string, 'null'], description: "Name published at proposal; null for uncaptured legacy grants." }
         granteeDisplayName: { type: [string, 'null'], description: "Name published at acceptance; null before acceptance or for uncaptured legacy grants." }
+        granteeIntroduction:
+          type: [object, 'null']
+          additionalProperties: false
+          required: [displayName, sharedAt]
+          description: "Separate name deliberately shared through a private introduction; never fabricates acceptance or rewrites its captured name. Null for legacy proposals."
+          properties:
+            displayName: { type: string, minLength: 1 }
+            sharedAt: { type: string, format: date-time }
         canAccept: { type: boolean, description: "Current party/state/window hint; the command rechecks authority." }
         canRevoke: { type: boolean, description: "Current grantor/state hint; the command rechecks authority." }
         canPublishBookingNotice: { type: boolean, description: "Detail-only source publication hint requiring both current source authorities and an effective exact public-notice grant; the command independently rechecks. No source records are read to compute this hint." }

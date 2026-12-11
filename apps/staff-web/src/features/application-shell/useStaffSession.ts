@@ -17,10 +17,11 @@ interface StaffSessionDependencies {
   applyLocale: (locale: string) => void;
   applyWorkspaces: (workspaces: StaffTab[]) => void;
   organizationSwitchPath?: () => string;
+  clearPrivateContinuation?: () => void;
 }
 
 export function useStaffSession({
-  api, busy, pageError, pageNotice, clearMessages, resetWorkspace, translate, applyLocale, applyWorkspaces, organizationSwitchPath,
+  api, busy, pageError, pageNotice, clearMessages, resetWorkspace, translate, applyLocale, applyWorkspaces, organizationSwitchPath, clearPrivateContinuation,
 }: StaffSessionDependencies) {
   const principal = ref<Principal | null>(null);
   const loadingSession = ref(true);
@@ -37,7 +38,9 @@ export function useStaffSession({
 
   function showError(error: unknown): void {
     if (error instanceof ApiError) {
+      if (error.status === 403) clearPrivateContinuation?.();
       if (error.code === "UNAUTHENTICATED") {
+        if (principal.value) clearPrivateContinuation?.();
         principal.value = null;
         resetWorkspace();
         pageError.value = translate("auth.sessionExpired");
@@ -74,6 +77,7 @@ export function useStaffSession({
 
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
+        if (principal.value) clearPrivateContinuation?.();
         principal.value = null;
       } else {
         showError(error);
@@ -151,10 +155,20 @@ export function useStaffSession({
       await api.switchStaffOrganization(organizationId);
       principal.value=null;resetWorkspace();
       const target=organizationSwitchPath?.()??"/";
-      window.location.replace(target.startsWith("/")&&!target.startsWith("//")?target:"/");
+      const safeTarget=target.startsWith("/")&&!target.startsWith("//")?target:"/";
+      const destination=new URL(safeTarget,window.location.origin);
+      // A new fragment on the same path is only a same-document navigation.
+      // Every workspace change must rebuild the session and scoped components.
+      if(destination.pathname===window.location.pathname && destination.search===window.location.search){
+        window.history.replaceState(null,"",safeTarget);
+        window.location.reload();
+      }else window.location.replace(safeTarget);
     } catch(error){showError(error);busy.value=false;}
   }
   async function signOut(): Promise<void> {
+    clearPrivateContinuation?.();
+    principal.value = null;
+    resetWorkspace();
     clearMessages();
     busy.value = true;
     try {

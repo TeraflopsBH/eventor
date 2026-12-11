@@ -29,10 +29,13 @@ for(const engine of [chromium,firefox]){
   await adminPage.getByRole('button',{name:'Guest Registry',exact:true}).waitFor();
   await adminPage.getByRole('button',{name:'Settings',exact:true}).click();
   await adminPage.getByRole('button',{name:'Organization access',exact:true}).click();
+  await adminPage.getByLabel('Member name',{exact:true}).fill('Demo');await adminPage.getByRole('button',{name:'Find members',exact:true}).click();
   const memberRow=adminPage.getByRole('row').filter({hasText:'Demo platform administrator'});
   await memberRow.getByText('Access managed by the host administrator',{exact:true}).waitFor();
   assert.equal(await memberRow.getByRole('button',{name:'Suspend access',exact:true}).count(),0);
-  const directory=(await(await admin.request.get(`${base}/api/organizations/${orgA}/memberships`)).json()).data.members;
+  const adminCsrf=(await admin.cookies()).find(cookie=>cookie.name==='__Host-eventor_csrf').value;
+  const found=await admin.request.post(`${base}/api/organizations/${orgA}/memberships/search`,{headers:{origin:base,'x-csrf-token':adminCsrf},data:{query:'Demo',offset:0}});assert.equal(found.status(),200);
+  const directory=(await found.json()).data.members;
   assert.equal(directory.find(member=>member.displayName==='Demo multi-workspace organizer').hostManaged,false);
   assert.equal(directory.find(member=>member.displayName==='Demo platform administrator').hostManaged,true);
   const ordinaryRow=adminPage.getByRole('row').filter({hasText:'Demo multi-workspace organizer'});

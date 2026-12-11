@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import BookingAmendmentFulfillmentPage from './features/booking-amendment-fulfillment/BookingAmendmentFulfillmentPage.vue';
+import PartnerIntroductionPage from "./features/collaboration/PartnerIntroductionPage.vue";
+import { consumePartnerIntroduction, partnerIntroductionPath, partnerIntroductionResumePath } from "./features/collaboration/partner-introduction-link";
 import { storedStaffLocale } from "./i18n/staff-locale";
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import type { SupportedLocale } from "./i18n";
 import BookingAmendmentApprovalPage from './features/booking-amendment-approvals/BookingAmendmentApprovalPage.vue';
@@ -48,6 +50,13 @@ const localeOptions: Array<{ value: SupportedLocale; label: string }> = [
   { value: "en", label: "English" },
 ];
 
+const isPartnerIntroductionPage = window.location.pathname.replace(/\/$/, "") === partnerIntroductionPath;
+const privateIntroduction = consumePartnerIntroduction(window.location, window.history);
+const introductionToken = ref(privateIntroduction.token);
+const introductionInvalid = ref(privateIntroduction.invalid);
+function clearPrivateContinuation() { introductionToken.value = null; introductionInvalid.value = false; }
+function restoredPrivatePage(event: PageTransitionEvent) { if (isPartnerIntroductionPage && event.persisted) window.location.reload(); }
+function introductionDenied(failure: import("./api").ApiError) { clearPrivateContinuation(); showError(failure); }
 const fulfillmentPath=window.location.pathname.match(/^\/staff\/booking-offers\/([0-9a-fA-F-]{36})\/fulfillment\/?$/);
 const fulfillmentOfferId=fulfillmentPath?.[1]?.toLowerCase()??null;
 const approvalPath=window.location.pathname.match(/^\/staff\/booking-offers\/([0-9a-fA-F-]{36})\/approval\/?$/);
@@ -74,7 +83,8 @@ const staffSessionState = useStaffSession({
   resetWorkspace: () => resetWorkspace(),
   translate,
   applyLocale: (value) => { locale.value = value as SupportedLocale; },
-  organizationSwitchPath:()=>fulfillmentOfferId?'/staff/booking-offers/'+encodeURIComponent(fulfillmentOfferId)+'/fulfillment'+(approvalIssueId?'?issueId='+encodeURIComponent(approvalIssueId):''):approvalOfferId?'/staff/booking-offers/'+encodeURIComponent(approvalOfferId)+'/approval'+(approvalIssueId?'?issueId='+encodeURIComponent(approvalIssueId):''):'/',
+  clearPrivateContinuation,
+  organizationSwitchPath:()=>isPartnerIntroductionPage?partnerIntroductionResumePath(introductionToken.value):fulfillmentOfferId?'/staff/booking-offers/'+encodeURIComponent(fulfillmentOfferId)+'/fulfillment'+(approvalIssueId?'?issueId='+encodeURIComponent(approvalIssueId):''):approvalOfferId?'/staff/booking-offers/'+encodeURIComponent(approvalOfferId)+'/approval'+(approvalIssueId?'?issueId='+encodeURIComponent(approvalIssueId):''):'/',
   applyWorkspaces: (workspaces) => {
     if (!workspaces.includes(activeTab.value) || activeTab.value === "delivery") activeTab.value = workspaces.find(tab => tab !== "delivery") ?? "settings";
   },
@@ -169,7 +179,7 @@ const organizerEventState = useOrganizerEvents({
 });
 const organizerEventsWorkspace = { ...organizerEventState, busy };
 watch(staffSessionState.loadingSession, (loading) => {
-  if (loading || !principal.value) return;
+  if (loading || !principal.value || isPartnerIntroductionPage || approvalOfferId || fulfillmentOfferId) return;
   const initialLoad = {
     events: organizerEventState.refresh,
     inquiries: openInquiryWorkspace,
@@ -262,10 +272,12 @@ async function openBookingDraft(): Promise<void> {
 
 
 onMounted(() => {
+  if (isPartnerIntroductionPage) { window.addEventListener("pagehide", clearPrivateContinuation); window.addEventListener("pageshow", restoredPrivatePage); }
   if (!isPublicOfferPage && !isPublicBookingFormPage && !isGuestInvitationPage
       && !isPublicBookingCancellationRequestPage && !isPublicBookingCancellationStatusPage) void refreshSession();
 });
 
+onBeforeUnmount(() => { clearPrivateContinuation(); window.removeEventListener("pagehide", clearPrivateContinuation); window.removeEventListener("pageshow", restoredPrivatePage); });
 </script>
 
 
@@ -275,8 +287,9 @@ onMounted(() => {
   <GuestInvitationPage v-else-if="isGuestInvitationPage" />
   <PublicBookingCancellationPage v-else-if="isPublicBookingCancellationRequestPage" mode="request" />
   <PublicBookingCancellationPage v-else-if="isPublicBookingCancellationStatusPage" mode="status" />
-  <StaffApplicationShell v-else :workspace="staffShellWorkspace" :focused-view="!!approvalOfferId||!!fulfillmentOfferId">
-    <BookingAmendmentFulfillmentPage v-if="fulfillmentOfferId&&principal" :key="principal.organizationId+principal.membershipId" :organization-id="principal.organizationId" :membership-id="principal.membershipId" :offer-id="fulfillmentOfferId" :issue-id="approvalIssueId" :disabled="busy" @busy="busy=$event"/>
+  <StaffApplicationShell v-else :workspace="staffShellWorkspace" :focused-view="isPartnerIntroductionPage||!!approvalOfferId||!!fulfillmentOfferId">
+    <PartnerIntroductionPage v-if="isPartnerIntroductionPage && principal" :key="principal.organizationId+principal.membershipId" :organization-id="principal.organizationId" :token="introductionToken" :invalid="introductionInvalid" :can-manage="staffSessionState.canManageCollaboration.value" :disabled="busy" @denied="introductionDenied" />
+    <BookingAmendmentFulfillmentPage v-else-if="fulfillmentOfferId&&principal" :key="principal.organizationId+principal.membershipId" :organization-id="principal.organizationId" :membership-id="principal.membershipId" :offer-id="fulfillmentOfferId" :issue-id="approvalIssueId" :disabled="busy" @busy="busy=$event"/>
     <BookingAmendmentApprovalPage v-else-if="approvalOfferId&&principal" :key="principal.organizationId+principal.membershipId" :organization-id="principal.organizationId" :membership-id="principal.membershipId" :offer-id="approvalOfferId" :issue-id="approvalIssueId" :disabled="busy" @busy="busy=$event"/>
     <EmailDeliveryView v-else-if="activeTab === 'delivery'" :workspace="emailDeliveryWorkspace" />
     <EventGuestListView v-else-if="activeTab === 'event-guests'" :organization-id="principal?.organizationId ?? ''" />
