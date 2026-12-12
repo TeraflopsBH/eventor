@@ -1,6 +1,6 @@
 # Codex Project Handoff — EVENTOR
 
-> **Resumed 2026-12-05:** [Current project state](PROJECT_STATE.md) owns the verified application baseline and live integration checkpoint; [resume](development/RESUME.md) owns continuation rules. Historical SHA, pending CI, budget and branch instructions below are superseded. Continue the existing amendment agreement/approval/replacement sequence; do not replay merged work. Preview remains off. ADR0025/R1–R9 design approval does not activate future governance grants.
+> **Resumed 2026-12-05:** [Current project state](PROJECT_STATE.md) owns the verified application baseline and live integration checkpoint; [resume](development/RESUME.md) owns continuation rules. Historical SHA, pending CI, budget and branch instructions below are superseded. Continue the current bounded workflow recorded there; the supported first date-only amendment is integrated. Do not replay merged work. Preview remains off. ADR0025/R1–R9 design approval does not activate future governance grants.
 
 
 > **Documentation harmonization — 2026-11-27:** [Authority register](DOCUMENTATION_AUTHORITY.md) and [ADR index](decisions/README.md) govern document navigation. PR #239 design integration passed post-merge CI at `3941f872`; this does not replace the actual development checkpoint. Follow current checkout/issue evidence, preserve the established sequence and do not replay historical resumption instructions.
