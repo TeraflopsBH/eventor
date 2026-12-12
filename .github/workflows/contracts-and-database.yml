@@ -413,6 +413,14 @@ jobs:
       - name: Seed an isolated event for organization access browser acceptance
         run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/organization_access_browser_fixture.sql
 
+      - name: Verify explicit event-role expiry and retained grant history
+        run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/event_role_expiry_commands.sql
+
+      - name: Verify event-role expiry and issuer authority after waits
+        env:
+          EVENTOR_ROLE_EXPIRY_SYNTHETIC: '1'
+        run: node apps/api/scripts/event-role-expiry-postgres-smoke.mjs
+
       - name: Verify organization access administration and retries in Chromium and Firefox
         env:
           EVENTOR_ACCESS_BROWSER_BASE_URL: http://localhost:4173

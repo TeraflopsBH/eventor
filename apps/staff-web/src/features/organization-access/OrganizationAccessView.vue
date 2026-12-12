@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { generatedReferenceCode } from "../../reference-code";
 import { formatDateTime } from "../../i18n/format";
-import { computed, onMounted, reactive, ref } from "vue";
+import { unambiguousZonedLocalDateTimeToIso } from "../../local-date-time";
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   api, ApiError, type OrganizationAccessGrant, type OrganizationAccessMember,
@@ -10,6 +11,8 @@ import {
 import { formatApiError } from "../../i18n/api-errors";
 
 const props = defineProps<{ organizationId: string }>();
+let active = true;
+onBeforeUnmount(() => { active = false; });
 const { t, locale } = useI18n();
 const roles = ref<OrganizationAccessRole[]>([]);
 const permissions = ref<OrganizationPermission[]>([]);
@@ -24,7 +27,8 @@ const error = ref("");
 const showRoleForm = ref(false);
 const grantMember = ref<OrganizationAccessMember | null>(null);
 const events = ref<{ eventId: string; eventCode: string; title: string }[]>([]);
-const grantDraft = reactive({ roleId: "", eventId: "" });
+const grantDraft = reactive({ roleId: "", eventId: "", limited: false, expires: "" });
+const grantTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const eventRoles = computed(() => roles.value.filter((role) => role.scope === "event" && !role.retiredAt));
 const notice = ref("");
 const permissionFilter = ref("");
@@ -163,7 +167,7 @@ async function openGrant(member: OrganizationAccessMember): Promise<void> {
   grantMember.value = null;
   try {
     events.value = (await api.listOrganizationAccessEvents(props.organizationId)).data;
-    Object.assign(grantDraft, { roleId: "", eventId: "" });
+    Object.assign(grantDraft, { roleId: "", eventId: "", limited: false, expires: "" });
     grantMember.value = member;
   } catch (failure) {
     showFailure(failure);
@@ -173,8 +177,18 @@ async function openGrant(member: OrganizationAccessMember): Promise<void> {
 }
 
 async function changeGrant(member: OrganizationAccessMember, grant?: OrganizationAccessGrant): Promise<void> {
-  if (busy.value) return;
+  if (!active || busy.value) return;
   if (grant && !window.confirm(t("organizationAccess.confirmRevoke", { role: grant.roleName, member: member.displayName }))) return;
+  let expiresAt: string | null = null;
+  if (!grant && grantDraft.limited) {
+    try {
+      expiresAt = unambiguousZonedLocalDateTimeToIso(grantDraft.expires, grantTimezone);
+      if (Date.parse(expiresAt) <= Date.now()) throw new Error("Past expiry");
+    } catch {
+      error.value = t("organizationAccess.invalidExpiry");
+      return;
+    }
+  }
   busy.value = true;
   error.value = "";
   notice.value = "";
@@ -182,15 +196,17 @@ async function changeGrant(member: OrganizationAccessMember, grant?: Organizatio
     if (grant) {
       await api.revokeMemberEventRole(props.organizationId, member.membershipId, grant.grantId);
     } else {
-      await api.grantMemberEventRole(props.organizationId, member.membershipId, grantDraft.roleId, grantDraft.eventId);
+      await api.grantMemberEventRole(props.organizationId, member.membershipId, grantDraft.roleId, grantDraft.eventId, expiresAt);
     }
+    if (!active) return;
     const { data } = await api.listOrganizationAccessMembers(props.organizationId, offset.value, appliedMemberQuery.value);
+    if (!active) return;
     members.value = data.members;
     nextOffset.value = data.nextOffset;
     grantMember.value = null;
     notice.value = t(grant ? "organizationAccess.grantRevoked" : "organizationAccess.grantSaved");
   } catch (failure) {
-    showFailure(failure);
+    if (active) showFailure(failure);
   } finally {
     busy.value = false;
   }
@@ -272,6 +288,11 @@ onMounted(() => { void load(0); });
             <option value="" disabled>{{ t("organizationAccess.chooseEvent") }}</option>
             <option v-for="event in events" :key="event.eventId" :value="event.eventId">{{ event.title }} ({{ event.eventCode }})</option>
           </select>
+        <label class="grant-limit"><input v-model="grantDraft.limited" type="checkbox" :disabled="busy" @change="error = ''"> {{ t("organizationAccess.limitGrant") }}</label>
+        <label v-if="grantDraft.limited" for="member-grant-expiry">{{ t("organizationAccess.grantExpiry", { timezone: grantTimezone }) }}</label>
+        <input v-if="grantDraft.limited" id="member-grant-expiry" v-model="grantDraft.expires" type="datetime-local" required
+          :disabled="busy" aria-describedby="member-grant-expiry-help" @input="error = ''">
+        <p id="member-grant-expiry-help">{{ t(grantDraft.limited ? "organizationAccess.expiryHelp" : "organizationAccess.noExpiryHelp") }}</p>
         <button class="button button-primary" type="submit" :disabled="busy || !grantDraft.roleId || !grantDraft.eventId">
           {{ t("organizationAccess.saveGrant") }}
         </button>
@@ -325,6 +346,8 @@ onMounted(() => { void load(0); });
 .access-pagination { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 summary { cursor: pointer; }
 .event-role-form { display: grid; gap: 0.75rem; margin-block: 0.75rem; }
+.event-role-form .grant-limit { display:flex;align-items:center;gap:.5rem; }
+.grant-limit input { inline-size:auto;margin:0; }
 .event-role-permissions { max-block-size: 16rem; overflow: auto; }
 .event-role-permissions label { display: block; padding-block: 0.25rem; }
 .event-role-permissions input { inline-size: auto; }

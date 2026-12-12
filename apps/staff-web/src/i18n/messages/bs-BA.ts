@@ -1507,6 +1507,11 @@ export default {
     },
   },
   organizationAccess: {
+    limitGrant: "Automatski završi pristup",
+    grantExpiry: "Pristup završava ({timezone})",
+    expiryHelp: "U odabrano vrijeme završava samo ova dodjela uloge. Druge dodjele i članstvo ostaju nepromijenjeni. Za promjenu završetka trenutne dodjele prvo je opozovite, a zatim napravite novu.",
+    noExpiryHelp: "Ova dodjela nema automatski završetak. Možete je zasebno opozvati.",
+    invalidExpiry: "Odaberite buduće vrijeme završetka koje se pojavljuje samo jednom u prikazanoj vremenskoj zoni.",
     memberSearch: "Ime člana",
     findMembers: "Pronađi članove",
     hostManaged: "Pristupom upravlja administrator sistema",
