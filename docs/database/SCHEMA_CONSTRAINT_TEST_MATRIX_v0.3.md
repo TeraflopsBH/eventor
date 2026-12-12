@@ -307,7 +307,7 @@ Require real customer acknowledgement and independent canonical approvals, expli
 
 `booking-amendment-fulfillment-smoke.mjs --synthetic-only` owns native HTTP apply/recovery, current cancellation, stale request denial, full response-storage rollback and observed natural confirmer expiry after physical replacement. `run-booking-amendment-fulfillment-acceptance.sh` owns genuine customer/independent-approver/confirmer browser flow, unchecked explicit apply, uncertain same-key/request recovery, retained reload and Bosnian mobile terms. These test requirements and script presence alone grant no acceptance; current verified receipts and remaining gaps belong to project state.
 
-### Existing-account staff invitation journey (forward250 candidate)
+### Existing-account staff invitation journey (verified forward250 / PR311)
 
 `staff_membership_invitation_commands.sql` covers immutable captured identity and authored-address replacement, unknown accounts staying unknown after later creation, alias privacy, every existing membership state, review/context binding, audit rollback, exact acceptance recovery after issuer loss and membership suspension/revocation, bounded attempts and private table/helper ACLs. `staff-invitation-postgres-smoke.mjs` observes actual blocker PIDs and natural invitation/session/issuer expiry, committed revocation, a late audit-write deadline and concurrent exact acceptance: denied writes leave no membership/accepted receipt/audit; one concurrent submission creates one membership/audit and no role. Its synthetic ciphertext uses the test API's actual tenant contact key so retained fixtures remain readable through the ordinary manager projection.
 
