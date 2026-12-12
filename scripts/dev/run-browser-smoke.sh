@@ -153,6 +153,8 @@ if [[ "${1:-}" == booking-amendment-publication ]]; then
 fi
 if [[ "${1:-}" == booking-amendment ]]; then
   browser_env+=(--env "EVENTOR_AMENDMENT_BROWSER_FIXTURE=${EVENTOR_AMENDMENT_BROWSER_FIXTURE:?Prepare the synthetic amendment fixture}")
+fi
+if [[ "${1:-}" == booking-amendment || "${1:-}" == organization-access ]]; then
   if [[ -n "${EVENTOR_REVIEW_CAPTURE_DIR:-}" ]]; then
     capture_dir="$(realpath "$EVENTOR_REVIEW_CAPTURE_DIR")"
     [[ "$capture_dir" == "$repo/.eventor-dev/captures/"* && -d "$capture_dir" ]] || {

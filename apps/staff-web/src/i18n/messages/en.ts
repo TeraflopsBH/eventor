@@ -1507,6 +1507,11 @@ export default {
     },
   },
   organizationAccess: {
+    limitGrant: "End access automatically",
+    grantExpiry: "Access ends ({timezone})",
+    expiryHelp: "Only this role assignment ends at the selected time. Other grants and membership stay unchanged. To change a current grant's end time, revoke it and create a new assignment.",
+    noExpiryHelp: "This assignment has no automatic end time. You can revoke it separately.",
+    invalidExpiry: "Choose a future end time that occurs exactly once in the displayed time zone.",
     memberSearch: "Member name",
     findMembers: "Find members",
     hostManaged: "Access managed by the host administrator",

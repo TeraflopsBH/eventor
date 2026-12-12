@@ -1576,6 +1576,10 @@ paths:
               properties:
                 roleId: { type: string, format: uuid }
                 eventId: { type: string, format: uuid }
+                expiresAt:
+                  type: [string, 'null']
+                  format: date-time
+                  description: Optional finite future expiry. Omitted or null means no automatic expiry. An existing current grant with a different expiry must be explicitly revoked first.
       responses:
         '201':
           description: "The current event role grant."
@@ -12286,6 +12290,7 @@ components:
           properties:
             grantId: { type: string, format: uuid }
             revokedAt: { type: [string, 'null'], format: date-time }
+            expiresAt: { type: [string, 'null'], format: date-time }
     OrganizationProfileEnvelope:
       type: object
       required: [data]

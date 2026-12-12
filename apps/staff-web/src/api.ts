@@ -2242,10 +2242,10 @@ export const api = {
   listOrganizationAccessEvents: (organizationId: string) =>
     request<Envelope<{ eventId: string; eventCode: string; title: string }[]>>(
       `/organizations/${encodeURIComponent(organizationId)}/access-events`),
-  grantMemberEventRole: (organizationId: string, membershipId: string, roleId: string, eventId: string) =>
-    request<Envelope<{ grantId: string; revokedAt: null }>>(
+  grantMemberEventRole: (organizationId: string, membershipId: string, roleId: string, eventId: string, expiresAt?: string | null) =>
+    request<Envelope<{ grantId: string; revokedAt: null; expiresAt: string | null }>>(
       `/organizations/${encodeURIComponent(organizationId)}/memberships/${encodeURIComponent(membershipId)}/event-role-grants`,
-      { method: "POST", idempotent: true, body: { roleId, eventId } }),
+      { method: "POST", idempotent: true, body: { roleId, eventId, ...(expiresAt === undefined ? {} : { expiresAt }) } }),
   revokeMemberEventRole: (organizationId: string, membershipId: string, grantId: string) =>
     request<Envelope<{ grantId: string; revokedAt: string }>>(
       `/organizations/${encodeURIComponent(organizationId)}/memberships/${encodeURIComponent(membershipId)}/event-role-grants/${encodeURIComponent(grantId)}/revoke`,
