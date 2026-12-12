@@ -1422,6 +1422,7 @@ export interface GuestRegistryMergePreview {
   destination: GuestRegistryProfile;
   blocker: "inactive_profile" | "source_has_linked_records" | "event_history_access_required" | "event_history_overlap" | "contact_access_required" | "contact_conflict" | "reference_access_required" | "label_conflict" | "label_limit" | "relationship_access_required" | "relationship_self_link" | "relationship_conflict" | null;
   contactCount: number;
+  matchingContactsPresent: boolean;
   referenceCount: number;
   relationshipCount: number;
   sourceRelationships: GuestRegistryRelationship[];
@@ -1511,6 +1512,7 @@ export interface RegistryContactPreferences {
 export type RegistryContactVerification = "in_person" | "callback";
 
 export interface RegistryContact extends RegistryContactPreferences {
+  matchingCount: number;
   contactId: string;
   revision: number;
   kind: "email" | "phone";
@@ -2093,14 +2095,14 @@ export const api = {
     request<Envelope<GuestRegistryMergePreview>>(`/persons/${encodeURIComponent(personId)}/merge-preview`, {
       method: "POST", body: { destinationPersonId },
     }),
-  commitGuestRegistryMerge: (preview: GuestRegistryMergePreview, transferContacts = false, transferReferences = false, transferLabels = false, transferRelationships = false) =>
+  commitGuestRegistryMerge: (preview: GuestRegistryMergePreview, transferContacts = false, transferReferences = false, transferLabels = false, transferRelationships = false, requestKey?: string) =>
     request<Envelope<GuestRegistryMergeChange>>(`/persons/${encodeURIComponent(preview.source.personId)}/merge`, {
-      method: "POST", idempotent: true,
+      method: "POST", idempotent: true, idempotencyKey: requestKey,
       body: {
         reviewId: preview.reviewId,
         destinationPersonId: preview.destination.personId, sourceRevision: preview.source.revision,
         destinationRevision: preview.destination.revision, reason: "duplicate_profile",
-        ...(transferContacts ? {contactResolution:"move_to_destination"} : {}),
+        ...(transferContacts ? {contactResolution: preview.matchingContactsPresent ? "retain_matching_contacts" : "move_to_destination"} : {}),
         ...(transferReferences ? {referenceResolution:"move_to_destination"} : {}),
         ...(transferLabels ? {labelResolution:"move_to_destination"} : {}),
         ...(transferRelationships ? {relationshipResolution:"move_to_destination"} : {}),
@@ -2147,9 +2149,9 @@ export const api = {
     request<Envelope<RegistryContactDirectory>>(registryContactPath(personId)),
   createGuestRegistryContact: (personId: string, body: RegistryContactPreferences & { kind: RegistryContact["kind"]; value: string }) =>
     request<Envelope<{ contactId: string; revision: number }>>(registryContactPath(personId), { method: "POST", body, idempotent: true }),
-  updateGuestRegistryContact: (personId: string, contactId: string, body: RegistryContactPreferences & { expectedRevision: number }) =>
+  updateGuestRegistryContact: (personId: string, contactId: string, body: RegistryContactPreferences & { expectedRevision: number }, requestKey?: string) =>
     request<Envelope<{ contactId: string; revision: number }>>(`${registryContactPath(personId)}/${encodeURIComponent(contactId)}`, {
-      method: "PATCH", body, idempotent: true,
+      method: "PATCH", body, idempotent: true, idempotencyKey: requestKey,
     }),
   getGuestRegistryHistory: (personId: string, offset: number) =>
     request<Envelope<GuestRegistryHistory>>(`/persons/${encodeURIComponent(personId)}/history?offset=${offset}`),

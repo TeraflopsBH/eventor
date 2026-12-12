@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { formatDateTime } from "../../i18n/format";
-import { onMounted, reactive, ref } from "vue";
+import { onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { api, ApiError, type RegistryContact, type RegistryContactConsent, type RegistryContactDirectory, type RegistryContactVerification } from "../../api";
 import { formatApiError } from "../../i18n/api-errors";
@@ -13,6 +13,9 @@ const error = ref("");
 const editorOpen = ref(false);
 const editing = ref<RegistryContact | null>(null);
 const verifying = ref<RegistryContact | null>(null);
+const editRequests = new Map<string, string>();
+let mounted = true;
+onBeforeUnmount(() => { mounted = false; editRequests.clear(); form.value = ""; directory.value = null; editing.value = null; verifying.value = null; });
 const verificationMethod = ref<RegistryContactVerification>("in_person");
 const consents: RegistryContactConsent[] = ["unknown", "permitted", "restricted", "withdrawn"];
 const form = reactive<{ kind: RegistryContact["kind"]; value: string; consent: RegistryContactConsent; primary: boolean }>({
@@ -20,15 +23,18 @@ const form = reactive<{ kind: RegistryContact["kind"]; value: string; consent: R
 });
 
 async function load(): Promise<void> {
-  directory.value = (await api.getGuestRegistryContacts(props.personId)).data;
+  const { data } = await api.getGuestRegistryContacts(props.personId);
+  if (mounted) directory.value = data;
 }
 
 async function run(operation: () => Promise<void>): Promise<void> {
+  if (!mounted || busy.value) return;
   busy.value = true;
   error.value = "";
   try {
     await operation();
   } catch (failure) {
+    if (!mounted) return;
     if (failure instanceof ApiError && [401, 403].includes(failure.status)) {
       directory.value = null;
       closeEditor();
@@ -41,6 +47,8 @@ async function run(operation: () => Promise<void>): Promise<void> {
 }
 
 function openEditor(contact: RegistryContact | null): void {
+  if (!mounted || busy.value || !props.active) return;
+  editRequests.clear();
   editing.value = contact;
   Object.assign(form, {
     kind: contact?.kind ?? "email", value: "",
@@ -50,21 +58,28 @@ function openEditor(contact: RegistryContact | null): void {
 }
 
 function closeEditor(): void {
+  editRequests.clear();
   form.value = "";
   editing.value = null;
   editorOpen.value = false;
 }
 
 function save(): Promise<void> {
+  if (!mounted || busy.value || !props.active) return Promise.resolve();
+  if (editing.value && editing.value.matchingCount > 1 && form.consent === "withdrawn" && editing.value.consent !== "withdrawn"
+    && !window.confirm(t("matchingContacts.withdrawConfirm", { count: editing.value.matchingCount, value: editing.value.value }))) return Promise.resolve();
   const preferences = { consent: form.consent, primary: form.primary && form.consent !== "withdrawn" };
   return run(async () => {
     if (editing.value) {
-      await api.updateGuestRegistryContact(props.personId, editing.value.contactId, {
-        ...preferences, expectedRevision: editing.value.revision,
-      });
+      const body = { ...preferences, expectedRevision: editing.value.revision };
+      const meaning = JSON.stringify([props.personId, editing.value.contactId, body]);
+      const key = editRequests.get(meaning) ?? crypto.randomUUID();
+      editRequests.set(meaning, key);
+      await api.updateGuestRegistryContact(props.personId, editing.value.contactId, body, key);
     } else {
       await api.createGuestRegistryContact(props.personId, { ...preferences, value: form.value.trim(), kind: form.kind });
     }
+    if (!mounted) return;
     closeEditor();
     await load();
   });
@@ -80,6 +95,7 @@ function recordVerification(): Promise<void> {
   if (!contact) return Promise.resolve();
   return run(async () => {
     await api.setGuestRegistryContactVerification(props.personId, contact.contactId, contact.revision, verificationMethod.value);
+    if (!mounted) return;
     verifying.value = null;
     await load();
   });
@@ -89,6 +105,7 @@ function revokeVerification(contact: RegistryContact): void {
   if (!window.confirm(t("registry.contacts.confirmRevokeVerification"))) return;
   void run(async () => {
     await api.setGuestRegistryContactVerification(props.personId, contact.contactId, contact.revision, null);
+    if (!mounted) return;
     await load();
   });
 }
@@ -104,8 +121,9 @@ onMounted(() => run(load));
   <section class="registry-contacts" aria-labelledby="registry-contacts-heading">
     <h4 id="registry-contacts-heading">{{ t("registry.contacts.title") }}</h4>
     <p v-if="error" role="alert" class="form-error">{{ error }}</p>
+    <p v-if="error && editRequests.size">{{ t("matchingContacts.retryHelp") }}</p>
     <p v-if="directory && !directory.contacts.length" class="muted">{{ t("registry.contacts.none") }}</p>
-    <div v-else-if="directory" class="table-scroll">
+    <div v-else-if="directory" class="table-scroll" tabindex="0" :aria-label="t('registry.contacts.title')">
       <table class="data-table">
         <thead><tr>
           <th scope="col">{{ t("registry.contacts.kind") }}</th>
@@ -116,7 +134,7 @@ onMounted(() => run(load));
         <tbody>
           <tr v-for="contact in directory.contacts" :key="contact.contactId">
             <td>{{ t(`registry.contacts.${contact.kind}`) }}</td>
-            <td>{{ contact.value }}
+            <td>{{ contact.value }}<small v-if="contact.matchingCount > 1"> · {{ t("matchingContacts.groupCount", { count: contact.matchingCount }) }}</small>
               <small v-if="contact.primary">{{ t("registry.contacts.primary") }}</small>
               <small v-if="!contact.verified">{{ t("registry.contacts.unverified") }}</small>
               <small v-else-if="contact.verification">
@@ -164,20 +182,21 @@ onMounted(() => run(load));
     <form v-if="editorOpen" class="registry-contacts" @submit.prevent="save">
       <div v-if="!editing">
         <label for="contact-kind">{{ t("registry.contacts.kind") }}</label>
-        <select id="contact-kind" v-model="form.kind">
+        <select id="contact-kind" v-model="form.kind" :disabled="busy">
           <option value="email">{{ t("registry.contacts.email") }}</option>
           <option value="phone">{{ t("registry.contacts.phone") }}</option>
         </select>
         <label for="contact-value">{{ t("registry.contacts.value") }}</label>
-        <input id="contact-value" v-model="form.value" :type="form.kind === 'email' ? 'email' : 'tel'" required maxlength="320">
+        <input id="contact-value" v-model="form.value" :disabled="busy" :type="form.kind === 'email' ? 'email' : 'tel'" required maxlength="320">
       </div>
       <div>
         <label for="contact-consent">{{ t("registry.contacts.consent") }}</label>
-        <select id="contact-consent" v-model="form.consent">
-          <option v-for="consent in consents" :key="consent" :value="consent">{{ t(`registry.contacts.consentValue.${consent}`) }}</option>
+        <select id="contact-consent" v-model="form.consent" :disabled="busy">
+          <option v-for="consent in consents" :key="consent" :value="consent" :disabled="!!editing && editing.matchingCount > 1 && consent !== editing.consent && consent !== 'withdrawn'">{{ t(`registry.contacts.consentValue.${consent}`) }}</option>
         </select>
       </div>
-      <label><input v-model="form.primary" type="checkbox" :disabled="form.consent === 'withdrawn'"> {{ t("registry.contacts.primary") }}</label>
+      <p v-if="editing && editing.matchingCount > 1">{{ t("matchingContacts.groupHelp", { count: editing.matchingCount }) }}</p>
+      <label><input v-model="form.primary" type="checkbox" :disabled="busy || form.consent === 'withdrawn'"> {{ t("registry.contacts.primary") }}</label>
       <div class="contact-actions">
         <button class="button button-primary" type="submit" :disabled="busy">{{ t("common.save") }}</button>
         <button class="button button-secondary" type="button" :disabled="busy" @click="closeEditor">{{ t("common.cancel") }}</button>
@@ -187,6 +206,11 @@ onMounted(() => run(load));
 </template>
 
 <style scoped>
-.registry-contacts { display: grid; gap: 0.75rem; }
+.registry-contacts { display: grid; gap: 0.75rem; min-inline-size:0; overflow-wrap:anywhere; }
+.table-scroll { min-inline-size:0; max-inline-size:100%; overflow-x:auto; }
+.table-scroll:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+.data-table { min-inline-size:36rem; inline-size:100%; }
+.data-table th:first-child, .data-table td:first-child { min-inline-size:6rem; white-space:nowrap; }
+.data-table small { display:block; margin-block-start:.25rem; }
 .contact-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 </style>

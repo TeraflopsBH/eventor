@@ -110,3 +110,5 @@ Read both decisions. ADR 0025 is accepted and supersedes only the blanket manage
 | [0065 — explicit event-role expiry](0065-explicit-event-role-expiry.md) | Bounded implementation; verified310 exact-head/post-merge integration | Existing event assignment with explicit optional lifetime, exact retry and retained history; no enrollment, managed permission or PAC activation change. |
 
 | [0066 — existing-account staff invitations](0066-existing-staff-membership-invitations.md) | Bounded implementation; verified311 exact-head/post-merge integration | Normal staff sign-in, exact recipient acceptance and separate scoped roles; no account creation/recovery, no-membership sign-in or PAC activation. |
+
+| [0067 — reviewed matching Registry contacts](0067-reviewed-matching-registry-contacts.md) | Working bounded implementation; not integrated | Explicit equal-consent matching retention, scoped withdrawal and existing strict/current restoration; no deletion, consent combination or implicit verification. |

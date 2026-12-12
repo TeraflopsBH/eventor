@@ -18,6 +18,8 @@ const preview = ref<GuestRegistryMergePreview | null>(null);
 const history = ref<GuestRegistryMergeHistory | null>(null);
 const correctionMergeId=ref<string|null>(null);
 const transferContacts = ref(false);
+const retainMatchingContacts = ref(false);
+const mergeRequests = new Map<string, string>();
 const transferReferences = ref(false);
 const transferLabels = ref(false);
 const transferRelationships = ref(false);
@@ -67,7 +69,7 @@ const labelConflictRows = computed<MergeLabelRow[]>(() => {
 });
 const reviewHeading = ref<HTMLElement | null>(null);
 let active = true;
-onBeforeUnmount(() => { active = false; });
+onBeforeUnmount(() => { active = false; mergeRequests.clear(); });
 const offset = ref(0);
 const nextOffset = ref<number | null>(null);
 const busy = ref(false);
@@ -82,6 +84,7 @@ async function run(operation: () => Promise<void>): Promise<void> {
   } catch (failure) {
     if (!active) return;
     if (failure instanceof ApiError && [401, 403].includes(failure.status)) {
+      mergeRequests.clear();
       candidates.value = null;
       preview.value = null;
       history.value = null;
@@ -90,6 +93,7 @@ async function run(operation: () => Promise<void>): Promise<void> {
       sourceContacts.value = [];
       destinationContacts.value = [];
       transferContacts.value = false;
+      retainMatchingContacts.value = false;
       transferReferences.value = false;
       transferLabels.value = false;
       transferRelationships.value = false;
@@ -118,14 +122,17 @@ async function load(pageOffset: number): Promise<void> {
 function search(): void {
   appliedQuery.value = query.value.trim();
   preview.value = null;
+  mergeRequests.clear();
   void run(() => load(0));
 }
 
 async function loadReview(destination: GuestRegistryProfile): Promise<void> {
   const source = props.source;
   if (!active || !source) return;
+  mergeRequests.clear();
   preview.value = null;
   transferContacts.value = false;
+  retainMatchingContacts.value = false;
   transferReferences.value = false;
   transferLabels.value = false;
   transferRelationships.value = false;
@@ -168,7 +175,7 @@ function canClearPrimary(contact: MergeContactRow): boolean {
 
 function clearPrimary(contact: MergeContactRow): void {
   const reviewed = preview.value;
-  if (busy.value || reviewed?.blocker !== "contact_conflict" || !canClearPrimary(contact)) return;
+  if (!active || busy.value || reviewed?.blocker !== "contact_conflict" || !canClearPrimary(contact)) return;
   const person = reviewed[contact.profile];
   if (!window.confirm(t("registry.merge.confirmClearPrimary", { name: fullName(person), value: contact.value }))) return;
   void run(async () => {
@@ -178,6 +185,7 @@ function clearPrimary(contact: MergeContactRow): void {
     await api.updateGuestRegistryContact(person.personId, contact.contactId, {
       expectedRevision: contact.revision, consent: contact.consent, primary: false,
     });
+    if (!active) return;
     correctionReviewNotice.value = t("registry.merge.primaryUpdated");
     await loadReview(reviewed.destination);
   });
@@ -196,6 +204,7 @@ function endConflictingRelationship(link: MergeRelationshipRow): void {
   void run(async () => {
     preview.value = null;
     transferContacts.value = false;
+    retainMatchingContacts.value = false;
     transferReferences.value = false;
     transferLabels.value = false;
     transferRelationships.value = false;
@@ -220,6 +229,7 @@ function removeConflictingLabel(label: MergeLabelRow): void {
   void run(async () => {
     preview.value = null;
     transferContacts.value = false;
+    retainMatchingContacts.value = false;
     transferReferences.value = false;
     transferLabels.value = false;
     transferRelationships.value = false;
@@ -236,10 +246,15 @@ function removeConflictingLabel(label: MergeLabelRow): void {
 
 function merge(): void {
   const resolution = preview.value;
-  if (!resolution || resolution.blocker || (resolution.contactCount>0 && !transferContacts.value) || (resolution.referenceCount>0 && !transferReferences.value) || (resolution.labelCount>0 && !transferLabels.value) || (resolution.relationshipCount>0 && !transferRelationships.value) ||
+  if (!active || busy.value || !resolution || resolution.blocker || (resolution.matchingContactsPresent && !retainMatchingContacts.value) || (resolution.contactCount>0 && !transferContacts.value) || (resolution.referenceCount>0 && !transferReferences.value) || (resolution.labelCount>0 && !transferLabels.value) || (resolution.relationshipCount>0 && !transferRelationships.value) ||
       !window.confirm(t("registry.merge.confirm", { source: fullName(resolution.source), destination: fullName(resolution.destination) }))) return;
   void run(async () => {
-    await api.commitGuestRegistryMerge(resolution,transferContacts.value,transferReferences.value,transferLabels.value,transferRelationships.value);
+    const meaning = JSON.stringify([resolution.reviewId, resolution.matchingContactsPresent, transferContacts.value, transferReferences.value, transferLabels.value, transferRelationships.value]);
+    const key = mergeRequests.get(meaning) ?? crypto.randomUUID();
+    mergeRequests.set(meaning, key);
+    await api.commitGuestRegistryMerge(resolution,transferContacts.value,transferReferences.value,transferLabels.value,transferRelationships.value,key);
+    if (!active) return;
+    mergeRequests.clear();
     emit("changed");
   });
 }
@@ -272,6 +287,7 @@ onMounted(() => run(() => load(0)));
   <section class="registry-merge" aria-labelledby="registry-merge-heading">
     <h3 id="registry-merge-heading" ref="reviewHeading" tabindex="-1">{{ t(source ? "registry.merge.review" : "registry.merge.history") }}</h3>
     <p v-if="error" role="alert" class="form-error">{{ error }}</p>
+    <p v-if="error && mergeRequests.size">{{ t("matchingContacts.retryHelp") }}</p>
     <p v-if="correctionReviewNotice" role="status">{{ correctionReviewNotice }}</p>
     <template v-if="source">
       <form @submit.prevent="search">
@@ -402,6 +418,10 @@ onMounted(() => run(() => load(0)));
             </div>
             <label><input v-model="transferContacts" type="checkbox" :disabled="busy"> {{ t("registry.merge.transferContacts") }}</label>
             <p>{{ t("registry.merge.contactCorrection") }}</p>
+            <template v-if="preview.matchingContactsPresent">
+              <p>{{ t("matchingContacts.retainedNotice") }}</p>
+              <label><input v-model="retainMatchingContacts" type="checkbox" :disabled="busy"> {{ t("matchingContacts.retainConfirm") }}</label>
+            </template>
           </template>
           <template v-if="preview.referenceCount">
             <h4>{{ t("registry.merge.references") }}</h4>
@@ -440,7 +460,7 @@ onMounted(() => run(() => load(0)));
               {{ t("registry.merge.moreHistoricalEvents", { shown: preview.historicalEvents.length, total: preview.historicalCount }) }}
             </p>
           </template>
-          <button class="button button-primary" type="button" :disabled="busy || (preview.contactCount>0 && !transferContacts) || (preview.referenceCount>0 && !transferReferences) || (preview.labelCount>0 && !transferLabels) || (preview.relationshipCount>0 && !transferRelationships)" @click="merge">{{ t("registry.merge.commit") }}</button>
+          <button class="button button-primary" type="button" :disabled="busy || (preview.matchingContactsPresent && !retainMatchingContacts) || (preview.contactCount>0 && !transferContacts) || (preview.referenceCount>0 && !transferReferences) || (preview.labelCount>0 && !transferLabels) || (preview.relationshipCount>0 && !transferRelationships)" @click="merge">{{ t("registry.merge.commit") }}</button>
         </template>
       </div>
     </template>

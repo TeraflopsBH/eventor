@@ -466,6 +466,19 @@ jobs:
       - name: Seed reviewed Registry contact merge browser access
         run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/registry_contact_merge_browser_fixture.sql
 
+      - name: Verify retained matching contact commands and restoration
+        run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/registry_matching_contacts_smoke.sql
+
+      - name: Verify matching contact scope and authority after waits
+        env:
+          EVENTOR_MATCHING_CONTACT_SYNTHETIC: '1'
+        run: node apps/api/scripts/registry-matching-contacts-postgres-smoke.mjs
+
+      - name: Verify matching contact merge and withdrawal in Chromium and Firefox
+        env:
+          EVENTOR_MATCHING_CONTACT_BROWSER_BASE_URL: http://localhost:4173
+        run: bash scripts/dev/run-browser-smoke.sh registry-matching-contacts
+
       - name: Verify reviewed Registry contact merges and restoration in Chromium and Firefox
         env:
           EVENTOR_CONTACT_MERGE_BROWSER_BASE_URL: http://localhost:4173
