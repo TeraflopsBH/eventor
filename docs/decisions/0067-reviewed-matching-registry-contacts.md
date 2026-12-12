@@ -1,6 +1,6 @@
 # ADR0067 — Retaining matching Registry contacts during a reviewed merge
 
-- Status: working bounded implementation direction; not integrated.
+- Status: bounded implementation; verified PR312 exact-head and post-merge integration.
 - Date: 2026-12-12.
 - Related: #104, ADR0009/0013/0018/0019, CID-13.
 
@@ -20,6 +20,6 @@ The first supported matching group permits primary-only edits and withdrawal. Ot
 
 Unchanged-record restoration returns only the journalled source contacts, with their IDs and retained facts; original destination contacts remain. A later group withdrawal changes the transferred record and therefore requires the existing reviewed current-record restoration. That review may return selected current records without reversing withdrawal, rebuilding old values or resetting journal revisions. Historic event and delivery attribution stays unchanged.
 
-Parent/contact locks, actor-bound review fingerprints, current permission checks after waits, exact request retries and atomic contact/merge/audit rollback are required. Browser merge and preference requests retain the same key for unchanged choices after an uncertain reply, clear keys with their private editor/review context and recover the original receipt without applying a second effect. The new matching-contact choice must be recorded in retained merge history. Only a forward migration may change published routines; SQL1–250 remains frozen. No new permission, table, global suppression scope, public contact projection or live message follows.
+Parent/contact locks, actor-bound review fingerprints, current permission checks after waits, exact request retries and atomic contact/merge/audit rollback are required. Browser merge and preference requests retain the same key for unchanged choices after an uncertain reply, clear keys with their private editor/review context and recover the original receipt without applying a second effect. The new matching-contact choice must be recorded in retained merge history. Only a forward migration may change published routines; SQL1–251 remains frozen. No new permission, table, global suppression scope, public contact projection or live message follows.
 
 Deliver and demonstrate comparison, explicit merge, usable contact display, confirmed group withdrawal, denial of individual re-opt-in, unchanged restoration and reviewed post-withdrawal restoration together. Verify stale reviews/edits, unauthorized and late responses, concurrent edits, rollback, current delivery suppression and independent profiles in SQL, real API and Chromium/Firefox before publication. Preserve the roadmap and owner preview-off state.

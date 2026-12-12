@@ -313,7 +313,7 @@ Require real customer acknowledgement and independent canonical approvals, expli
 
 `staff-invitation-http-smoke.mjs` uses real staff cookies/CSRF, verifies indistinguishable issuance metadata and exact credential recovery after command-cache removal, rejects wrong recipients/unsupported input/stale review, confirms separately committed failed-attempt reservations and target-owned acceptance receipts, then assigns finite event access, switches workspace and exercises permitted event versus denied Registry use. Accepted receipt recovery does not restore a suspended member, and original workspace access remains independent. Chromium/Firefox exercise normal sign-in, private fragment removal, lost-response retry, separate role/workspace selection and Bosnian mobile presentation. Current project state records remaining local/integration gates; optional or skipped probes and synthetic acceptance do not establish production readiness or complete new-account onboarding.
 
-### Matching Registry contact retention (forward251 candidate)
+### Matching Registry contact retention (forward251 verified bounded implementation)
 
 `registry_matching_contacts_smoke.sql` exercises explicit retention versus refused ordinary transfer, unchanged source/destination facts, strict restoration, stale destination edits after route expansion, confirmed group withdrawal, separate-person isolation, audit rollback, individual re-opt-in refusal and reviewed restoration retaining current withdrawal. The real invitation participation projection reports the verified primary route ready before withdrawal and not ready afterward. This is current route-readiness evidence, not real SMTP acceptance.
 
