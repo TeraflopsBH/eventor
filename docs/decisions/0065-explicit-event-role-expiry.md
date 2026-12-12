@@ -1,6 +1,6 @@
 # ADR0065 — Explicit expiry for ordinary event-role assignments
 
-- Status: bounded local implementation; exact-head and post-merge integration verification pending.
+- Status: bounded implementation; verified PR310 exact-head and post-merge integration.
 - Date: 2026-12-12.
 - Related: #104, ADR0010/0015, OAC-09 and existing migration174/175 commands.
 
@@ -25,3 +25,5 @@ This narrows the lifetime of an ordinary currently supported event grant. It doe
 Exercise finite and indefinite assignment, exact concurrent retry, changed-expiry refusal, past/nonfinite input, tenant/actor/target boundaries, natural expiry with retained history and independent access, current issuer authority and target expiry after lock waits, and audit failure rollback. Extend the existing organization-access Chromium/Firefox suite with explicit local-time selection, actual server expiry, receipt replay, denied/late cleanup and Bosnian mobile rendering. Run migration/preservation, contract/type/build/regression checks and all exact-head/merge/post-merge gates before claiming integration.
 
 Local verification: fresh PostgreSQL18 migration/RLS/concurrency/auth-role suites passed, together with populated248→249 preservation of every existing routine body/owner/ACL, table ACL/RLS/policy and prior ledger row. New command/native lock tests passed current issuer expiry after target waits, payload expiry after the tenant lock, exact concurrent issuance and audit rollback. API regressions passed (234 passed, two existing PostgreSQL-configured cases skipped locally); staff71 tests/type/build and docs checks passed. Both browser engines demonstrated finite and indefinite assignment, current input and malformed-date rejection, changed-expiry refusal, actual expiry preserving independent event access/session, receipt replay without renewal, explicit revocation, denied/late cleanup and Bosnian mobile output. Integration and production acceptance remain separate.
+
+[PR310](https://github.com/TeraflopsBH/eventor/pull/310) is verified on main `4d4df7c9a544b9cc62c91a2c9cfb44d3d870b4b4`: all five exact-head and actual merged-main checks passed, with full tested/merged tree equality. Detailed receipts remain in project state/archive. SQL1–249 is published and frozen; broader enrollment, governance activation and release acceptance retain separate gates.
