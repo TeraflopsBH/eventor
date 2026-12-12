@@ -1,6 +1,6 @@
 # Architectural decision status and supersession index
 
-**Date:** 2026-12-06. The first63 decisions record accepted design or bounded implementation direction;0064 is a bounded local implementation awaiting integration. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
+**Date:** 2026-12-06. The64 decisions record accepted design or bounded implementation direction. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
 
 | ADR | Design status | Relationship / implementation caveat |
 |---|---|---|
@@ -105,4 +105,4 @@ Read both decisions. ADR 0025 is accepted and supersedes only the blanket manage
 
 | [0063 — date-only amendment fulfillment](0063-booking-amendment-fulfillment.md) | Bounded implementation; verified305 exact-head/post-merge integration | Complete supported first date-only apply with real holds, exact agreement/approvals, typed current terms, closed proposal, recovery and preserved history; Phase9 remains separate. |
 
-| [0064 — private partner introductions](0064-private-partner-introductions.md) | Bounded local implementation; verification/integration pending | Private identity handoff replaces UUID entry while retaining the existing grant aggregate, exact review/acceptance and current authority; no directory or source-data grant. |
+| [0064 — private partner introductions](0064-private-partner-introductions.md) | Bounded implementation; verified307+308 corrective integration | Private identity handoff replaces UUID entry while retaining the existing grant aggregate, exact review/acceptance and current authority; no directory or source-data grant. |
