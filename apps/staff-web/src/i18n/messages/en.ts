@@ -1,4 +1,12 @@
 export default {
+  matchingContacts: {
+    "retryHelp": "If the result is uncertain, keep this review open and retry the same choices to recover the recorded result.",
+    "retainedNotice": "These matching contact values will remain as separate original records. Consent and verification are preserved for each record. Withdrawal applies to the matching route on the merged profile.",
+    "retainConfirm": "I reviewed the matching contacts and explicitly retain both original records without combining consent or verification.",
+    "withdrawConfirm": "Withdraw this route for all {count} matching contact records ({value}) on this profile? This clears their primary flags and preserves their history.",
+    "groupHelp": "This route has {count} retained records. You may change primary status or withdraw the whole route. Other consent changes require a separate group review.",
+    "groupCount": "{count} matching records"
+},
   staffInvitations: {
     "tableHelp": "On a narrow screen, scroll the invitation table horizontally to see expiry, status and actions.",
     "title": "Staff invitations",
@@ -2598,6 +2606,9 @@ export default {
     "revision": "REVISION",
   },
   "apiErrors": {
+    "matchingContactConsentReviewRequired": "Matching contact consent requires a separate group review. Withdrawal remains available.",
+    "matchingContactRetentionRequired": "Review and explicitly retain both matching contact records before merging.",
+
     "staffInvitationKeyChanged": "The invitation key changed. Prepare a replacement link.",
     "staffInvitationProjectionInvalid": "The private staff invitation could not be read safely.",
     "staffInvitationUnavailable": "Staff invitations are not configured on this host.",
