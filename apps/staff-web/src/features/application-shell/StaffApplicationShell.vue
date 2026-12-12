@@ -77,16 +77,16 @@ const selectedLocale = computed({
         <p class="muted">{{ $t("auth.description") }}</p>
         <div class="security-note"><span class="status-dot"></span> {{ $t("auth.security") }}</div>
       </div>
-      <form class="panel login-panel" @submit.prevent="signIn">
+      <form class="panel login-panel" :aria-busy="busy" @submit.prevent="signIn">
         <p class="eyebrow">{{ $t("auth.staffAccess") }}</p>
         <h2>{{ $t("auth.signIn") }}</h2>
-        <label>{{ $t("auth.email") }}<input v-model="loginForm.email" type="email" @input="props.workspace.clearLoginSelection" autocomplete="username" required maxlength="320" /></label>
+        <label>{{ $t("auth.email") }}<input v-model="loginForm.email" :disabled="busy" type="email" @input="props.workspace.clearLoginSelection" autocomplete="username" required maxlength="320" /></label>
         <label v-if="props.workspace.loginOrganizations.value.length">{{ $t("auth.chooseWorkspace") }}
-          <select v-model="loginForm.organizationId" :aria-label="$t('auth.chooseWorkspace')" required><option value="" disabled>{{ $t("auth.chooseWorkspace") }}</option>
+          <select v-model="loginForm.organizationId" :disabled="busy" :aria-label="$t('auth.chooseWorkspace')" required><option value="" disabled>{{ $t("auth.chooseWorkspace") }}</option>
             <option v-for="organization in props.workspace.loginOrganizations.value" :key="organization.organizationId" :value="organization.organizationId">{{organization.organizationName}}</option>
           </select>
         </label>
-        <label>{{ $t("auth.password") }}<input v-model="loginForm.password" type="password" autocomplete="current-password" required minlength="12" maxlength="1024" /></label>
+        <label>{{ $t("auth.password") }}<input v-model="loginForm.password" :disabled="busy" type="password" autocomplete="current-password" required minlength="12" maxlength="1024" /></label>
         <button class="button button-primary full-width" type="submit" :disabled="busy">
           {{ busy ? $t("auth.signingIn") : $t("auth.signInSecurely") }}
         </button>
