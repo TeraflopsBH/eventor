@@ -23,3 +23,11 @@ An edited, removed or removed-and-re-added transferred assignment produces `MERG
 ## Migration and limits
 
 Migration 191 adds the private journal and composes the existing merge/restoration implementations through guarded wrappers. It adds no backfill and changes no existing classifications or completed merge records. Existing merges without label transfers continue through their previous restoration semantics. Every compatibility overload has explicit grants; renamed implementation helpers are private. This does not complete active relationships, unsupported identifiers, overlapping event history or overlapping/edited classification correction under #104.
+
+## Initial overlapping assignments — review assistance, 2026-12-12
+
+When the initial comparison reports `label_conflict`, staff may explicitly remove one selected source or destination assignment through the existing revision-checked, audited label editor command. The comparison supplies the current assignment IDs and profile revision; the request preserves all other assignments. This is an independent saved correction, including when the selected definition is retired. It neither retires the definition nor silently unions labels or prioritizes one profile.
+
+Confirmation explains that the edit saves immediately and that restoring a later merge will preserve it. After a successful edit the UI requests a fresh comparison, clears every transfer acknowledgement and requires separate merge confirmation. A stale revision refuses the edit and requires a fresh review. Known denial clears correction choices; a late reply after navigation cannot start an old comparison or steal focus. Ordinary strict restoration returns only what the subsequent merge actually transferred and never recreates the separately removed assignment.
+
+This assistance does not resolve an oversized combined assignment set, changed transferred classifications, duplicate contacts, unsupported identifiers, incoming merge chains or open/overlapping event history. Their existing guards and separate correction requirements remain. There is no schema, API, permission or journal change.

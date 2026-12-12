@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { formatDateTime } from "../../i18n/format";
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { api, ApiError, type GuestRegistryMergeHistory, type GuestRegistryMergePreview, type GuestRegistryProfile, type GuestRegistryRelationship, type RegistryContact, type GuestRegistryReference } from "../../api";
+import { api, ApiError, type GuestRegistryMergeHistory, type GuestRegistryMergePreview, type GuestRegistryProfile, type GuestRegistryRelationship, type RegistryContact, type GuestRegistryReference, type RegistryLabel } from "../../api";
 import GuestRegistryRestoration from "./GuestRegistryRestoration.vue";
 import { formatApiError } from "../../i18n/api-errors";
 
@@ -54,6 +54,18 @@ const relationshipConflictRows = computed<MergeRelationshipRow[]>(() => {
     return true;
   });
 });
+type MergeLabelRow = RegistryLabel & { profile: "source" | "destination" };
+const labelConflictRows = computed<MergeLabelRow[]>(() => {
+  const reviewed = preview.value;
+  if (reviewed?.blocker !== "label_conflict") return [];
+  const sourceIds = new Set(reviewed.sourceLabels.map(label => label.labelId));
+  const destinationIds = new Set(reviewed.destinationLabels.map(label => label.labelId));
+  return [
+    ...reviewed.sourceLabels.filter(label => destinationIds.has(label.labelId)).map(label => ({ ...label, profile: "source" as const })),
+    ...reviewed.destinationLabels.filter(label => sourceIds.has(label.labelId)).map(label => ({ ...label, profile: "destination" as const })),
+  ];
+});
+const reviewHeading = ref<HTMLElement | null>(null);
 let active = true;
 onBeforeUnmount(() => { active = false; });
 const offset = ref(0);
@@ -195,6 +207,33 @@ function endConflictingRelationship(link: MergeRelationshipRow): void {
   });
 }
 
+function removeConflictingLabel(label: MergeLabelRow): void {
+  const reviewed = preview.value;
+  if (!active || busy.value || reviewed?.blocker !== "label_conflict" || !labelConflictRows.value.some(row =>
+    row.profile === label.profile && row.labelId === label.labelId)) return;
+  const person = reviewed[label.profile];
+  const assignments = label.profile === "source" ? reviewed.sourceLabels : reviewed.destinationLabels;
+  const remaining = assignments.filter(item => item.labelId !== label.labelId).map(item => item.labelId);
+  if (!window.confirm(t("registry.merge.confirmRemoveLabel", {
+    profile: t(`registry.merge.${label.profile}`), name: person.displayName || fullName(person), label: label.label,
+  }))) return;
+  void run(async () => {
+    preview.value = null;
+    transferContacts.value = false;
+    transferReferences.value = false;
+    transferLabels.value = false;
+    transferRelationships.value = false;
+    correctionReviewNotice.value = "";
+    await api.setRegistryPersonLabels(person.personId, person.revision, remaining);
+    if (!active) return;
+    correctionReviewNotice.value = t("registry.merge.labelRemoved");
+    await loadReview(reviewed.destination);
+    if (!active) return;
+    await nextTick();
+    if (active) reviewHeading.value?.focus();
+  });
+}
+
 function merge(): void {
   const resolution = preview.value;
   if (!resolution || resolution.blocker || (resolution.contactCount>0 && !transferContacts.value) || (resolution.referenceCount>0 && !transferReferences.value) || (resolution.labelCount>0 && !transferLabels.value) || (resolution.relationshipCount>0 && !transferRelationships.value) ||
@@ -231,7 +270,7 @@ onMounted(() => run(() => load(0)));
 
 <template>
   <section class="registry-merge" aria-labelledby="registry-merge-heading">
-    <h3 id="registry-merge-heading">{{ t(source ? "registry.merge.review" : "registry.merge.history") }}</h3>
+    <h3 id="registry-merge-heading" ref="reviewHeading" tabindex="-1">{{ t(source ? "registry.merge.review" : "registry.merge.history") }}</h3>
     <p v-if="error" role="alert" class="form-error">{{ error }}</p>
     <p v-if="correctionReviewNotice" role="status">{{ correctionReviewNotice }}</p>
     <template v-if="source">
@@ -281,6 +320,19 @@ onMounted(() => run(() => load(0)));
           </table>
         </section>
         <p v-if="preview.blocker" role="status">{{ t(`registry.merge.blocker.${preview.blocker}`) }}</p>
+        <section v-if="labelConflictRows.length" aria-labelledby="merge-label-conflict-heading">
+          <h4 id="merge-label-conflict-heading">{{ t("registry.merge.labelConflictReview") }}</h4>
+          <p>{{ t("registry.merge.labelConflictHelp") }}</p>
+          <ul class="label-conflict-list">
+            <li v-for="label in labelConflictRows" :key="label.profile + label.labelId" :data-label-profile="label.profile" :data-label-id="label.labelId">
+              <strong>{{ t(`registry.merge.${label.profile}`) }} · {{ preview[label.profile].displayName || fullName(preview[label.profile]) }}</strong>
+              <span>{{ label.label }}<template v-if="label.retired"> · {{ t("registry.labels.retired") }}</template></span>
+              <button class="button button-secondary" type="button" :disabled="busy"
+                :aria-label="t('registry.merge.removeLabelNamed', { label: label.label, profile: t(`registry.merge.${label.profile}`), name: preview[label.profile].displayName || fullName(preview[label.profile]) })"
+                @click="removeConflictingLabel(label)">{{ t("registry.merge.removeLabel") }}</button>
+            </li>
+          </ul>
+        </section>
         <section v-if="relationshipConflictRows.length" aria-labelledby="merge-relationship-conflict-heading">
           <h4 id="merge-relationship-conflict-heading">{{ t("registry.merge.relationshipConflictReview") }}</h4>
           <p>{{ t("registry.merge.relationshipConflictHelp") }}</p>
@@ -432,6 +484,10 @@ onMounted(() => run(() => load(0)));
 </template>
 
 <style scoped>
-.registry-merge { display: grid; gap: 0.75rem; margin-top: 1rem; }
+.registry-merge { display: grid; gap: 0.75rem; margin-top: 1rem; min-width:0; overflow-wrap:anywhere; }
 .registry-merge li > button { margin-inline-start: 0.5rem; }
+.label-conflict-list { display:grid;gap:.75rem;list-style:none;padding:0; }
+.label-conflict-list li { display:grid;gap:.5rem;padding:.75rem;border:1px solid var(--border);border-radius:8px;min-width:0; }
+.label-conflict-list li > button { margin-inline-start:0;justify-self:start;max-width:100%;white-space:normal; }
+#registry-merge-heading:focus { outline:2px solid var(--accent);outline-offset:3px; }
 </style>
