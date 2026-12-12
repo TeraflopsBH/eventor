@@ -91,7 +91,20 @@ for(const engine of [chromium,firefox]){
   assert.equal(await privatePage.locator('.introduction-page').count(),0);
   assert.equal(privateRequests.filter(request=>request.url.endsWith('/introduced-collaboration-grants')).length,proposalsBeforeLeave);
   await privatePage.goto(partnerLink);
-  await privatePage.getByRole('button',{name:'Sign out',exact:true}).click();await privatePage.getByLabel('Email address',{exact:true}).waitFor();
+  // Hold a genuinely completed logout response. Cleared private state may show
+  // the login form immediately, but credentials must remain locked until the
+  // original operation finishes its login-selection cleanup.
+  let logoutEntered,releaseLogout,logoutFinished;
+  const enteredLogout=new Promise(resolve=>{logoutEntered=resolve;}),logoutGate=new Promise(resolve=>{releaseLogout=resolve;}),finishedLogout=new Promise(resolve=>{logoutFinished=resolve;});
+  await privatePage.route('**/api/auth/session',async route=>{assert.equal(route.request().method(),'DELETE');const response=await route.fetch();assert.equal(response.status(),204);logoutEntered();await logoutGate;try{await route.fulfill({response});}finally{logoutFinished();}},{times:1});
+  try{
+   await privatePage.getByRole('button',{name:'Sign out',exact:true}).click();await enteredLogout;
+   await privatePage.getByLabel('Email address',{exact:true}).waitFor();
+   assert.equal(await privatePage.getByLabel('Email address',{exact:true}).isDisabled(),true,'email became editable before logout cleanup finished');
+   assert.equal(await privatePage.getByLabel('Password',{exact:true}).isDisabled(),true,'password became editable before logout cleanup finished');
+   assert.equal(await privatePage.locator('form.login-panel').getByRole('button').isDisabled(),true);
+  }finally{releaseLogout();}
+  await finishedLogout;
   await privatePage.getByLabel('Email address',{exact:true}).fill('ci-introduction-provider@example.invalid');await privatePage.getByLabel('Password',{exact:true}).fill('CI-only-password-2026');await privatePage.getByRole('button',{name:'Sign in securely',exact:true}).click();
   await privatePage.getByLabel('Choose your workspace',{exact:true}).selectOption(a);await privatePage.getByRole('button',{name:'Sign in securely',exact:true}).click();
   await privatePage.getByText('No private introduction is available in this page. Reopen the link shared by your partner.',{exact:true}).waitFor();
