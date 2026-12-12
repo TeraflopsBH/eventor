@@ -66,7 +66,10 @@ for(const engine of [chromium,firefox]){
   const withdrawn=page.waitForResponse(r=>r.request().method()==='PATCH'&&/\/contacts\/[0-9a-f-]+$/.test(new URL(r.url()).pathname));page.once('dialog',d=>d.accept());await panel.getByRole('button',{name:'Save',exact:true}).click();const recoveredWithdrawal=await withdrawn;assert.equal(recoveredWithdrawal.status(),200);assert.equal((await recoveredWithdrawal.request().allHeaders())['idempotency-key'],withdrawalKey);await page.unroute(withdrawalRoute);
   current=(await get(`/persons/${destination.personId}/contacts`)).contacts;assert.ok(current.every(c=>c.consent==='withdrawn'&&!c.primary&&c.verified));for(const c of current)assert.equal(c.revision,beforeWithdrawal.find(old=>old.contactId===c.contactId).revision+1,'Retry duplicated a matching withdrawal');assert.equal((await get(`/persons/${independent.personId}/contacts`)).contacts[0].consent,'permitted');
   const optIn=await request(`/persons/${destination.personId}/contacts/${contacts[0].contactId}`,{expectedRevision:current.find(c=>c.contactId===contacts[0].contactId).revision,consent:'permitted',primary:false},'patch');assert.equal(optIn.status(),409);assert.equal((await optIn.json()).code,'MATCHING_CONTACT_CONSENT_REVIEW_REQUIRED');
-  await page.locator('.locale-picker select').selectOption('bs-BA');await page.setViewportSize({width:390,height:844});
+  await panel.getByRole('cell',{name:'Withdrawn',exact:true}).first().waitFor();
+  const bosnianSaved=page.waitForResponse(r=>r.request().method()==='PATCH'&&new URL(r.url()).pathname.endsWith('/me/preferences')&&r.request().postDataJSON()?.locale==='bs-BA');
+  await page.locator('.locale-picker select').selectOption('bs-BA');assert.equal((await bosnianSaved).status(),200);
+  await page.waitForFunction(()=>document.documentElement.lang==='bs-BA');await page.setViewportSize({width:390,height:844});
   await page.locator('section.registry-contacts').getByRole('cell',{name:'Povučeno',exact:true}).first().waitFor();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'matching contact mobile overflow');
   if(process.env.EVENTOR_REVIEW_CAPTURE_DIR)await page.screenshot({path:process.env.EVENTOR_REVIEW_CAPTURE_DIR+`/registry-matching-contacts-${engine.name()}-bs.png`,fullPage:true});
@@ -99,5 +102,11 @@ for(const engine of [chromium,firefox]){
   await page.getByRole('button',{name:'Contacts',exact:true}).click();
   const denied=page.getByRole('region',{name:'Contacts',exact:true});await denied.getByRole('alert').waitFor();assert.equal((await denied.innerText()).includes(value),false);assert.equal(await denied.getByRole('table').count(),0);
   console.log(`PASS ${engine.name()} explicit matching merge, exact lost-reply recovery, scoped withdrawal, strict/current restoration and denied/late cleanup`);
+ }catch(error){
+  for(const context of browser.contexts())for(const page of context.pages()){
+   const diagnostic=await page.evaluate(()=>({path:location.pathname,lang:document.documentElement.lang,selected:(document.querySelector('.locale-picker select'))?.value,contacts:[...document.querySelectorAll('section.registry-contacts')].map(e=>e.innerText.slice(0,2000))})).catch(()=>({unavailable:true}));
+   console.error('Synthetic matching-contact browser state',JSON.stringify({engine:engine.name(),...diagnostic}));
+  }
+  throw error;
  }finally{await browser.close();}
 }
