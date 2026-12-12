@@ -1427,11 +1427,14 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
   server.addContentTypeParser("application/json", { parseAs: "string" }, (request, body, done) => {
     const rawBody = typeof body === "string" ? body : body.toString("utf8");
     request.rawJsonBody = rawBody;
+    let parsed: unknown;
     try {
-      done(null, JSON.parse(rawBody) as unknown);
-    } catch (error) {
-      done(error as Error);
+      parsed = JSON.parse(rawBody) as unknown;
+    } catch {
+      done(new ApiError(400, "INVALID_REQUEST", "The request body must contain valid JSON."));
+      return;
     }
+    done(null, parsed);
   });
 
   // Login is the only unauthenticated staff route and still requires an exact
