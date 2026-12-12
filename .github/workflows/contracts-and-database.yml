@@ -421,6 +421,27 @@ jobs:
           EVENTOR_ROLE_EXPIRY_SYNTHETIC: '1'
         run: node apps/api/scripts/event-role-expiry-postgres-smoke.mjs
 
+      - name: Verify existing-account invitation command boundaries
+        run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/staff_membership_invitation_commands.sql
+
+      - name: Seed existing-account staff invitation journeys
+        run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/staff_invitation_browser_fixture.sql
+
+      - name: Verify staff invitation contention and final authority
+        env:
+          EVENTOR_STAFF_INVITATION_SYNTHETIC: '1'
+        run: node apps/api/scripts/staff-invitation-postgres-smoke.mjs
+
+      - name: Verify staff invitation real-session API journey
+        env:
+          EVENTOR_STAFF_INVITATION_SYNTHETIC: '1'
+        run: node apps/api/scripts/staff-invitation-http-smoke.mjs
+
+      - name: Verify staff invitation journey in Chromium and Firefox
+        env:
+          EVENTOR_STAFF_INVITATION_BROWSER_BASE_URL: http://localhost:4173
+        run: bash scripts/dev/run-browser-smoke.sh staff-invitation
+
       - name: Verify organization access administration and retries in Chromium and Firefox
         env:
           EVENTOR_ACCESS_BROWSER_BASE_URL: http://localhost:4173

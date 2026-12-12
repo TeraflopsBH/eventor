@@ -1,3 +1,4 @@
+import { deriveStaffInvitationToken, hashStaffInvitationToken, normalizeStaffInvitationEmail, projectStaffInvitation, projectStaffInvitationList, projectStaffInvitationReview, projectStaffInvitationAcceptance, recoverStaffInvitationLink, StaffInvitationKeyMismatch, staffInvitationRecipientFingerprint, staffInvitationTokenPattern } from "./staff-invitations.js";
 import {projectBookingAmendmentFulfillmentReceipt,projectBookingAmendmentFulfillmentReview} from './booking-amendment-fulfillment.js';
 import { derivePartnerIntroductionToken, hashPartnerIntroductionToken, partnerIntroductionTokenPattern, projectPartnerIntroduction, projectPartnerIntroductionList, recoverPartnerIntroductionLink, projectBookingPartnerIntroductionReview, projectIntroducedCollaborationReceipt, type PartnerIntroductionIntent } from './partner-introductions.js';
 import {projectBookingAmendmentApprovalReview} from './booking-amendment-approval-review.js';
@@ -1281,6 +1282,7 @@ function databaseError(error: unknown): ApiError {
   const code = typeof error === "object" && error !== null && "code" in error
     ? String((error as { code?: unknown }).code ?? "") : "";
   switch (code) {
+    case "P2501": return new ApiError(412, "STAFF_INVITATION_REVIEW_STALE", "The staff invitation changed. Review it again before accepting.");
     case "P1921": return new ApiError(409, "MERGE_RELATIONSHIPS_CHANGED", "Transferred Registry relationships changed. Investigate them before restoring the profile.");
     case "P1911": return new ApiError(409, "MERGE_LABELS_CHANGED", "Transferred Registry labels changed or were removed. Investigate their assignments before restoring the profile.");
     case "P1841": return new ApiError(412, "MERGE_RESTORATION_REVIEW_STALE", "The merge or its records changed. Reload the restoration review before applying your choices.");
@@ -1427,11 +1429,14 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
   server.addContentTypeParser("application/json", { parseAs: "string" }, (request, body, done) => {
     const rawBody = typeof body === "string" ? body : body.toString("utf8");
     request.rawJsonBody = rawBody;
+    let parsed: unknown;
     try {
-      done(null, JSON.parse(rawBody) as unknown);
-    } catch (error) {
-      done(error as Error);
+      parsed = JSON.parse(rawBody) as unknown;
+    } catch {
+      done(new ApiError(400, "INVALID_REQUEST", "The request body must contain valid JSON."));
+      return;
     }
+    done(null, parsed);
   });
 
   // Login is the only unauthenticated staff route and still requires an exact
@@ -4546,6 +4551,179 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
       const result=await client.query<ResultRow>("SELECT eogp.propose_booking_collaboration($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid,$6::text,$7::timestamptz,$8::timestamptz) AS result",[...scope,grantId,input.granteeOrganizationId,purpose,input.validFrom,input.validUntil]);
       return (result.rows[0]?.result??{}) as Record<string,unknown>;
     },async client=>{await client.query("SELECT eogp.assert_booking_collaboration_proposal_permission($1::uuid,$2::uuid,$3::uuid)",scope);},201);
+  });
+
+  // Existing-account enrollment reuses normal staff sessions. Target enrollment
+  // receipts live with their invitation, never in an unrelated source cache.
+  const staffInvitationParams = { type: "object", additionalProperties: false, required: ["invitationId"],
+    properties: { invitationId: { type: "string", pattern: uuidPattern } } };
+  const staffInvitationInput = (keys: readonly string[], queryKeys: readonly string[] = [], confirmation?: string) => async (request: FastifyRequest) => {
+    if (request.body !== undefined && (!request.body || typeof request.body !== "object" || Array.isArray(request.body))) {
+      throw new ApiError(400, "VALIDATION_FAILED", "Staff invitation input must be an object.");
+    }
+    for (const [value, allowed] of [[request.body, keys], [request.query, queryKeys]] as const) {
+      if (value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).some(key => !allowed.includes(key))) {
+        throw new ApiError(400, "VALIDATION_FAILED", "Unsupported staff invitation fields.");
+      }
+    }
+    if (confirmation && (!request.body || typeof request.body !== "object" || (request.body as Record<string, unknown>)[confirmation] !== true)) {
+      throw new ApiError(400, "VALIDATION_FAILED", "Explicit staff invitation confirmation is required.");
+    }
+  };
+  const staffInvitationHeaders = (reply: FastifyReply) => reply.header("cache-control", "no-store, private").header("referrer-policy", "no-referrer");
+  function staffInvitationProject<T>(project: () => T): T {
+    try { return project(); }
+    catch (error) {
+      if (error instanceof StaffInvitationKeyMismatch) throw new ApiError(409, "STAFF_INVITATION_KEY_CHANGED", "Prepare a replacement staff invitation link.");
+      throw new ApiError(500, "STAFF_INVITATION_PROJECTION_INVALID", "The private staff invitation could not be read.");
+    }
+  }
+  function staffInvitationKeys() {
+    const capability = dependencies.bookingCapabilityKey, contact = dependencies.contactEncryptionKey;
+    if (capability?.length !== 32 || contact?.length !== 32) throw new ApiError(503, "STAFF_INVITATION_UNAVAILABLE", "Staff invitations are not configured on this host.");
+    return { capability, contact };
+  }
+  function staffInvitationNonce(request: FastifyRequest, purpose: "issue" | "revoke" | "accept"): string {
+    const key = request.headers["idempotency-key"];
+    if (typeof key !== "string" || key.length < 8 || key.length > 200 || /[\p{Cc}\p{Cs}]/u.test(key)) {
+      throw new ApiError(400, "IDEMPOTENCY_KEY_REQUIRED", "A valid Idempotency-Key header is required.");
+    }
+    return createHash("sha256").update(JSON.stringify({ purpose: `eventor:staff-invitation-${purpose}:v1`, key }), "utf8").digest("hex");
+  }
+  function staffInvitationSession(principal: StaffPrincipal): string {
+    if (!principal.sessionId || !isUuid(principal.sessionId)) throw new ApiError(401, "UNAUTHENTICATED", "Sign in again to review this staff invitation.");
+    return principal.sessionId;
+  }
+  async function reserveStaffInvitationAttempt(principal: StaffPrincipal): Promise<void> {
+    const sessionId = staffInvitationSession(principal), client = await dependencies.pool.connect();
+    let allowed: boolean;
+    try {
+      await client.query("BEGIN");
+      await client.query("SELECT set_config('app.organization_id',$1,true),set_config('app.actor_membership_id',$2,true)", [principal.organizationId, principal.membershipId]);
+      const result = await client.query<ResultRow>("SELECT eogp.reserve_staff_invitation_attempt($1::uuid,$2::uuid,$3::uuid) AS result", [principal.organizationId, principal.membershipId, sessionId]);
+      if (typeof result.rows[0]?.result !== "boolean") throw new ApiError(500, "STAFF_INVITATION_PROJECTION_INVALID", "The staff invitation request could not be checked.");
+      allowed = result.rows[0].result;
+      // Failed resolution must not undo its request reservation.
+      await client.query("COMMIT");
+    } catch (error) {
+      try { await client.query("ROLLBACK"); } catch { /* Preserve the original failure. */ }
+      throw databaseError(error);
+    } finally { client.release(); }
+    if (!allowed) throw new ApiError(429, "STAFF_INVITATION_RATE_LIMITED", "Too many staff invitation requests. Try again in a minute.");
+  }
+  server.get<{ Params: OrganizationAccessParams; Querystring: { offset?: number } }>(`${organizationAccessPath}/staff-invitations`, {
+    preValidation: staffInvitationInput([], ["offset"]), schema: { params: organizationInquiryParams,
+      querystring: { type: "object", additionalProperties: false, properties: { offset: { type: "integer", minimum: 0, maximum: 100000 } } } },
+  }, (request, reply) => {
+    const principal = registryPrincipal(request, request.params.organizationId), keys = staffInvitationKeys();
+    return withRegistryRead(staffInvitationHeaders(reply), principal, "SELECT eogp.read_staff_membership_invitations($1::uuid,$2::uuid,$3::integer) AS result",
+      [request.query.offset ?? 0], value => staffInvitationProject(() => projectStaffInvitationList(value, principal.organizationId, keys.contact)));
+  });
+  type StaffInvitationIssueBody = JsonRequestBody<"/organizations/{organizationId}/staff-invitations", "post">;
+  server.post<{ Params: OrganizationAccessParams; Body: StaffInvitationIssueBody }>(`${organizationAccessPath}/staff-invitations`, {
+    preValidation: staffInvitationInput(["recipientEmail", "expiresAt", "replacesInvitationId", "privateSharingConfirmed"], [], "privateSharingConfirmed"),
+    schema: { params: organizationInquiryParams, headers: idempotencyHeaders, body: { type: "object", additionalProperties: false,
+      required: ["recipientEmail", "expiresAt", "privateSharingConfirmed"], properties: {
+        recipientEmail: { type: "string", format: "email", maxLength: 320 }, expiresAt: { type: "string", format: "date-time" },
+        replacesInvitationId: { type: ["string", "null"], pattern: uuidPattern }, privateSharingConfirmed: { type: "boolean", const: true },
+      } } },
+  }, async (request, reply) => {
+    staffInvitationHeaders(reply);
+    const principal = registryPrincipal(request, request.params.organizationId), keys = staffInvitationKeys(), nonce = staffInvitationNonce(request, "issue");
+    let recipientEmail: string, expiresAt: string;
+    try { recipientEmail = normalizeStaffInvitationEmail(request.body.recipientEmail); expiresAt = new Date(request.body.expiresAt).toISOString(); }
+    catch { throw new ApiError(422, "DOMAIN_VALIDATION_FAILED", "Enter an existing staff account email and a finite future expiry."); }
+    const replacesInvitationId = request.body.replacesInvitationId?.toLowerCase() ?? null;
+    const recipientFingerprint = staffInvitationRecipientFingerprint(keys.contact, principal.organizationId, recipientEmail);
+    const invitationToken = deriveStaffInvitationToken(keys.capability, { ...principal, nonce, expiresAt, recipientFingerprint, replacesInvitationId });
+    const hash = hashStaffInvitationToken(invitationToken)!;
+    let recordedId: string | undefined, effectId: string | undefined;
+    const authorize = async (client: PoolClient) => {
+      const result = await client.query<{ invitation_id: string }>("SELECT eogp.assert_staff_invitation_issuance_receipt($1::uuid,$2::uuid,$3::text,$4::text,$5::text,$6::timestamptz,$7::uuid) AS invitation_id",
+        [principal.organizationId, principal.membershipId, nonce, hash, recipientFingerprint, expiresAt, replacesInvitationId]);
+      const id = result.rows[0]?.invitation_id;
+      if (!id || !isUuid(id) || (effectId && id.toLowerCase() !== effectId)) throw new ApiError(500, "STAFF_INVITATION_PROJECTION_INVALID", "Unexpected staff invitation issuance scope.");
+      recordedId = id.toLowerCase();
+    };
+    const command = await runIdempotentCommand(dependencies, principal, "organization.staff_invitation.issue", nonce,
+      { recipientEmail, expiresAt, replacesInvitationId, privateSharingConfirmed: true }, async client => {
+        const ciphertext = encryptContactValue(recipientEmail, keys.contact, { organizationId: principal.organizationId, contactKind: "email" });
+        const result = await client.query<ResultRow>("SELECT eogp.issue_staff_membership_invitation($1::uuid,$2::uuid,$3::text,$4::text,$5::text,$6::bytea,$7::text,$8::timestamptz,$9::uuid) AS result",
+          [principal.organizationId, principal.membershipId, hash, nonce, recipientFingerprint, ciphertext, recipientEmail, expiresAt, replacesInvitationId]);
+        const receipt = staffInvitationProject(() => projectStaffInvitation(result.rows[0]?.result, principal.organizationId));
+        if (receipt.expiresAt !== expiresAt || !receipt.canRecover) throw new ApiError(500, "STAFF_INVITATION_PROJECTION_INVALID", "Unexpected staff invitation issuance meaning.");
+        effectId = receipt.invitationId;
+        return receipt;
+      }, authorize, 201, authorize);
+    const receipt = staffInvitationProject(() => projectStaffInvitation(command.body.data, principal.organizationId));
+    if (receipt.invitationId !== recordedId || receipt.expiresAt !== expiresAt || !receipt.canRecover) throw new ApiError(500, "STAFF_INVITATION_PROJECTION_INVALID", "Unexpected staff invitation receipt scope.");
+    // Only nonsecret metadata was cached; contact and raw credential are not.
+    return reply.code(command.status).send({ data: { ...receipt, recipientEmail, invitationToken } });
+  });
+  server.post<{ Params: { invitationId: string } }>("/staff-invitations/:invitationId/link", {
+    preValidation: staffInvitationInput([]), schema: { params: staffInvitationParams },
+  }, async (request, reply) => {
+    staffInvitationHeaders(reply);
+    const principal = registryPrincipal(request), keys = staffInvitationKeys(), invitationId = request.params.invitationId.toLowerCase(), client = await dependencies.pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query("SELECT set_config('app.organization_id',$1,true),set_config('app.actor_membership_id',$2,true)", [principal.organizationId, principal.membershipId]);
+      const result = await client.query<ResultRow>("SELECT eogp.read_staff_invitation_link_material($1::uuid,$2::uuid,$3::uuid) AS result", [principal.organizationId, principal.membershipId, invitationId]);
+      const raw = result.rows[0]?.result as Record<string, unknown> | undefined;
+      const link = staffInvitationProject(() => recoverStaffInvitationLink(raw, keys.capability, keys.contact, { ...principal, invitationId }));
+      const checked = await client.query<{ invitation_id: string }>("SELECT eogp.assert_staff_invitation_issuance_receipt($1::uuid,$2::uuid,$3::text,$4::text,$5::text,$6::timestamptz,$7::uuid) AS invitation_id",
+        [principal.organizationId, principal.membershipId, raw?.derivationNonce, hashStaffInvitationToken(link.invitationToken), raw?.recipientFingerprint, link.expiresAt, raw?.replacesInvitationId]);
+      if (checked.rows[0]?.invitation_id?.toLowerCase() !== invitationId) throw new ApiError(500, "STAFF_INVITATION_PROJECTION_INVALID", "Unexpected staff invitation recovery scope.");
+      await client.query("COMMIT");
+      return reply.send({ data: link });
+    } catch (error) {
+      try { await client.query("ROLLBACK"); } catch { /* Preserve the original failure. */ }
+      throw databaseError(error);
+    } finally { client.release(); }
+  });
+  server.post<{ Params: { invitationId: string } }>("/staff-invitations/:invitationId/revoke", {
+    preValidation: staffInvitationInput([]), schema: { params: staffInvitationParams, headers: idempotencyHeaders },
+  }, async (request, reply) => {
+    staffInvitationHeaders(reply);
+    const principal = registryPrincipal(request), invitationId = request.params.invitationId.toLowerCase(), nonce = staffInvitationNonce(request, "revoke");
+    const authorize = async (client: PoolClient) => {
+      await client.query("SELECT eogp.assert_staff_invitation_management_receipt($1::uuid,$2::uuid,$3::uuid)", [principal.organizationId, principal.membershipId, invitationId]);
+    };
+    const command = await runIdempotentCommand(dependencies, principal, "organization.staff_invitation.revoke", nonce, { invitationId }, async client => {
+      const result = await client.query<ResultRow>("SELECT eogp.revoke_staff_membership_invitation($1::uuid,$2::uuid,$3::uuid) AS result", [principal.organizationId, principal.membershipId, invitationId]);
+      const receipt = staffInvitationProject(() => projectStaffInvitation(result.rows[0]?.result, principal.organizationId));
+      if (receipt.invitationId !== invitationId) throw new ApiError(500, "STAFF_INVITATION_PROJECTION_INVALID", "Unexpected staff invitation revocation scope.");
+      return receipt;
+    }, authorize, 200, authorize);
+    const receipt = staffInvitationProject(() => projectStaffInvitation(command.body.data, principal.organizationId));
+    if (receipt.invitationId !== invitationId) throw new ApiError(500, "STAFF_INVITATION_PROJECTION_INVALID", "Unexpected staff invitation revocation receipt.");
+    return reply.code(command.status).send({ data: receipt });
+  });
+  type StaffInvitationPreviewBody = JsonRequestBody<"/staff-invitations/preview", "post">;
+  server.post<{ Body: StaffInvitationPreviewBody }>("/staff-invitations/preview", {
+    preValidation: staffInvitationInput(["invitationToken"]), schema: { body: { type: "object", additionalProperties: false, required: ["invitationToken"],
+      properties: { invitationToken: { type: "string", pattern: staffInvitationTokenPattern, minLength: 49, maxLength: 49 } } } },
+  }, async (request, reply) => {
+    staffInvitationHeaders(reply);
+    const principal = registryPrincipal(request), keys = staffInvitationKeys(), sessionId = staffInvitationSession(principal), hash = hashStaffInvitationToken(request.body.invitationToken)!;
+    await reserveStaffInvitationAttempt(principal);
+    return withRegistryRead(reply, principal, "SELECT eogp.preview_staff_membership_invitation($1::uuid,$2::uuid,$3::uuid,$4::text) AS result", [sessionId, hash],
+      value => staffInvitationProject(() => projectStaffInvitationReview(value, hash, keys.contact)));
+  });
+  type StaffInvitationAcceptBody = JsonRequestBody<"/staff-invitations/accept", "post">;
+  server.post<{ Body: StaffInvitationAcceptBody }>("/staff-invitations/accept", {
+    preValidation: staffInvitationInput(["invitationToken", "reviewFingerprint", "accepted"], [], "accepted"),
+    schema: { headers: idempotencyHeaders, body: { type: "object", additionalProperties: false, required: ["invitationToken", "reviewFingerprint", "accepted"],
+      properties: { invitationToken: { type: "string", pattern: staffInvitationTokenPattern, minLength: 49, maxLength: 49 },
+        reviewFingerprint: { type: "string", pattern: "^[0-9a-f]{64}$" }, accepted: { type: "boolean", const: true } } } },
+  }, async (request, reply) => {
+    staffInvitationHeaders(reply);
+    const principal = registryPrincipal(request), sessionId = staffInvitationSession(principal), nonce = staffInvitationNonce(request, "accept");
+    staffInvitationKeys();
+    const hash = hashStaffInvitationToken(request.body.invitationToken)!, reviewFingerprint = request.body.reviewFingerprint;
+    await reserveStaffInvitationAttempt(principal);
+    return withRegistryRead(reply, principal, "SELECT eogp.accept_staff_membership_invitation($1::uuid,$2::uuid,$3::uuid,$4::text,$5::text,$6::text) AS result", [sessionId, hash, reviewFingerprint, nonce],
+      value => staffInvitationProject(() => projectStaffInvitationAcceptance(value, { tokenHash: hash, reviewFingerprint, nonce })));
   });
 
   // Private identity introductions never replace the canonical grant or its

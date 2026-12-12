@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import StaffInvitationPage from "./features/staff-invitations/StaffInvitationPage.vue";
+import { consumeStaffInvitation, staffInvitationPath, staffInvitationResumePath } from "./features/staff-invitations/staff-invitation-link";
 import BookingAmendmentFulfillmentPage from './features/booking-amendment-fulfillment/BookingAmendmentFulfillmentPage.vue';
 import PartnerIntroductionPage from "./features/collaboration/PartnerIntroductionPage.vue";
 import { consumePartnerIntroduction, partnerIntroductionPath, partnerIntroductionResumePath } from "./features/collaboration/partner-introduction-link";
@@ -50,12 +52,29 @@ const localeOptions: Array<{ value: SupportedLocale; label: string }> = [
   { value: "en", label: "English" },
 ];
 
+const isStaffInvitationPage = window.location.pathname.replace(/\/$/, "") === staffInvitationPath;
+const privateStaffInvitation = consumeStaffInvitation(window.location, window.history);
+const staffInvitationToken = ref(privateStaffInvitation.token);
+const staffInvitationInvalid = ref(privateStaffInvitation.invalid);
+privateStaffInvitation.token = null;
+const staffInvitationAccepted = ref(false);
+const staffInvitationGeneration = ref(0);
+function changedStaffInvitation() {
+  if (!isStaffInvitationPage) return;
+  const continuation = consumeStaffInvitation(window.location, window.history);
+  staffInvitationToken.value = continuation.token;
+  staffInvitationInvalid.value = continuation.invalid;
+  continuation.token = null;
+  staffInvitationAccepted.value = false;
+  staffInvitationGeneration.value++;
+}
+function staffInvitationJoined() { staffInvitationAccepted.value = true; staffInvitationToken.value = null; }
 const isPartnerIntroductionPage = window.location.pathname.replace(/\/$/, "") === partnerIntroductionPath;
 const privateIntroduction = consumePartnerIntroduction(window.location, window.history);
 const introductionToken = ref(privateIntroduction.token);
 const introductionInvalid = ref(privateIntroduction.invalid);
-function clearPrivateContinuation() { introductionToken.value = null; introductionInvalid.value = false; }
-function restoredPrivatePage(event: PageTransitionEvent) { if (isPartnerIntroductionPage && event.persisted) window.location.reload(); }
+function clearPrivateContinuation() { introductionToken.value = null; introductionInvalid.value = false; staffInvitationToken.value = null; staffInvitationInvalid.value = false; }
+function restoredPrivatePage(event: PageTransitionEvent) { if ((isPartnerIntroductionPage || isStaffInvitationPage) && event.persisted) window.location.reload(); }
 function introductionDenied(failure: import("./api").ApiError) { clearPrivateContinuation(); showError(failure); }
 const fulfillmentPath=window.location.pathname.match(/^\/staff\/booking-offers\/([0-9a-fA-F-]{36})\/fulfillment\/?$/);
 const fulfillmentOfferId=fulfillmentPath?.[1]?.toLowerCase()??null;
@@ -84,7 +103,7 @@ const staffSessionState = useStaffSession({
   translate,
   applyLocale: (value) => { locale.value = value as SupportedLocale; },
   clearPrivateContinuation,
-  organizationSwitchPath:()=>isPartnerIntroductionPage?partnerIntroductionResumePath(introductionToken.value):fulfillmentOfferId?'/staff/booking-offers/'+encodeURIComponent(fulfillmentOfferId)+'/fulfillment'+(approvalIssueId?'?issueId='+encodeURIComponent(approvalIssueId):''):approvalOfferId?'/staff/booking-offers/'+encodeURIComponent(approvalOfferId)+'/approval'+(approvalIssueId?'?issueId='+encodeURIComponent(approvalIssueId):''):'/',
+  organizationSwitchPath:()=>isStaffInvitationPage?(staffInvitationAccepted.value?"/":staffInvitationResumePath(staffInvitationToken.value)):isPartnerIntroductionPage?partnerIntroductionResumePath(introductionToken.value):fulfillmentOfferId?'/staff/booking-offers/'+encodeURIComponent(fulfillmentOfferId)+'/fulfillment'+(approvalIssueId?'?issueId='+encodeURIComponent(approvalIssueId):''):approvalOfferId?'/staff/booking-offers/'+encodeURIComponent(approvalOfferId)+'/approval'+(approvalIssueId?'?issueId='+encodeURIComponent(approvalIssueId):''):'/',
   applyWorkspaces: (workspaces) => {
     if (!workspaces.includes(activeTab.value) || activeTab.value === "delivery") activeTab.value = workspaces.find(tab => tab !== "delivery") ?? "settings";
   },
@@ -179,7 +198,7 @@ const organizerEventState = useOrganizerEvents({
 });
 const organizerEventsWorkspace = { ...organizerEventState, busy };
 watch(staffSessionState.loadingSession, (loading) => {
-  if (loading || !principal.value || isPartnerIntroductionPage || approvalOfferId || fulfillmentOfferId) return;
+  if (loading || !principal.value || isPartnerIntroductionPage || isStaffInvitationPage || approvalOfferId || fulfillmentOfferId) return;
   const initialLoad = {
     events: organizerEventState.refresh,
     inquiries: openInquiryWorkspace,
@@ -272,12 +291,13 @@ async function openBookingDraft(): Promise<void> {
 
 
 onMounted(() => {
-  if (isPartnerIntroductionPage) { window.addEventListener("pagehide", clearPrivateContinuation); window.addEventListener("pageshow", restoredPrivatePage); }
+  if (isStaffInvitationPage) window.addEventListener("hashchange", changedStaffInvitation);
+  if (isPartnerIntroductionPage || isStaffInvitationPage) { window.addEventListener("pagehide", clearPrivateContinuation); window.addEventListener("pageshow", restoredPrivatePage); }
   if (!isPublicOfferPage && !isPublicBookingFormPage && !isGuestInvitationPage
       && !isPublicBookingCancellationRequestPage && !isPublicBookingCancellationStatusPage) void refreshSession();
 });
 
-onBeforeUnmount(() => { clearPrivateContinuation(); window.removeEventListener("pagehide", clearPrivateContinuation); window.removeEventListener("pageshow", restoredPrivatePage); });
+onBeforeUnmount(() => { clearPrivateContinuation(); window.removeEventListener("hashchange", changedStaffInvitation); window.removeEventListener("pagehide", clearPrivateContinuation); window.removeEventListener("pageshow", restoredPrivatePage); });
 </script>
 
 
@@ -287,8 +307,9 @@ onBeforeUnmount(() => { clearPrivateContinuation(); window.removeEventListener("
   <GuestInvitationPage v-else-if="isGuestInvitationPage" />
   <PublicBookingCancellationPage v-else-if="isPublicBookingCancellationRequestPage" mode="request" />
   <PublicBookingCancellationPage v-else-if="isPublicBookingCancellationStatusPage" mode="status" />
-  <StaffApplicationShell v-else :workspace="staffShellWorkspace" :focused-view="isPartnerIntroductionPage||!!approvalOfferId||!!fulfillmentOfferId">
-    <PartnerIntroductionPage v-if="isPartnerIntroductionPage && principal" :key="principal.organizationId+principal.membershipId" :organization-id="principal.organizationId" :token="introductionToken" :invalid="introductionInvalid" :can-manage="staffSessionState.canManageCollaboration.value" :disabled="busy" @denied="introductionDenied" />
+  <StaffApplicationShell v-else :workspace="staffShellWorkspace" :focused-view="isStaffInvitationPage||isPartnerIntroductionPage||!!approvalOfferId||!!fulfillmentOfferId">
+    <StaffInvitationPage v-if="isStaffInvitationPage && principal" :key="principal.organizationId+principal.membershipId+staffInvitationGeneration" :token="staffInvitationToken" :invalid="staffInvitationInvalid" :disabled="busy" @accepted="staffInvitationJoined" @denied="introductionDenied" />
+    <PartnerIntroductionPage v-else-if="isPartnerIntroductionPage && principal" :key="principal.organizationId+principal.membershipId" :organization-id="principal.organizationId" :token="introductionToken" :invalid="introductionInvalid" :can-manage="staffSessionState.canManageCollaboration.value" :disabled="busy" @denied="introductionDenied" />
     <BookingAmendmentFulfillmentPage v-else-if="fulfillmentOfferId&&principal" :key="principal.organizationId+principal.membershipId" :organization-id="principal.organizationId" :membership-id="principal.membershipId" :offer-id="fulfillmentOfferId" :issue-id="approvalIssueId" :disabled="busy" @busy="busy=$event"/>
     <BookingAmendmentApprovalPage v-else-if="approvalOfferId&&principal" :key="principal.organizationId+principal.membershipId" :organization-id="principal.organizationId" :membership-id="principal.membershipId" :offer-id="approvalOfferId" :issue-id="approvalIssueId" :disabled="busy" @busy="busy=$event"/>
     <EmailDeliveryView v-else-if="activeTab === 'delivery'" :workspace="emailDeliveryWorkspace" />

@@ -1554,6 +1554,177 @@ paths:
                         title: { type: string }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+  "/organizations/{organizationId}/staff-invitations":
+    get:
+      tags: [Authorization]
+      operationId: listStaffMembershipInvitations
+      summary: "List private invitations authored for this organization"
+      security: [{ StaffSession: [] }]
+      parameters:
+        - $ref: '#/components/parameters/POrganizationId'
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, maximum: 100000, default: 0 }
+      responses:
+        '200':
+          description: "The authorized staff invitation result."
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/StaffMembershipInvitationList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    post:
+      tags: [Authorization]
+      operationId: issueStaffMembershipInvitation
+      summary: "Prepare or explicitly replace a private existing-account staff invitation"
+      description: "Current organization.manage, private-sharing confirmation and explicit finite future expiry are required. No account existence, global identifier or other memberships are disclosed. Replacement preserves the original captured user and revokes the old credential atomically; acceptance and roles are separate."
+      security: [{ StaffSession: [], StaffCsrf: [] }]
+      parameters:
+        - $ref: '#/components/parameters/POrganizationId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StaffMembershipInvitationIssue' }
+      responses:
+        '201':
+          description: "The authorized staff invitation result."
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/StaffMembershipInvitationLink' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  "/staff-invitations/{invitationId}/link":
+    post:
+      tags: [Authorization]
+      operationId: recoverStaffMembershipInvitationLink
+      summary: "Recover a live private link for its original authorized issuer"
+      security: [{ StaffSession: [], StaffCsrf: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PStaffInvitationId'
+      responses:
+        '200':
+          description: "The authorized staff invitation result."
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/StaffMembershipInvitationLink' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  "/staff-invitations/{invitationId}/revoke":
+    post:
+      tags: [Authorization]
+      operationId: revokeStaffMembershipInvitation
+      summary: "Revoke an unaccepted invitation without changing membership or roles"
+      security: [{ StaffSession: [], StaffCsrf: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PStaffInvitationId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: "The authorized staff invitation result."
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/StaffMembershipInvitation' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  "/staff-invitations/preview":
+    post:
+      tags: [Authorization]
+      operationId: previewStaffMembershipInvitation
+      summary: "Review this signed-in account's exact staff invitation"
+      description: "Uses the actual current staff session, CSRF and origin checks; it grants no membership. The signed-in user must match the privately captured recipient. Bounded attempts are committed independently before resolution; no target data is cached in the unrelated source organization."
+      security: [{ StaffSession: [], StaffCsrf: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StaffMembershipInvitationPreview' }
+      responses:
+        '200':
+          description: "The authorized staff invitation result."
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/StaffMembershipInvitationReview' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  "/staff-invitations/accept":
+    post:
+      tags: [Authorization]
+      operationId: acceptStaffMembershipInvitation
+      summary: "Explicitly accept one new membership for this signed-in account"
+      description: "Exact current recipient/session, invitation, issuer, organization, expiry and reviewed context are checked after waits. Every pre-existing membership state is refused. Creates no account, credential or role. Exact original submission retry recovers its retained receipt without reinstatement or renewed authority. Receipt storage belongs to the target invitation, never to an unrelated source-organization command cache."
+      security: [{ StaffSession: [], StaffCsrf: [] }]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StaffMembershipInvitationAccept' }
+      responses:
+        '200':
+          description: "The authorized staff invitation result."
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/StaffMembershipInvitationAcceptance' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   "/organizations/{organizationId}/memberships/{membershipId}/event-role-grants":
     post:
       tags: ["Authorization"]
@@ -10798,6 +10969,11 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    PStaffInvitationId:
+      name: invitationId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     POrganizationId:
       name: organizationId
       in: path
@@ -12280,6 +12456,92 @@ components:
         meta:
           type: object
           additionalProperties: true
+    StaffMembershipInvitation:
+      type: object
+      required: [invitationId, organizationId, issuedAt, expiresAt, revokedAt, acceptedAt, acceptedMembershipId, canRecover, canRevoke, canReplace]
+      properties:
+        invitationId: { type: string, format: uuid }
+        organizationId: { type: string, format: uuid }
+        issuedAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        revokedAt: { type: [string, 'null'], format: date-time }
+        acceptedAt: { type: [string, 'null'], format: date-time }
+        acceptedMembershipId: { type: [string, 'null'], format: uuid }
+        canRecover: { type: boolean }
+        canRevoke: { type: boolean }
+        canReplace: { type: boolean }
+    StaffMembershipInvitationListEntry:
+      allOf:
+        - $ref: '#/components/schemas/StaffMembershipInvitation'
+        - type: object
+          required: [recipientEmail]
+          properties:
+            recipientEmail: { type: string, format: email, maxLength: 320 }
+    StaffMembershipInvitationList:
+      type: object
+      additionalProperties: false
+      required: [organizationId, invitations, nextOffset]
+      properties:
+        organizationId: { type: string, format: uuid }
+        invitations: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/StaffMembershipInvitationListEntry' } }
+        nextOffset: { type: [integer, 'null'], minimum: 0, maximum: 100000 }
+    StaffMembershipInvitationToken:
+      type: string
+      minLength: 49
+      maxLength: 49
+      pattern: '^evsi1_[A-Za-z0-9_-]{43}$'
+    StaffMembershipInvitationLink:
+      allOf:
+        - $ref: '#/components/schemas/StaffMembershipInvitation'
+        - type: object
+          required: [recipientEmail, invitationToken]
+          properties:
+            recipientEmail: { type: string, format: email, maxLength: 320 }
+            invitationToken: { $ref: '#/components/schemas/StaffMembershipInvitationToken' }
+    StaffMembershipInvitationIssue:
+      type: object
+      additionalProperties: false
+      required: [recipientEmail, expiresAt, privateSharingConfirmed]
+      properties:
+        recipientEmail: { type: string, format: email, maxLength: 320 }
+        expiresAt: { type: string, format: date-time }
+        replacesInvitationId: { type: [string, 'null'], format: uuid }
+        privateSharingConfirmed: { type: boolean, const: true }
+    StaffMembershipInvitationPreview:
+      type: object
+      additionalProperties: false
+      required: [invitationToken]
+      properties:
+        invitationToken: { $ref: '#/components/schemas/StaffMembershipInvitationToken' }
+    StaffMembershipInvitationAccept:
+      type: object
+      additionalProperties: false
+      required: [invitationToken, reviewFingerprint, accepted]
+      properties:
+        invitationToken: { $ref: '#/components/schemas/StaffMembershipInvitationToken' }
+        reviewFingerprint: { type: string, pattern: '^[0-9a-f]{64}$' }
+        accepted: { type: boolean, const: true }
+    StaffMembershipInvitationReview:
+      type: object
+      additionalProperties: false
+      required: [invitationId, organizationId, organizationName, recipientEmail, expiresAt, reviewFingerprint]
+      properties:
+        invitationId: { type: string, format: uuid }
+        organizationId: { type: string, format: uuid }
+        organizationName: { type: string }
+        recipientEmail: { type: string, format: email, maxLength: 320 }
+        expiresAt: { type: string, format: date-time }
+        reviewFingerprint: { type: string, pattern: '^[0-9a-f]{64}$' }
+    StaffMembershipInvitationAcceptance:
+      type: object
+      additionalProperties: false
+      required: [invitationId, organizationId, organizationName, membershipId, acceptedAt]
+      properties:
+        invitationId: { type: string, format: uuid }
+        organizationId: { type: string, format: uuid }
+        organizationName: { type: string }
+        membershipId: { type: string, format: uuid }
+        acceptedAt: { type: string, format: date-time }
     MemberEventRoleGrantEnvelope:
       type: object
       required: [data]

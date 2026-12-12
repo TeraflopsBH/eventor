@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StaffInvitationsView from "../staff-invitations/StaffInvitationsView.vue";
 import { generatedReferenceCode } from "../../reference-code";
 import { formatDateTime } from "../../i18n/format";
 import { unambiguousZonedLocalDateTimeToIso } from "../../local-date-time";
@@ -224,6 +225,7 @@ onMounted(() => { void load(0); });
       {{ t("organizationAccess.retry") }}
     </button>
     <template v-if="loaded">
+      <StaffInvitationsView :key="organizationId" :organization-id="organizationId" :disabled="busy" />
       <h4>{{ t("organizationAccess.members") }}</h4>
       <form class="access-pagination" @submit.prevent="searchMembers">
         <label for="organization-member-search">{{ t("organizationAccess.memberSearch") }}</label>
@@ -231,7 +233,7 @@ onMounted(() => { void load(0); });
         <button class="button button-secondary" type="submit" :disabled="busy">{{ t("organizationAccess.findMembers") }}</button>
       </form>
       <p v-if="!members.length">{{ t("organizationAccess.noMembers") }}</p>
-      <div v-else class="table-scroll">
+      <div v-else class="table-scroll" tabindex="0" :aria-label="t('organizationAccess.members')">
         <table class="data-table">
           <thead>
             <tr>
@@ -342,7 +344,10 @@ onMounted(() => { void load(0); });
 </template>
 
 <style scoped>
-.organization-access { margin-block-start: 1rem; }
+.organization-access { margin-block-start: 1rem; min-inline-size:0; overflow-wrap:anywhere; }
+.table-scroll { max-inline-size:100%; min-inline-size:0; overflow-x:auto; }
+.table-scroll:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+.data-table { inline-size:100%; min-inline-size:38rem; }
 .access-pagination { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 summary { cursor: pointer; }
 .event-role-form { display: grid; gap: 0.75rem; margin-block: 0.75rem; }

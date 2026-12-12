@@ -107,4 +107,6 @@ Read both decisions. ADR 0025 is accepted and supersedes only the blanket manage
 
 | [0064 — private partner introductions](0064-private-partner-introductions.md) | Bounded implementation; verified307+308 corrective integration | Private identity handoff replaces UUID entry while retaining the existing grant aggregate, exact review/acceptance and current authority; no directory or source-data grant. |
 
-| [0065 — explicit event-role expiry](0065-explicit-event-role-expiry.md) | Bounded working implementation; verification pending | Existing event assignment with explicit optional lifetime, exact retry and retained history; no enrollment, managed permission or PAC activation change. |
+| [0065 — explicit event-role expiry](0065-explicit-event-role-expiry.md) | Bounded implementation; verified310 exact-head/post-merge integration | Existing event assignment with explicit optional lifetime, exact retry and retained history; no enrollment, managed permission or PAC activation change. |
+
+| [0066 — existing-account staff invitations](0066-existing-staff-membership-invitations.md) | Working bounded direction; incomplete and unverified | Normal staff sign-in, exact recipient acceptance and separate scoped roles; no account creation/recovery, no-membership sign-in or PAC activation. |

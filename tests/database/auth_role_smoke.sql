@@ -225,12 +225,13 @@ BEGIN
      -- These are deliberately global routing/queue indexes: they expose only
      -- opaque token digests, tenant IDs, public route identifiers, or the exact
      -- issuer-shared identity projection reviewed in ADR0064. Its minimal fields
-     -- are checked by partner_introduction_smoke.sql. Their
+     -- are checked by partner_introduction_smoke.sql and the exact staff-invitation field checks below. Their
      -- direct grants are checked separately below; tenant data stays behind
      -- tenant-scoped SECURITY DEFINER functions.
      AND relation.relname NOT IN (
        'booking_offer_capability_lookup',
        'collaboration_partner_introduction_lookup',
+       'staff_invitation_token_lookup',
        'booking_offer_email_delivery_tenant_queue',
        'booking_disruption_email_tenant_queue',
        'booking_offer_expiry_tenant_queue',
@@ -245,6 +246,17 @@ BEGIN
      AND (NOT relation.relrowsecurity OR NOT relation.relforcerowsecurity);
   IF tenant_tables_without_forced_rls IS NOT NULL THEN
     RAISE EXCEPTION 'tenant-owned eogp tables lack ENABLE and FORCE ROW LEVEL SECURITY: %', tenant_tables_without_forced_rls;
+  END IF;
+
+  -- ADR0066's private exact-hash router has no recipient/contact directory.
+  -- Its separate authenticated attempt window contains only bounded counters.
+  IF (SELECT array_agg(attname::text ORDER BY attname) FROM pg_attribute
+       WHERE attrelid='eogp.staff_invitation_token_lookup'::regclass AND attnum>0 AND NOT attisdropped)
+       IS DISTINCT FROM ARRAY['invitation_id','organization_id','token_sha256']::text[]
+     OR (SELECT array_agg(attname::text ORDER BY attname) FROM pg_attribute
+       WHERE attrelid='eogp.staff_invitation_attempt_windows'::regclass AND attnum>0 AND NOT attisdropped)
+       IS DISTINCT FROM ARRAY['attempts','user_id','window_started_at']::text[] THEN
+    RAISE EXCEPTION 'staff invitation routing or attempt index contains unexpected fields';
   END IF;
 
   -- Global routing, platform control-plane and worker-queue indexes intentionally bypass tenant RLS,
@@ -262,6 +274,8 @@ BEGIN
        AND relation.relname IN (
          'booking_offer_capability_lookup',
          'collaboration_partner_introduction_lookup',
+         'staff_invitation_token_lookup',
+         'staff_invitation_attempt_windows',
          'booking_offer_email_delivery_tenant_queue',
        'booking_disruption_email_tenant_queue',
          'booking_offer_expiry_tenant_queue',
