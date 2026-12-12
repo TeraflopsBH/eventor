@@ -188,6 +188,7 @@ const bookingApprovalPoliciesWorkspace = { ...bookingApprovalPolicyState, busy }
 const bookingFormState = useBookingForms({ api, busy, pageError, pageNotice, clearMessages, showError, translate });
 const organizerEventState = useOrganizerEvents({
   api,
+  activeTab,
   organizationId: computed(() => principal.value?.organizationId ?? ""),
   busy,
   pageError,

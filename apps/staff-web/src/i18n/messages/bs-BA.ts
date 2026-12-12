@@ -789,6 +789,7 @@ export default {
     failed: "Učitavanje ili spremanje profila gostiju nije uspjelo.",
   },
   events: {
+    draftRecoveryHelp: "Ako se izgubi odgovor na čuvanje, pokušajte ponovo s istim podacima u ovom obrascu. Otkazivanje ili napuštanje Događaja ne poništava već sačuvani zapis.",
     rsvpSettings: "RSVP postavke",
     rsvpAnswerRequired: "Odaberite barem jedan dozvoljeni odgovor.",
     rsvpPublishConfirm: "Objaviti novu reviziju RSVP pravila? Postojeće pozivnice zadržavaju izvorna pravila; poruke se neće slati.",
