@@ -1,6 +1,6 @@
 # ADR0066 — Existing-account staff membership invitations
 
-- Status: working bounded implementation direction; no enrollment activation or acceptance claim.
+- Status: bounded implementation verified in PR311; full new-account enrollment and production acceptance remain open.
 - Date: 2026-12-12.
 - Related: #104, OAC-08/09, ADR0010/0015/0017/0020/0065.
 

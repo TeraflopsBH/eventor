@@ -1,6 +1,6 @@
 # Architectural decision status and supersession index
 
-**Date:** 2026-12-12. The65 decisions record accepted design or bounded implementation direction. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
+**Date:** 2026-12-12. The 66 decisions record accepted design or bounded implementation direction. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
 
 | ADR | Design status | Relationship / implementation caveat |
 |---|---|---|
@@ -109,4 +109,6 @@ Read both decisions. ADR 0025 is accepted and supersedes only the blanket manage
 
 | [0065 — explicit event-role expiry](0065-explicit-event-role-expiry.md) | Bounded implementation; verified310 exact-head/post-merge integration | Existing event assignment with explicit optional lifetime, exact retry and retained history; no enrollment, managed permission or PAC activation change. |
 
-| [0066 — existing-account staff invitations](0066-existing-staff-membership-invitations.md) | Working bounded direction; incomplete and unverified | Normal staff sign-in, exact recipient acceptance and separate scoped roles; no account creation/recovery, no-membership sign-in or PAC activation. |
+| [0066 — existing-account staff invitations](0066-existing-staff-membership-invitations.md) | Bounded implementation; verified311 exact-head/post-merge integration | Normal staff sign-in, exact recipient acceptance and separate scoped roles; no account creation/recovery, no-membership sign-in or PAC activation. |
+
+| [0067 — reviewed matching Registry contacts](0067-reviewed-matching-registry-contacts.md) | Working bounded implementation; not integrated | Explicit equal-consent matching retention, scoped withdrawal and existing strict/current restoration; no deletion, consent combination or implicit verification. |

@@ -3,6 +3,9 @@ import { ApiError } from "../api";
 export type ApiErrorTranslator = (key: string, params?: Record<string, string | number>) => string;
 
 const knownApiErrorCodes = new Set([
+  "MATCHING_CONTACT_CONSENT_REVIEW_REQUIRED",
+  "MATCHING_CONTACT_RETENTION_REQUIRED",
+
   "STAFF_INVITATION_KEY_CHANGED",
   "STAFF_INVITATION_PROJECTION_INVALID",
   "STAFF_INVITATION_UNAVAILABLE",

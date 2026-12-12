@@ -1282,6 +1282,8 @@ function databaseError(error: unknown): ApiError {
   const code = typeof error === "object" && error !== null && "code" in error
     ? String((error as { code?: unknown }).code ?? "") : "";
   switch (code) {
+    case "P2511": return new ApiError(409, "MATCHING_CONTACT_CONSENT_REVIEW_REQUIRED", "Matching contact consent requires a separate group review. Withdrawal remains available.");
+    case "P2512": return new ApiError(409, "MATCHING_CONTACT_RETENTION_REQUIRED", "Review and explicitly retain both matching contact records before merging.");
     case "P2501": return new ApiError(412, "STAFF_INVITATION_REVIEW_STALE", "The staff invitation changed. Review it again before accepting.");
     case "P1921": return new ApiError(409, "MERGE_RELATIONSHIPS_CHANGED", "Transferred Registry relationships changed. Investigate them before restoring the profile.");
     case "P1911": return new ApiError(409, "MERGE_LABELS_CHANGED", "Transferred Registry labels changed or were removed. Investigate their assignments before restoring the profile.");
@@ -5016,7 +5018,7 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
             canVerify: boolean;
             contacts: {
               contactId: string; kind: "email" | "phone"; ciphertext: string; revision: number;
-              consent: string; primary: boolean; verified: boolean;
+              consent: string; primary: boolean; verified: boolean; matchingCount: number;
               verification: { method: "in_person" | "callback"; at: string } | null;
             }[];
           };
@@ -5378,7 +5380,7 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
           destinationPersonId: mergeTarget, sourceRevision: personRevision, destinationRevision: personRevision,
           reviewId: mergeTarget,
           reason: { type: "string", const: "duplicate_profile" },
-          contactResolution: { type: "string", const: "move_to_destination" },
+          contactResolution: { type: "string", enum: ["move_to_destination", "retain_matching_contacts"] },
           referenceResolution: { type: "string", const: "move_to_destination" },
           labelResolution: { type: "string", const: "move_to_destination" },
           relationshipResolution: { type: "string", const: "move_to_destination" },

@@ -9686,7 +9686,7 @@ paths:
                 properties:
                   data:
                     type: object
-                    required: [reviewId, source, destination, blocker, historicalEvents, historicalCount, contactCount, referenceCount, labelCount, sourceLabels, destinationLabels, relationshipCount, sourceRelationships, destinationRelationships]
+                    required: [reviewId, source, destination, blocker, historicalEvents, historicalCount, contactCount, matchingContactsPresent, referenceCount, labelCount, sourceLabels, destinationLabels, relationshipCount, sourceRelationships, destinationRelationships]
                     properties:
                       reviewId: { type: string, format: uuid }
                       source: { $ref: '#/components/schemas/GuestRegistryProfile' }
@@ -9695,6 +9695,7 @@ paths:
                         type: [string, 'null']
                         enum: [inactive_profile, source_has_linked_records, event_history_access_required, event_history_overlap, contact_access_required, contact_conflict, reference_access_required, label_conflict, label_limit, relationship_access_required, relationship_self_link, relationship_conflict, null]
                       contactCount: { type: integer, minimum: 0 }
+                      matchingContactsPresent: { type: boolean, description: "Equal-consent matching contacts require explicit retention of both original records." }
                       referenceCount: { type: integer, minimum: 0 }
                       relationshipCount: { type: integer, minimum: 0 }
                       sourceRelationships:
@@ -9885,7 +9886,7 @@ paths:
                 sourceRevision: { type: integer, minimum: 1, maximum: 2147483647 }
                 destinationRevision: { type: integer, minimum: 1, maximum: 2147483647 }
                 reason: { type: string, const: duplicate_profile }
-                contactResolution: { type: string, const: move_to_destination, description: "Required when the reviewed source has transferable contacts. Requires contact management permission." }
+                contactResolution: { type: string, enum: [move_to_destination, retain_matching_contacts], description: "Required for contact transfer. Matching values with equal consent require retain_matching_contacts; all original IDs and facts remain. Requires contact management permission." }
                 referenceResolution: { type: string, const: move_to_destination, description: "Required when the reviewed source has source-system references. Requires reference management permission." }
                 relationshipResolution: { type: string, const: move_to_destination, description: "Explicitly reviewed reassignment of non-conflicting active source relationships, preserving attribution and direction. Requires Registry relationship management." }
                 labelResolution: { type: string, const: move_to_destination, description: "Required when the reviewed source has non-overlapping Registry labels. Preserves the original assignment metadata, including retired classifications." }
@@ -14694,9 +14695,10 @@ components:
               type: array
               items:
                 type: object
-                required: [contactId, revision, kind, value, consent, primary, verified, verification]
+                required: [contactId, revision, kind, value, consent, primary, verified, verification, matchingCount]
                 properties:
                   contactId: { type: string, format: uuid }
+                  matchingCount: { type: integer, minimum: 1, description: "Current records of the same kind and normalized value on this profile. Withdrawal applies to the matching route." }
                   revision: { type: integer, minimum: 1 }
                   kind: { type: string, enum: [email, phone] }
                   value: { type: string }

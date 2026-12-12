@@ -1,4 +1,12 @@
 export default {
+  matchingContacts: {
+    "retryHelp": "Ako ishod nije poznat, ostavite ovaj pregled otvorenim i ponovite iste izbore da preuzmete zabilježeni rezultat.",
+    "retainedNotice": "Podudarne kontakt vrijednosti ostaju zasebni izvorni zapisi. Saglasnost i provjera svakog zapisa se čuvaju. Povlačenje se odnosi na podudarni kontakt na spojenom profilu.",
+    "retainConfirm": "Pregledao/la sam podudarne kontakte i izričito zadržavam oba izvorna zapisa bez spajanja saglasnosti ili provjere.",
+    "withdrawConfirm": "Povući dozvolu za svih {count} podudarnih kontakt zapisa ({value}) na ovom profilu? Primarne oznake se uklanjaju, a historija se čuva.",
+    "groupHelp": "Ovaj kontakt ima {count} zadržanih zapisa. Možete promijeniti primarnu oznaku ili povući dozvolu za cijeli kontakt. Druge promjene saglasnosti zahtijevaju zaseban pregled grupe.",
+    "groupCount": "{count} podudarnih zapisa"
+},
   staffInvitations: {
     "tableHelp": "Na uskom ekranu pomjerite tabelu poziva vodoravno da vidite rok, status i radnje.",
     "title": "Pozivi osoblju",
@@ -2599,6 +2607,9 @@ export default {
     "revision": "VERZIJA",
   },
   "apiErrors": {
+    "matchingContactConsentReviewRequired": "Saglasnost podudarnih kontakata zahtijeva zaseban pregled grupe. Povlačenje dozvole je i dalje dostupno.",
+    "matchingContactRetentionRequired": "Prije spajanja pregledajte i izričito zadržite oba podudarna kontakt zapisa.",
+
     "staffInvitationKeyChanged": "Ključ poziva je promijenjen. Pripremite zamjenski link.",
     "staffInvitationProjectionInvalid": "Privatni poziv osoblju nije moguće sigurno pročitati.",
     "staffInvitationUnavailable": "Pozivi osoblju nisu podešeni na ovom sistemu.",
