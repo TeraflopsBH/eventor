@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StaffInvitationsView from "../staff-invitations/StaffInvitationsView.vue";
 import { generatedReferenceCode } from "../../reference-code";
 import { formatDateTime } from "../../i18n/format";
 import { unambiguousZonedLocalDateTimeToIso } from "../../local-date-time";
@@ -224,6 +225,7 @@ onMounted(() => { void load(0); });
       {{ t("organizationAccess.retry") }}
     </button>
     <template v-if="loaded">
+      <StaffInvitationsView :key="organizationId" :organization-id="organizationId" :disabled="busy" />
       <h4>{{ t("organizationAccess.members") }}</h4>
       <form class="access-pagination" @submit.prevent="searchMembers">
         <label for="organization-member-search">{{ t("organizationAccess.memberSearch") }}</label>

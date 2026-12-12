@@ -165,6 +165,36 @@ export interface OrganizationAccessMember {
   grants: OrganizationAccessGrant[];
 }
 
+export interface StaffMembershipInvitation {
+  invitationId: string;
+  organizationId: string;
+  issuedAt: string;
+  expiresAt: string;
+  revokedAt: string | null;
+  acceptedAt: string | null;
+  acceptedMembershipId: string | null;
+  canRecover: boolean;
+  canRevoke: boolean;
+  canReplace: boolean;
+}
+export interface StaffMembershipInvitationListEntry extends StaffMembershipInvitation { recipientEmail: string }
+export interface StaffMembershipInvitationLink extends StaffMembershipInvitationListEntry { invitationToken: string }
+export interface StaffMembershipInvitationReview {
+  invitationId: string;
+  organizationId: string;
+  organizationName: string;
+  recipientEmail: string;
+  expiresAt: string;
+  reviewFingerprint: string;
+}
+export interface StaffMembershipInvitationAcceptance {
+  invitationId: string;
+  organizationId: string;
+  organizationName: string;
+  membershipId: string;
+  acceptedAt: string;
+}
+
 export interface OrganizationPermission {
   code: string;
   description: string;
@@ -2224,6 +2254,22 @@ export const api = {
   me: () => request<Envelope<Principal>>("/me"),
   getStaffWorkspaces: () => request<Envelope<{ workspaces: import("./features/application-shell/useStaffSession").StaffTab[];capabilities?:{manageCollaboration:boolean} }>>("/me/workspaces"),
   updateUserLocale: (locale: "bs-BA" | "en" | null) => request<Envelope<{ userLocale: "bs-BA" | "en" | null }>>("/me/preferences", { method: "PATCH", body: { locale }, keepalive: true }),
+  listStaffMembershipInvitations: (organizationId: string, offset = 0) =>
+    request<Envelope<{ organizationId: string; invitations: StaffMembershipInvitationListEntry[]; nextOffset: number | null }>>(
+      `/organizations/${encodeURIComponent(organizationId)}/staff-invitations?offset=${offset}`),
+  issueStaffMembershipInvitation: (organizationId: string, body: { recipientEmail: string; expiresAt: string; replacesInvitationId?: string | null; privateSharingConfirmed: true }, requestKey: string) =>
+    request<Envelope<StaffMembershipInvitationLink>>(`/organizations/${encodeURIComponent(organizationId)}/staff-invitations`,
+      { method: "POST", body, idempotent: true, idempotencyKey: requestKey }),
+  recoverStaffMembershipInvitationLink: (invitationId: string) =>
+    request<Envelope<StaffMembershipInvitationLink>>(`/staff-invitations/${encodeURIComponent(invitationId)}/link`, { method: "POST" }),
+  revokeStaffMembershipInvitation: (invitationId: string, requestKey: string) =>
+    request<Envelope<StaffMembershipInvitation>>(`/staff-invitations/${encodeURIComponent(invitationId)}/revoke`,
+      { method: "POST", idempotent: true, idempotencyKey: requestKey }),
+  previewStaffMembershipInvitation: (invitationToken: string) =>
+    request<Envelope<StaffMembershipInvitationReview>>("/staff-invitations/preview", { method: "POST", body: { invitationToken } }),
+  acceptStaffMembershipInvitation: (body: { invitationToken: string; reviewFingerprint: string; accepted: true }, requestKey: string) =>
+    request<Envelope<StaffMembershipInvitationAcceptance>>("/staff-invitations/accept",
+      { method: "POST", body, idempotent: true, idempotencyKey: requestKey }),
   listOrganizationAccessRoles: (organizationId: string) =>
     request<Envelope<OrganizationAccessRole[]>>(`/organizations/${encodeURIComponent(organizationId)}/roles`),
   createOrganizationEventRole: (organizationId: string, body: {

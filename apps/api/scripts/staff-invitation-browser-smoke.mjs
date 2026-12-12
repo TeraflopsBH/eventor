@@ -1,0 +1,117 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {chromium,firefox} from 'playwright';
+const base=process.env.EVENTOR_STAFF_INVITATION_BROWSER_BASE_URL??'http://localhost:4173';
+const target='22222222-2222-4222-8222-222222222222';
+const source='11111111-1111-4111-8111-111111111111';
+const event='79000000-0000-4000-8000-000000000090';
+async function login(page,email){
+ await page.getByLabel('Email address',{exact:true}).fill(email);
+ await page.getByLabel('Password',{exact:true}).fill('CI-only-password-2026');
+ await page.getByRole('button',{name:'Sign in securely',exact:true}).click();
+ await page.locator('.account').waitFor();
+ await page.locator('.locale-picker select').selectOption('en');
+ await page.getByRole('button',{name:'Sign out',exact:true}).waitFor();
+}
+for(const engine of [chromium,firefox]){
+ const browser=await engine.launch();
+ try{
+  const manager=await browser.newContext({locale:'en',timezoneId:'UTC'}),recipient=await browser.newContext({locale:'en',timezoneId:'UTC'});
+  const page=await manager.newPage(),employee=await recipient.newPage();page.setDefaultTimeout(12000);employee.setDefaultTimeout(12000);
+  await page.goto(base);await login(page,'ci-b@example.invalid');
+  await page.getByRole('button',{name:'Settings',exact:true}).click();
+  await page.getByRole('button',{name:'Organization access',exact:true}).click();
+  const invitations=page.getByRole('region',{name:'Staff invitations',exact:true});
+  await invitations.getByLabel('Invited staff account email',{exact:true}).fill(`ci-staff-invite-${engine.name()}@example.invalid`);
+  const expiry=new Date(Date.now()+86400000).toISOString().slice(0,16);
+  await invitations.getByLabel('Link expires (UTC)',{exact:true}).fill(expiry);
+  await invitations.getByLabel('I will share this private link only with the intended staff member.',{exact:true}).check();
+  const issued=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname.endsWith('/staff-invitations'));
+  await invitations.getByRole('button',{name:'Prepare private invitation',exact:true}).click();
+  assert.equal((await issued).status(),201);
+  await invitations.getByText('Private invitation prepared. No message has been sent.',{exact:true}).waitFor();
+  let privateLink=await invitations.getByLabel('Private invitation link',{exact:true}).inputValue();
+  assert.match(privateLink,/#invite=evsi1_/);assert.equal(new URL(privateLink).search,'');
+  await invitations.getByRole('button',{name:'Hide private link',exact:true}).click();
+  const row=invitations.getByRole('row').filter({hasText:`ci-staff-invite-${engine.name()}@example.invalid`});
+  await row.getByRole('button',{name:'Recover private link',exact:true}).click();
+  await invitations.getByLabel('Private invitation link',{exact:true}).waitFor();
+  assert.equal(await invitations.getByLabel('Private invitation link',{exact:true}).inputValue(),privateLink);
+  const originalLink=privateLink;
+  await row.getByRole('button',{name:'Replace link',exact:true}).click();
+  assert.equal(await invitations.getByLabel('Invited staff account email',{exact:true}).getAttribute('readonly'),'');
+  await invitations.getByLabel('Link expires (UTC)',{exact:true}).fill(new Date(Date.now()+172800000).toISOString().slice(0,16));
+  await invitations.getByLabel('I will share this private link only with the intended staff member.',{exact:true}).check();
+  const replaced=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname.endsWith('/staff-invitations'));
+  await invitations.getByRole('button',{name:'Prepare private invitation',exact:true}).click();assert.equal((await replaced).status(),201);
+  await invitations.getByLabel('Private invitation link',{exact:true}).waitFor();
+  privateLink=await invitations.getByLabel('Private invitation link',{exact:true}).inputValue();assert.notEqual(privateLink,originalLink);
+  await employee.goto(originalLink);
+  assert.equal(new URL(employee.url()).hash,'','Private credential remained in browser history');
+  await login(employee,`ci-staff-invite-${engine.name()}@example.invalid`);
+  await employee.getByRole('button',{name:'Review invitation',exact:true}).click();
+  await employee.getByRole('region',{name:'Review staff membership invitation',exact:true}).getByRole('alert').waitFor();
+  await employee.goto(privateLink);await employee.waitForURL(base+'/staff/membership-invitation');assert.equal(new URL(employee.url()).hash,'');
+  const join=employee.getByRole('region',{name:'Review staff membership invitation',exact:true});
+  await join.getByRole('button',{name:'Review invitation',exact:true}).click();
+  await join.getByText(`ci-staff-invite-${engine.name()}@example.invalid`,{exact:true}).waitFor();
+  await join.getByLabel('I reviewed the organization and invited account and agree to join as a staff member.',{exact:true}).check();
+  // A lost response must recover the same canonical acceptance, never duplicate membership.
+  let dropped=false;
+  await employee.route('**/api/staff-invitations/accept',async route=>{if(!dropped){dropped=true;await route.fetch();await route.abort('failed');}else await route.continue();});
+  await join.getByRole('button',{name:'Accept membership invitation',exact:true}).click();
+  await join.getByRole('alert').waitFor();
+  const recovered=employee.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/staff-invitations/accept'));
+  await join.getByRole('button',{name:'Accept membership invitation',exact:true}).click();
+  assert.equal((await recovered).status(),200);
+  await join.getByText(/You joined /).waitFor();
+  await join.getByRole('link',{name:'Return to workspace',exact:true}).click();
+  await employee.getByRole('combobox',{name:'Workspace',exact:true}).waitFor();
+  const me=await recipient.request.get(base+'/api/me');assert.equal(me.status(),200);
+  assert.equal((await me.json()).data.organizationId,source);
+  // Refresh member list, then assign access through the existing organization controls.
+  await page.getByRole('button',{name:'Events',exact:true}).click();
+  await page.getByRole('button',{name:'Settings',exact:true}).click();
+  await page.getByRole('button',{name:'Organization access',exact:true}).click();
+  const access=page.getByRole('region',{name:'Organization access',exact:true});
+  const member=access.getByRole('row').filter({hasText:`CI Invited ${engine.name()==='chromium'?'Chromium':'Firefox'} Staff`});
+  await member.getByText('No current role grants.',{exact:true}).waitFor();
+  await access.getByRole('button',{name:'Create event role preset',exact:true}).click();
+  const roleName=`Synthetic invited reader ${engine.name()}`;
+  await access.getByLabel('Role name',{exact:true}).fill(roleName);
+  await access.getByLabel('Search permissions',{exact:true}).fill('guest.read');
+  await access.locator('label').filter({hasText:'guest.read'}).getByRole('checkbox').check();
+  await access.getByRole('button',{name:'Save role preset',exact:true}).click();
+  await access.getByText('Event role preset created.',{exact:true}).waitFor();
+  await member.getByRole('button',{name:'Assign event role',exact:true}).click();
+  const roleSelect=access.getByLabel('Role name',{exact:true});
+  await roleSelect.selectOption({label:roleName});
+  await access.getByLabel('Event',{exact:true}).selectOption(event);
+  await access.getByRole('button',{name:'Grant event access',exact:true}).click();
+  await member.getByText(roleName,{exact:false}).waitFor();
+  const changedWorkspace=employee.waitForEvent('load');
+  await employee.getByRole('combobox',{name:'Workspace',exact:true}).selectOption(target);
+  await changedWorkspace;
+  await employee.getByRole('button',{name:'Sign out',exact:true}).waitFor();
+  assert.equal((await recipient.request.get(`${base}/api/events/${event}/participations`)).status(),200);
+  assert.equal((await recipient.request.get(`${base}/api/organizations/${target}/persons`)).status(),403);
+  // Bosnian mobile preparation: chosen timezone and exact local date presentation.
+  await page.locator('.locale-picker select').selectOption('bs-BA');
+  await page.setViewportSize({width:390,height:844});
+  await page.getByRole('heading',{name:'Pozivi osoblju',exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+  const text=await page.getByRole('region',{name:'Pozivi osoblju',exact:true}).innerText();assert.match(text,/\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}/);
+  if(process.env.EVENTOR_REVIEW_CAPTURE_DIR)await page.screenshot({path:process.env.EVENTOR_REVIEW_CAPTURE_DIR+`/staff-invitations-${engine.name()}-bs.png`,fullPage:true});
+  const localeRestored=page.waitForResponse(r=>r.request().method()==='PATCH'&&new URL(r.url()).pathname.endsWith('/me/preferences'));
+  await page.locator('.locale-picker select').selectOption('en');assert.equal((await localeRestored).status(),200);
+  // A denied refresh removes protected authored addresses and any recovered link.
+  await page.route('**/api/organizations/'+target+'/staff-invitations*',route=>route.request().method()==='GET'?route.fulfill({status:403,contentType:'application/problem+json',body:JSON.stringify({status:403,code:'FORBIDDEN',title:'Synthetic authority loss'})}):route.continue());
+  const privateSection=page.getByRole('region',{name:'Staff invitations',exact:true});
+  await privateSection.getByRole('button',{name:'Refresh invitations',exact:true}).click();
+  await privateSection.getByRole('alert').waitFor();
+  assert.equal(await privateSection.getByRole('table').count(),0);assert.equal(await privateSection.getByLabel('Private invitation link',{exact:true}).count(),0);
+  assert.equal((await privateSection.innerText()).includes(`ci-staff-invite-${engine.name()}@example.invalid`),false);
+  console.log(`PASS ${engine.name()} invitation issue/recovery, fragment cleanup, normal login, lost-response acceptance, explicit role/workspace and scoped work; Bosnian mobile`);
+  await manager.close();await recipient.close();
+ }finally{await browser.close();}
+}
