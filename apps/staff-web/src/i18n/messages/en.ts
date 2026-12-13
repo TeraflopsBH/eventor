@@ -788,6 +788,13 @@ export default {
     next: "Next page",
     failed: "Could not load or save the guest profiles.",
   },
+  eventLocalTime: {
+    invalid: "Enter a valid local time and time zone. A time skipped by a clock change cannot be selected.",
+    repeated: "This local time occurs more than once in {timezone}. Choose the intended occurrence.",
+    occurrence: "Occurrence for {label}",
+    choose: "Choose an occurrence",
+    recorded: "Local: {local} ({timezone}, {offset}). Saved as {utc} UTC.",
+  },
   events: {
     draftRecoveryHelp: "If a save reply is lost, retry with unchanged details in this form. Cancelling or leaving Events does not undo a save that already completed.",
     rsvpSettings: "RSVP settings",
