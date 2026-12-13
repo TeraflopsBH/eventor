@@ -2,6 +2,7 @@
 import { computed, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import type { OrganizerEvent } from "../../api";
+import { formatDateTime } from "../../i18n/format";
 import { filterPortfolio, portfolioInterval, portfolioMonthDays } from "./event-portfolio";
 
 const props = defineProps<{ events: OrganizerEvent[]; timezone: string; disabled: boolean }>();
@@ -9,6 +10,7 @@ const emit = defineEmits<{ visible: [eventIds: string[]]; valid: [valid: boolean
 const { t, locale } = useI18n();
 const filters = reactive({ query: "", status: "", from: "", through: "", timezone: props.timezone || "UTC", includeUndated: false });
 const month = ref(new Date().toISOString().slice(0, 7));
+const displayDate = (value: string) => value ? formatDateTime(value + "T12:00:00Z", locale.value, { timeZone: "UTC", dateStyle: "short" }) : t("eventPortfolio.anyDate");
 const statuses = ["draft", "planned", "ready_for_approval", "approved", "scheduled", "active", "completed", "cancelled", "postponed", "archived"];
 const result = computed(() => filterPortfolio(props.events, filters));
 const mondayFirst = computed(() => locale.value === "bs-BA");
@@ -37,6 +39,7 @@ function selectDay(day: string): void { filters.from = day; filters.through = da
       <label>{{ t("eventPortfolio.through") }}<input v-model="filters.through" type="date" :disabled="disabled"></label>
       <label>{{ t("eventPortfolio.timezone") }}<input v-model="filters.timezone" maxlength="80" :disabled="disabled"></label>
     </div>
+    <p v-if="result.valid && (filters.from || filters.through)" class="portfolio-range">{{ t("eventPortfolio.range", { from: displayDate(filters.from), through: displayDate(filters.through), timezone: filters.timezone }) }}</p>
     <label class="portfolio-checkbox"><input v-model="filters.includeUndated" type="checkbox" :disabled="disabled">{{ t("eventPortfolio.undated") }}</label>
     <p v-if="disabled" role="status">{{ t("eventPortfolio.refreshing") }}</p>
     <p v-else-if="!result.valid" role="alert">{{ t("eventPortfolio.invalid") }}</p>
@@ -61,7 +64,7 @@ function selectDay(day: string): void { filters.from = day; filters.through = da
 </template>
 
 <style scoped>
-.event-portfolio{display:grid;gap:.7rem;min-width:0;padding:1rem;border:1px solid var(--border);border-radius:.7rem}
+.event-portfolio{display:grid;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere;gap:.7rem;min-width:0;padding:1rem;border:1px solid var(--border);border-radius:.7rem}
 .portfolio-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.7rem;min-width:0}
 .portfolio-checkbox{display:flex;gap:.6rem;align-items:center;font-weight:normal}.portfolio-checkbox input{width:1rem;min-width:1rem}
 .portfolio-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.25rem;margin-top:1rem;max-width:44rem}

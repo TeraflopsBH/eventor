@@ -789,6 +789,8 @@ export default {
     failed: "Could not load or save the guest profiles.",
   },
   eventPortfolio: {
+    "anyDate": "Any date",
+    "range": "Selected dates: {from} – {through} ({timezone}).",
     "refreshing": "Refreshing available events…",
     "heading": "Find an event",
     "help": "Search the events available in this workspace. Date ranges include events that overlap any selected day in the chosen timezone.",

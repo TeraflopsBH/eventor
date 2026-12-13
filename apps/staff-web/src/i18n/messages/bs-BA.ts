@@ -789,6 +789,8 @@ export default {
     failed: "Učitavanje ili spremanje profila gostiju nije uspjelo.",
   },
   eventPortfolio: {
+    "anyDate": "Bilo koji datum",
+    "range": "Odabrani datumi: {from} – {through} ({timezone}).",
     "refreshing": "Osvježavanje dostupnih događaja…",
     "heading": "Pronađi događaj",
     "help": "Pretražite događaje dostupne u ovom radnom prostoru. Raspon datuma uključuje događaje koji se preklapaju s odabranim danima u izabranoj vremenskoj zoni.",
