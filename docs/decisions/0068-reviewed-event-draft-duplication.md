@@ -20,7 +20,7 @@ A versioned actor-bound fingerprint covers the current source details/schedule a
 
 A tenant/actor-scoped creation nonce and canonical request hash retain a receipt in append-only audit evidence, protected by a unique partial index. Exact retries reauthorize and return the original new IDs, including after ordinary command-cache expiry while the receipt remains. A changed request cannot reuse that nonce. Receipt recovery never recreates sessions or modifies the source/destination. The receipt records the original created-as-draft fact, not the destination's current lifecycle.
 
-The UI holds pending choices/key in memory for exact lost-reply recovery; it clears private state on cancellation, scope exit, denial or unmount and ignores late replies. It does not persist protected source data in browser storage. Source deletion/purge and retention policy remain separate owning work.
+The UI holds pending choices/key in memory for exact lost-reply recovery; it clears private state on cancellation, scope exit, denial or unmount and ignores late replies. It does not persist protected source data in browser storage. Valid long source codes and titles must wrap within the mobile review/session panels without widening the document. Source deletion/purge and retention policy remain separate owning work.
 
 ## Implementation and verification boundaries
 
