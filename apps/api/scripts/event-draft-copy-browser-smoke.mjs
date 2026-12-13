@@ -11,8 +11,8 @@ for(const engine of [chromium,firefox]){
   async function write(path,data,method='post'){const r=await context.request[method](base+path,{headers:{...headers,'idempotency-key':randomUUID()},data});assert.ok([200,201].includes(r.status()),await r.text());return(await r.json()).data;}
   async function read(path){const r=await context.request.get(base+path);assert.equal(r.status(),200,await r.text());return(await r.json()).data;}
   await write('/api/me/preferences',{locale:'en'},'patch');
-  const suffix=randomUUID(),sourceTitle=`Synthetic copy source ${engine.name()} ${suffix}`;
-  const source=await write(events,{eventCode:'SRC-'+suffix,title:sourceTitle,descriptionInternal:'Synthetic internal planning description',startsAt:'2031-01-18T10:00:00Z',endsAt:'2031-01-18T12:00:00Z',timezoneName:'Europe/Sarajevo',venueSummary:{fixture:'do not copy'},scheduleSnapshot:{fixture:'do not copy'}});
+  const suffix=randomUUID(),sourceTitle=`Synthetic copy source ${engine.name()} ${"W".repeat(60)} ${suffix}`;
+  const source=await write(events,{eventCode:'SRC-'+('W'.repeat(35))+'-'+suffix,title:sourceTitle,descriptionInternal:'Synthetic internal planning description',startsAt:'2031-01-18T10:00:00Z',endsAt:'2031-01-18T12:00:00Z',timezoneName:'Europe/Sarajevo',venueSummary:{fixture:'do not copy'},scheduleSnapshot:{fixture:'do not copy'}});
   const sessionsPath=events+'/'+source.eventId+'/sessions';
   const selected=await write(sessionsPath,{code:'SELECTED',title:'Synthetic selected session',startsAt:'2031-01-18T10:05:23.456Z',endsAt:'2031-01-18T10:35:45.678Z'});
   await write(sessionsPath,{code:'UNSELECTED',title:'Synthetic unselected session'});
@@ -20,7 +20,8 @@ for(const engine of [chromium,firefox]){
   const page=await context.newPage();page.setDefaultTimeout(15000);
   await page.goto(base);await page.getByRole('button',{name:'Events',exact:true}).click();
   const sourceRow=page.getByRole('row').filter({hasText:sourceTitle});await sourceRow.getByRole('button',{name:'Duplicate as draft',exact:true}).click();
-  const copy=page.getByRole('region',{name:'Duplicate into a separate draft',exact:true});
+  await page.getByRole('region',{name:'Duplicate into a separate draft',exact:true}).waitFor();
+  const copy=page.locator('.event-copy');
   await copy.getByLabel('New event title',{exact:true}).waitFor();
   assert.equal(await copy.locator('input[type=checkbox]:checked').count(),0);
   assert.equal(await copy.getByLabel('Starts',{exact:true}).inputValue(),'');
@@ -59,7 +60,7 @@ for(const engine of [chromium,firefox]){
   await copy.getByLabel('Starts',{exact:true}).fill('2033-02-10T11:00');await copy.getByLabel('Ends',{exact:true}).fill('2033-02-10T13:00');await copy.getByLabel('I reviewed the new dates, selected copy choices and exclusions.',{exact:true}).check();
   page.once('dialog',dialog=>dialog.accept());const stale=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname===copyPath);await copy.getByRole('button',{name:'Create separate draft',exact:true}).click();assert.equal((await stale).status(),409);await copy.getByRole('alert').waitFor();assert.equal(await copy.locator('form').count(),0);
   await copy.getByRole('button',{name:'Review current source',exact:true}).click();await copy.getByLabel('New event title',{exact:true}).waitFor();assert.equal(await copy.locator('input[type=checkbox]:checked').count(),0);
-  const locale=page.waitForResponse(r=>r.request().method()==='PATCH'&&new URL(r.url()).pathname==='/api/me/preferences');await page.locator('.locale-picker select').selectOption('bs-BA');assert.equal((await locale).status(),200);await page.setViewportSize({width:390,height:844});await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+  const locale=page.waitForResponse(r=>r.request().method()==='PATCH'&&new URL(r.url()).pathname==='/api/me/preferences');await page.locator('.locale-picker select').selectOption('bs-BA');assert.equal((await locale).status(),200);await page.waitForFunction(()=>document.documentElement.lang==='bs-BA');await copy.getByLabel('Naziv novog događaja',{exact:true}).waitFor();await page.setViewportSize({width:390,height:844});await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));});const layout=await page.evaluate(()=>({width:innerWidth,document:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('body *')].map(e=>({tag:e.tagName,class:e.className,width:e.getBoundingClientRect().width,right:e.getBoundingClientRect().right,min:getComputedStyle(e).minWidth,overflow:getComputedStyle(e).overflowX})).filter(e=>e.width>innerWidth+1||e.right>innerWidth+1).slice(0,24)}));if(layout.document>layout.width+1)console.log('LAYOUT',JSON.stringify(layout));assert.equal(layout.document<=layout.width+1,true);
   if(process.env.EVENTOR_REVIEW_CAPTURE_DIR)await copy.screenshot({path:process.env.EVENTOR_REVIEW_CAPTURE_DIR+`/event-copy-${engine.name()}-bs390.png`});
   await page.locator('.locale-picker select').selectOption('en');await copy.getByRole('button',{name:'Close',exact:true}).waitFor();await copy.getByRole('button',{name:'Close',exact:true}).click();
   const revisedRow=page.getByRole('row').filter({hasText:sourceTitle+' revised'});await page.getByRole('button',{name:'Refresh',exact:true}).click();await revisedRow.getByRole('button',{name:'Duplicate as draft',exact:true}).click();await copy.getByLabel('New event title',{exact:true}).waitFor();

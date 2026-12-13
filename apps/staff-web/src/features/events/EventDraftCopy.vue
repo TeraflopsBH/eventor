@@ -121,7 +121,7 @@ onBeforeUnmount(() => { mounted = false; clear(); });
   </section>
 </template>
 <style scoped>
-.event-copy{min-width:0;display:grid;gap:1rem;padding:1.2rem;border:1px solid var(--border);border-radius:.7rem}
+.event-copy{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere;gap:1rem;padding:1.2rem;border:1px solid var(--border);border-radius:.7rem}
 .copy-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
 form{display:grid;gap:1rem;min-width:0}
 fieldset{min-width:0;display:grid;gap:.6rem;border:1px solid var(--border);padding:1rem}

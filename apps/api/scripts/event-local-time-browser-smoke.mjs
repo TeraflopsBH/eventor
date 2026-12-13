@@ -13,7 +13,7 @@ for(const engine of [chromium,firefox]){
   const page=await context.newPage();page.setDefaultTimeout(12000);let writes=0;
   page.on('request',r=>{if(r.method()==='POST'&&new URL(r.url()).pathname===eventPath)writes++;});
   await page.goto(base);await page.getByRole('button',{name:'Events',exact:true}).click();await page.getByRole('button',{name:'Create event',exact:true}).click();
-  const form=page.locator('form.event-form'),title=`Exact event time ${engine.name()} ${randomUUID()}`;
+  const form=page.locator('form.event-form'),title=`Exact event time ${engine.name()} ${"W".repeat(60)} ${randomUUID()}`;
   await form.getByLabel('Event title',{exact:true}).fill(title);await form.getByLabel('Time zone',{exact:true}).fill('Europe/Sarajevo');
   await form.getByLabel('Starts',{exact:true}).fill('2031-03-30T02:30');await form.getByLabel('Ends',{exact:true}).fill('2031-03-30T03:30');
   await form.getByRole('alert').waitFor();assert.equal(await form.getByLabel('Starts',{exact:true}).evaluate(e=>e.validity.customError),true);

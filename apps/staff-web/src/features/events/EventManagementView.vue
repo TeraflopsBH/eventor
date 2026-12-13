@@ -466,7 +466,7 @@ async function submitUpdate(): Promise<void> {
 .toolbar.compact { gap: 6px; }
 .button-small { padding: 7px 10px; font-size: 11px; }
 .form-error { color: var(--danger); font-size: 12px; margin: 0; }
-.event-form { padding: 20px; border: 1px solid var(--border); border-radius: 12px; background: #171717; display: grid; gap: 18px; }
+.event-form { min-width: 0; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; padding: 20px; border: 1px solid var(--border); border-radius: 12px; background: #171717; display: grid; gap: 18px; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .form-wide { grid-column: 1 / -1; }
 .event-management textarea { width: 100%; min-width: 0; resize: vertical; color: #f1f1f1; background: #141414; border: 1px solid #414141; border-radius: 8px; padding: 11px 12px; font: inherit; font-size: 13px; }
