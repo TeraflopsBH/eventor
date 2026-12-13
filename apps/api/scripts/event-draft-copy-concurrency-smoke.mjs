@@ -9,7 +9,7 @@ async function client(url){const c=new pg.Client({connectionString:url});await c
 async function begin(c){await c.query('BEGIN');await c.query("SELECT set_config('app.organization_id',$1,true),set_config('app.actor_membership_id',$2,true)",[org,actor]);}
 async function blocked(observer,c,blocker){for(let n=0;n<200;n++){const r=await observer.query('SELECT $2::int=ANY(pg_blocking_pids($1::int)) AS blocked',[c.processID,blocker.processID]);if(r.rows[0].blocked)return;await new Promise(r=>setTimeout(r,20));}throw Error('Expected copy lock wait was not observed');}
 try{
- const owner=await client(process.env.MIGRATOR_URL),a=await client(process.env.DATABASE_URL_RUNTIME),b=await client(process.env.DATABASE_URL_RUNTIME),lock=await client(process.env.MIGRATOR_URL);
+ const owner=await client(process.env.MIGRATOR_URL),a=await client(process.env.DATABASE_URL_RUNTIME??process.env.RUNTIME_URL),b=await client(process.env.DATABASE_URL_RUNTIME??process.env.RUNTIME_URL),lock=await client(process.env.MIGRATOR_URL);
  await owner.query('SET ROLE eventor_owner');await lock.query('SET ROLE eventor_owner');
  await owner.query("SELECT set_config('app.organization_id',$1,false),set_config('app.actor_membership_id',$2,false)",[org,actor]);
  const sid=randomUUID(),tag=randomUUID();
