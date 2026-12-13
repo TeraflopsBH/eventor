@@ -789,6 +789,7 @@ export default {
     failed: "Could not load or save the guest profiles.",
   },
   events: {
+    draftRecoveryHelp: "If a save reply is lost, retry with unchanged details in this form. Cancelling or leaving Events does not undo a save that already completed.",
     rsvpSettings: "RSVP settings",
     rsvpAnswerRequired: "Select at least one allowed answer.",
     rsvpPublishConfirm: "Publish a new RSVP policy revision? Existing invitations keep their original policy; no messages will be sent.",

@@ -2169,8 +2169,8 @@ export const api = {
     }),
   getOrganizerEventSessions: (organizationId: string, eventId: string) =>
     request<Envelope<OrganizerEventSessionDetails[]>>(organizerEventSessionsPath(organizationId, eventId)),
-  createOrganizerEventSession: (organizationId: string, eventId: string, body: CreateOrganizerEventSessionInput) =>
-    request<Envelope<OrganizerEventSession>>(organizerEventSessionsPath(organizationId, eventId), { method: "POST", body, idempotent: true }),
+  createOrganizerEventSession: (organizationId: string, eventId: string, body: CreateOrganizerEventSessionInput, requestKey?: string) =>
+    request<Envelope<OrganizerEventSession>>(organizerEventSessionsPath(organizationId, eventId), { method: "POST", body, idempotent: true, idempotencyKey: requestKey }),
   updateOrganizerEventSession: (organizationId: string, eventId: string, sessionId: string, body: UpdateOrganizerEventSessionInput) =>
     request<Envelope<OrganizerEventSessionDetails>>(
       `${organizerEventSessionsPath(organizationId, eventId)}/${encodeURIComponent(sessionId)}`,
@@ -2183,8 +2183,8 @@ export const api = {
     ),
   getOrganizerEvents: (organizationId: string) =>
     request<Envelope<OrganizerEvent[]>>(`/organizations/${encodeURIComponent(organizationId)}/events`),
-  createOrganizerEvent: (organizationId: string, body: CreateOrganizerEventInput) =>
-    request<Envelope<OrganizerEvent>>(`/organizations/${encodeURIComponent(organizationId)}/events`, { method: "POST", body, idempotent: true }),
+  createOrganizerEvent: (organizationId: string, body: CreateOrganizerEventInput, requestKey?: string) =>
+    request<Envelope<OrganizerEvent>>(`/organizations/${encodeURIComponent(organizationId)}/events`, { method: "POST", body, idempotent: true, idempotencyKey: requestKey }),
   transitionOrganizerEvent: (organizationId: string, eventId: string, body: OrganizerEventTransitionInput) =>
     request<Envelope<Pick<OrganizerEvent, "eventId" | "status" | "currentRevision" | "detailsRevision">>>(
       `/organizations/${encodeURIComponent(organizationId)}/events/${encodeURIComponent(eventId)}/transition`,

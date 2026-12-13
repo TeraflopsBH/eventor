@@ -53,6 +53,15 @@ watch(defaultTimezone, (value) => {
   if (!createOpen.value) createForm.timezoneName = value;
 });
 const editForm = reactive({ title: "", descriptionInternal: "" });
+watch(props.workspace.contextVersion, () => {
+  resetCreate();
+  resetSessionForm();
+  cancelEdit();
+  changeEventId.value = "";
+  disruptionEventId.value = "";
+  bookingLinksEventId.value = "";
+  settingsEventId.value = "";
+}, { flush: "sync" });
 const sortedEvents = computed(() => [...events.value].sort((a, b) => {
   const left = a.startsAt ? Date.parse(a.startsAt) : Number.MAX_SAFE_INTEGER;
   const right = b.startsAt ? Date.parse(b.startsAt) : Number.MAX_SAFE_INTEGER;
@@ -93,6 +102,7 @@ function advanceSession(event: OrganizerEvent, session: OrganizerEventSessionDet
 const sessionTimezone = computed(() => editingSession.value?.timezoneName ?? sessionsEvent.value?.timezoneName);
 
 function resetSessionForm(): void {
+  props.workspace.forgetSessionCreation();
   Object.assign(sessionForm, { code: "", title: "", startsAt: "", endsAt: "" });
   sessionFormError.value = "";
   editingSession.value = null;
@@ -105,6 +115,7 @@ async function toggleSessions(eventId: string): Promise<void> {
 
 
 function startSessionEdit(session: OrganizerEventSessionDetails): void {
+  props.workspace.forgetSessionCreation();
   editingSession.value = session;
   sessionForm.title = session.title;
   sessionForm.startsAt = sessionLocalTime(session.startsAt, session.timezoneName);
@@ -159,6 +170,7 @@ function statusLabel(status: OrganizerEvent["status"]): string {
   return props.t(`events.status.${status}`);
 }
 function resetCreate(): void {
+  props.workspace.forgetEventCreation();
   Object.assign(createForm, {
     eventCode: "",
     title: "",
@@ -242,36 +254,37 @@ async function submitUpdate(): Promise<void> {
 
     <form v-if="createOpen" class="event-form" @submit.prevent="submitCreate">
       <h3>{{ t("events.createTitle") }}</h3>
+      <p class="muted">{{ t("events.draftRecoveryHelp") }}</p>
       <p v-if="formError" class="form-error">{{ formError }}</p>
       <div class="form-grid">
         <label>
           <span>{{ t("events.eventCode") }}</span>
-          <input v-model="createForm.eventCode" :placeholder="t('common.generatedCode')" minlength="2" maxlength="80" autocomplete="off">
+          <input v-model="createForm.eventCode" :disabled="busy" :placeholder="t('common.generatedCode')" minlength="2" maxlength="80" autocomplete="off">
         </label>
         <label>
           <span>{{ t("events.eventTitle") }}</span>
-          <input v-model="createForm.title" required minlength="2" maxlength="250">
+          <input v-model="createForm.title" :disabled="busy" required minlength="2" maxlength="250">
         </label>
         <label>
           <span>{{ t("events.startsAt") }}</span>
-          <input v-model="createForm.startsAt" type="datetime-local" required>
+          <input v-model="createForm.startsAt" :disabled="busy" type="datetime-local" required>
         </label>
         <label>
           <span>{{ t("events.endsAt") }}</span>
-          <input v-model="createForm.endsAt" type="datetime-local" required>
+          <input v-model="createForm.endsAt" :disabled="busy" type="datetime-local" required>
         </label>
         <label>
           <span>{{ t("events.timezone") }}</span>
-          <input v-model="createForm.timezoneName" required maxlength="80">
+          <input v-model="createForm.timezoneName" :disabled="busy" required maxlength="80">
         </label>
         <label class="form-wide">
           <span>{{ t("events.internalDescription") }}</span>
-          <textarea v-model="createForm.descriptionInternal" rows="2" maxlength="10000" />
+          <textarea v-model="createForm.descriptionInternal" :disabled="busy" rows="2" maxlength="10000" />
         </label>
       </div>
       <div class="toolbar">
         <button class="button button-primary" type="submit" :disabled="busy">{{ t("events.saveCreate") }}</button>
-        <button class="button button-secondary" type="button" @click="resetCreate">{{ t("common.cancel") }}</button>
+        <button class="button button-secondary" type="button" :disabled="busy" @click="resetCreate">{{ t("common.cancel") }}</button>
       </div>
     </form>
 
@@ -409,22 +422,23 @@ async function submitUpdate(): Promise<void> {
       </div>
       <p v-else-if="sessions" class="muted">{{ t("events.noSessions") }}</p>
       <form v-if="sessions && canCreateSession" class="form-grid" @submit.prevent="submitSession(sessionsEvent)">
+        <p v-if="!editingSession" class="muted form-wide">{{ t("events.draftRecoveryHelp") }}</p>
         <p v-if="sessionFormError" class="form-error form-wide" role="alert">{{ sessionFormError }}</p>
         <label v-if="!editingSession">
           <span>{{ t("events.sessionCode") }}</span>
-          <input v-model="sessionForm.code" :placeholder="t('common.generatedCode')" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{1,79}" maxlength="80">
+          <input v-model="sessionForm.code" :disabled="busy" :placeholder="t('common.generatedCode')" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{1,79}" maxlength="80">
         </label>
         <label>
           <span>{{ t("events.sessionTitle") }}</span>
-          <input v-model="sessionForm.title" required minlength="2" maxlength="250">
+          <input v-model="sessionForm.title" :disabled="busy" required minlength="2" maxlength="250">
         </label>
         <label>
           <span>{{ t("events.startsAt") }} ({{ sessionTimezone }})</span>
-          <input v-model="sessionForm.startsAt" type="datetime-local" :required="!editingSession && Boolean(sessionForm.endsAt)">
+          <input v-model="sessionForm.startsAt" :disabled="busy" type="datetime-local" :required="!editingSession && Boolean(sessionForm.endsAt)">
         </label>
         <label>
           <span>{{ t("events.endsAt") }} ({{ sessionTimezone }})</span>
-          <input v-model="sessionForm.endsAt" type="datetime-local" :required="!editingSession && Boolean(sessionForm.startsAt)">
+          <input v-model="sessionForm.endsAt" :disabled="busy" type="datetime-local" :required="!editingSession && Boolean(sessionForm.startsAt)">
         </label>
         <div class="toolbar form-wide">
           <button class="button button-primary" type="submit" :disabled="busy">

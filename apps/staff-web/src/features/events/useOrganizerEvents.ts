@@ -1,4 +1,4 @@
-import { computed, ref, type Ref } from "vue";
+import { computed, ref, watch, type Ref } from "vue";
 import type {
   CreateOrganizerEventInput,
   CreateOrganizerEventSessionInput,
@@ -13,6 +13,7 @@ import type {
 interface Dependencies {
   api: typeof import("../../api").api;
   organizationId: Ref<string>;
+  activeTab: Ref<string>;
   busy: Ref<boolean>;
   pageError: Ref<string>;
   pageNotice: Ref<string>;
@@ -22,8 +23,39 @@ interface Dependencies {
 }
 
 export function useOrganizerEvents({
-  api, organizationId, busy, pageError, pageNotice, clearMessages, showError, translate,
+  api, organizationId, activeTab, busy, pageError, pageNotice, clearMessages, showError, translate,
 }: Dependencies) {
+  const generation = ref(0);
+  let activity: symbol | null = null;
+  let sessionGeneration = 0;
+  const eventRequests = new Map<string, string>();
+  const sessionRequests = new Map<string, string>();
+  const context = () => ({ organization: organizationId.value, generation: generation.value });
+  const current = (scope: ReturnType<typeof context>) => scope.generation === generation.value && scope.organization === organizationId.value;
+  function startActivity(): symbol {
+    const token = Symbol();
+    activity = token;
+    busy.value = true;
+    return token;
+  }
+  function finishActivity(token: symbol): void {
+    if (activity !== token) return;
+    activity = null;
+    busy.value = false;
+  }
+  function requestKey(requests: Map<string, string>, meaning: unknown): string {
+    const fingerprint = JSON.stringify(meaning);
+    const key = requests.get(fingerprint) ?? crypto.randomUUID();
+    requests.set(fingerprint, key);
+    return key;
+  }
+  function reportError(error: unknown, scope: ReturnType<typeof context>): void {
+    if (!current(scope)) return;
+    if (error instanceof Error && "status" in error && [401, 403].includes(Number(error.status))) reset();
+    showError(error);
+  }
+  const forgetEventCreation = () => eventRequests.clear();
+  const forgetSessionCreation = () => sessionRequests.clear();
   const events = ref<OrganizerEvent[]>([]);
   const defaultTimezone = ref("");
   const selectedEventId = ref("");
@@ -33,12 +65,14 @@ export function useOrganizerEvents({
   const canArchive = (event: OrganizerEvent) => !["active", "scheduled", "archived"].includes(event.status);
 
   async function loadEvents(): Promise<void> {
+    const scope = context();
     if (!organizationId.value) {
       events.value = [];
       selectedEventId.value = "";
       return;
     }
-    const result = await api.getOrganizerEvents(organizationId.value);
+    const result = await api.getOrganizerEvents(scope.organization);
+    if (!current(scope)) return;
     events.value = result.data;
     if (!events.value.some((event) => event.eventId === sessionsEventId.value)) {
       closeSessions();
@@ -49,16 +83,19 @@ export function useOrganizerEvents({
   }
 
   async function refresh(): Promise<void> {
+    const scope = context();
     clearMessages();
-    busy.value = true;
+    const token = startActivity();
     try {
       const [profile] = await Promise.all([api.getOrganizationProfile(organizationId.value),loadEvents()]);
+      if (!current(scope)) return;
       defaultTimezone.value = profile.data.defaultTimezone;
       if (sessionsEventId.value) await loadSessions(sessionsEventId.value);
     } catch (error) {
-      showError(error);
+      if (!current(scope)) return;
+      reportError(error, scope);
     } finally {
-      busy.value = false;
+      finishActivity(token);
     }
   }
 
@@ -68,145 +105,181 @@ export function useOrganizerEvents({
   }
 
   function reset(): void {
+    generation.value += 1;
+    if (activity) finishActivity(activity);
+    eventRequests.clear();
+    sessionRequests.clear();
+    defaultTimezone.value = "";
     events.value = [];
     selectedEventId.value = "";
     closeSessions();
   }
 
   async function createEvent(input: CreateOrganizerEventInput): Promise<boolean> {
+    const scope = context();
+    if (busy.value) return false;
     clearMessages();
-    busy.value = true;
+    const token = startActivity();
     try {
-      const result = await api.createOrganizerEvent(organizationId.value, input);
+      const result = await api.createOrganizerEvent(scope.organization, input, requestKey(eventRequests, [scope.organization, input]));
+      if (!current(scope)) return false;
+      forgetEventCreation();
       selectedEventId.value = result.data.eventId;
       pageNotice.value = translate("events.created");
-      try { await loadEvents(); } catch (error) { showError(error); }
-      return true;
+      try { await loadEvents(); } catch (error) { reportError(error, scope); }
+      return current(scope);
     } catch (error) {
-      showError(error);
+      if (!current(scope)) return false;
+      reportError(error, scope);
       return false;
     } finally {
-      busy.value = false;
+      finishActivity(token);
     }
   }
 
   async function updateEvent(event: OrganizerEvent, input: Omit<UpdateOrganizerEventDetailsInput, "expectedDetailsRevision">): Promise<boolean> {
+    const scope = context();
     clearMessages();
-    busy.value = true;
+    const token = startActivity();
     try {
-      await api.updateOrganizerEventDetails(organizationId.value, event.eventId, {
+      await api.updateOrganizerEventDetails(scope.organization, event.eventId, {
         ...input,
         expectedDetailsRevision: event.detailsRevision,
       });
+      if (!current(scope)) return false;
       pageNotice.value = translate("events.updated");
-      try { await loadEvents(); } catch (error) { showError(error); }
-      return true;
+      try { await loadEvents(); } catch (error) { reportError(error, scope); }
+      return current(scope);
     } catch (error) {
-      showError(error);
+      if (!current(scope)) return false;
+      reportError(error, scope);
       return false;
     } finally {
-      busy.value = false;
+      finishActivity(token);
     }
   }
 
   async function transitionEvent(event: OrganizerEvent, action: OrganizerEventAction): Promise<boolean> {
+    const scope = context();
     const confirmation = action === "publish" ? "events.confirmPublish" : action === "complete" ? "events.confirmClose" : null;
     if (confirmation && !window.confirm(translate(confirmation, { title: event.title }))) {
       return false;
     }
     clearMessages();
-    busy.value = true;
+    const token = startActivity();
     try {
-      await api.transitionOrganizerEvent(organizationId.value, event.eventId, {
+      await api.transitionOrganizerEvent(scope.organization, event.eventId, {
         action,
         expectedDetailsRevision: event.detailsRevision,
         expectedScheduleRevision: event.currentRevision,
       });
+      if (!current(scope)) return false;
       pageNotice.value = translate("events.lifecycleUpdated");
-      try { await loadEvents(); } catch (error) { showError(error); }
-      return true;
+      try { await loadEvents(); } catch (error) { reportError(error, scope); }
+      return current(scope);
     } catch (error) {
-      showError(error);
+      if (!current(scope)) return false;
+      reportError(error, scope);
       return false;
     } finally {
-      busy.value = false;
+      finishActivity(token);
     }
   }
 
   async function enableGuestRegistry(event: OrganizerEvent): Promise<void> {
+    const scope = context();
     clearMessages();
-    busy.value = true;
+    const token = startActivity();
     try {
       await api.enableEventGuestRegistry(event.eventId);
+      if (!current(scope)) return;
       pageNotice.value = translate("events.guestListEnabled");
       await loadEvents();
     } catch (error) {
-      showError(error);
+      if (!current(scope)) return;
+      reportError(error, scope);
     } finally {
-      busy.value = false;
+      finishActivity(token);
     }
   }
 
   async function archiveEvent(event: OrganizerEvent): Promise<void> {
+    const scope = context();
     if (!canArchive(event)) {
       pageError.value = translate("events.archiveUnavailable");
       return;
     }
     if (!window.confirm(translate("events.confirmArchive", { title: event.title }))) return;
     clearMessages();
-    busy.value = true;
+    const token = startActivity();
     try {
-      await api.archiveOrganizerEvent(organizationId.value, event.eventId, event.detailsRevision);
+      await api.archiveOrganizerEvent(scope.organization, event.eventId, event.detailsRevision);
+      if (!current(scope)) return;
       pageNotice.value = translate("events.archived");
       await loadEvents();
     } catch (error) {
-      showError(error);
+      if (!current(scope)) return;
+      reportError(error, scope);
     } finally {
-      busy.value = false;
+      finishActivity(token);
     }
   }
 
   function closeSessions(): void {
+    sessionGeneration += 1;
+    forgetSessionCreation();
     sessionsEventId.value = "";
     sessions.value = null;
   }
 
   async function loadSessions(eventId: string): Promise<void> {
-    const result = await api.getOrganizerEventSessions(organizationId.value, eventId);
-    if (sessionsEventId.value === eventId) sessions.value = result.data;
+    const scope = context();
+    const sessionScope = sessionGeneration;
+    const result = await api.getOrganizerEventSessions(scope.organization, eventId);
+    if (!current(scope)) return;
+    if (sessionScope === sessionGeneration && sessionsEventId.value === eventId) sessions.value = result.data;
   }
 
   async function showSessions(eventId: string): Promise<void> {
+    const scope = context();
     if (eventId === sessionsEventId.value) {
       closeSessions();
       return;
     }
     clearMessages();
-    busy.value = true;
+    const token = startActivity();
+    sessionGeneration += 1;
     sessionsEventId.value = eventId;
     sessions.value = null;
     try {
       await loadSessions(eventId);
     } catch (error) {
-      showError(error);
+      if (!current(scope)) return;
+      reportError(error, scope);
     } finally {
-      busy.value = false;
+      finishActivity(token);
     }
   }
 
   async function createSession(eventId: string, input: CreateOrganizerEventSessionInput): Promise<boolean> {
+    const scope = context();
+    if (busy.value) return false;
     clearMessages();
-    busy.value = true;
+    const token = startActivity();
     try {
-      await api.createOrganizerEventSession(organizationId.value, eventId, input);
+      await api.createOrganizerEventSession(scope.organization, eventId, input, requestKey(sessionRequests, [scope.organization, eventId, input]));
+      if (!current(scope)) return false;
+      if (sessionsEventId.value !== eventId) return false;
+      forgetSessionCreation();
       pageNotice.value = translate("events.sessionCreated");
-      try { await loadSessions(eventId); } catch (error) { showError(error); }
-      return true;
+      try { await loadSessions(eventId); } catch (error) { reportError(error, scope); }
+      return current(scope);
     } catch (error) {
-      showError(error);
+      if (!current(scope)) return false;
+      reportError(error, scope);
       return false;
     } finally {
-      busy.value = false;
+      finishActivity(token);
     }
   }
 
@@ -215,18 +288,21 @@ export function useOrganizerEvents({
     sessionId: string,
     input: UpdateOrganizerEventSessionInput,
   ): Promise<boolean> {
+    const scope = context();
     clearMessages();
-    busy.value = true;
+    const token = startActivity();
     try {
-      await api.updateOrganizerEventSession(organizationId.value, eventId, sessionId, input);
+      await api.updateOrganizerEventSession(scope.organization, eventId, sessionId, input);
+      if (!current(scope)) return false;
       pageNotice.value = translate("events.sessionUpdated");
-      try { await loadSessions(eventId); } catch (error) { showError(error); }
-      return true;
+      try { await loadSessions(eventId); } catch (error) { reportError(error, scope); }
+      return current(scope);
     } catch (error) {
-      showError(error);
+      if (!current(scope)) return false;
+      reportError(error, scope);
       return false;
     } finally {
-      busy.value = false;
+      finishActivity(token);
     }
   }
 
@@ -235,24 +311,34 @@ export function useOrganizerEvents({
     session: OrganizerEventSessionDetails,
     action: OrganizerEventSessionAction,
   ): Promise<void> {
+    const scope = context();
     clearMessages();
-    busy.value = true;
+    const token = startActivity();
     try {
-      await api.transitionOrganizerEventSession(organizationId.value, event.eventId, session.sessionId, {
+      await api.transitionOrganizerEventSession(scope.organization, event.eventId, session.sessionId, {
         action,
         expectedDetailsRevision: session.detailsRevision,
         expectedScheduleRevision: event.currentRevision,
       });
+      if (!current(scope)) return;
       pageNotice.value = translate("events.sessionUpdated");
       await loadSessions(event.eventId);
     } catch (error) {
-      showError(error);
+      if (!current(scope)) return;
+      reportError(error, scope);
     } finally {
-      busy.value = false;
+      finishActivity(token);
     }
   }
 
+  watch(organizationId, reset, { flush: "sync" });
+  watch(activeTab, (tab) => { if (tab !== "events") reset(); }, { flush: "sync" });
+
   return {
+    contextVersion: generation,
+    forgetEventCreation,
+    forgetSessionCreation,
+    closeSessions,
     events,
     defaultTimezone,
     sessions,
