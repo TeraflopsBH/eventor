@@ -3,7 +3,9 @@ import EventChangeControls from "./EventChangeControls.vue";
 import EventDisruptionInboxView from "./EventDisruptionInboxView.vue";
 import EventBookingLinksView from "./EventBookingLinksView.vue";
 import EventRsvpSettingsView from "./EventRsvpSettingsView.vue";
-import { sessionLocalTime, zonedLocalDateTimeToIso } from "../../local-date-time";
+import { sessionLocalTime } from "../../local-date-time";
+import EventLocalDateTime from "./EventLocalDateTime.vue";
+import { resolveEventLocalTime } from "./event-local-time";
 import { formatDateTime } from "../../i18n/format";
 import { useI18n } from "vue-i18n";
 import { generatedReferenceCode } from "../../reference-code";
@@ -31,6 +33,10 @@ const lifecycleActions: Partial<Record<OrganizerEvent["status"], OrganizerEventA
 const canEditEvent = (event: OrganizerEvent) =>
   !["ready_for_approval", "approved", "archived"].includes(event.status);
 const createOpen = ref(false);
+const createStartInstant = ref("");
+const createEndInstant = ref("");
+const sessionStartInstant = ref("");
+const sessionEndInstant = ref("");
 const changeEventId=ref("");
 const changeEvent=computed(()=>events.value.find(event=>event.eventId===changeEventId.value));
 const disruptionEventId=ref("");
@@ -72,6 +78,8 @@ const editingEvent = computed(() => events.value.find((event) => event.eventId =
 const sessionsEvent = computed(() => events.value.find((event) => event.eventId === sessionsEventId.value));
 const sessionForm = reactive({ code: "", title: "", startsAt: "", endsAt: "" });
 const sessionFormError = ref("");
+watch([() => createForm.startsAt, () => createForm.endsAt, () => createForm.timezoneName, createStartInstant, createEndInstant], () => { formError.value = ""; });
+watch([() => sessionForm.startsAt, () => sessionForm.endsAt, sessionStartInstant, sessionEndInstant], () => { sessionFormError.value = ""; });
 const editingSession = ref<OrganizerEventSessionDetails | null>(null);
 const canCreateSession = computed(() => ["draft", "planned"].includes(sessionsEvent.value?.status ?? ""));
 const canTransitionSessions = computed(() => ["scheduled", "active"].includes(sessionsEvent.value?.status ?? ""));
@@ -130,20 +138,14 @@ async function submitSession(event: OrganizerEvent): Promise<void> {
   let startsAt: string | null = null;
   let endsAt: string | null = null;
   try {
-    const keepTiming = editing &&
-      sessionForm.startsAt === sessionLocalTime(editing.startsAt, editing.timezoneName) &&
-      sessionForm.endsAt === sessionLocalTime(editing.endsAt, editing.timezoneName);
-    if (keepTiming) {
-      startsAt = editing.startsAt;
-      endsAt = editing.endsAt;
-    } else if (sessionForm.startsAt || sessionForm.endsAt) {
+    if (sessionForm.startsAt || sessionForm.endsAt) {
       if (!timeZone) throw new Error();
-      startsAt = zonedLocalDateTimeToIso(sessionForm.startsAt, timeZone);
-      endsAt = zonedLocalDateTimeToIso(sessionForm.endsAt, timeZone);
+      startsAt = resolveEventLocalTime(sessionForm.startsAt, timeZone, sessionStartInstant.value, editing?.startsAt);
+      endsAt = resolveEventLocalTime(sessionForm.endsAt, timeZone, sessionEndInstant.value, editing?.endsAt);
       if (Date.parse(endsAt) <= Date.parse(startsAt)) throw new Error();
     }
   } catch {
-    sessionFormError.value = t("events.invalidSchedule");
+    sessionFormError.value = "events.invalidSchedule";
     return;
   }
   const title = sessionForm.title.trim();
@@ -188,14 +190,14 @@ async function submitCreate(): Promise<void> {
   let startsAt: string;
   let endsAt: string;
   try {
-    startsAt = zonedLocalDateTimeToIso(createForm.startsAt, createForm.timezoneName.trim());
-    endsAt = zonedLocalDateTimeToIso(createForm.endsAt, createForm.timezoneName.trim());
-  } catch (error) {
-    formError.value = error instanceof Error ? error.message : props.t("events.invalidSchedule");
+    startsAt = resolveEventLocalTime(createForm.startsAt, createForm.timezoneName.trim(), createStartInstant.value);
+    endsAt = resolveEventLocalTime(createForm.endsAt, createForm.timezoneName.trim(), createEndInstant.value);
+  } catch {
+    formError.value = "events.invalidSchedule";
     return;
   }
   if (Date.parse(endsAt) <= Date.parse(startsAt)) {
-    formError.value = props.t("events.invalidSchedule");
+    formError.value = "events.invalidSchedule";
     return;
   }
   const created = await createEvent({
@@ -255,7 +257,7 @@ async function submitUpdate(): Promise<void> {
     <form v-if="createOpen" class="event-form" @submit.prevent="submitCreate">
       <h3>{{ t("events.createTitle") }}</h3>
       <p class="muted">{{ t("events.draftRecoveryHelp") }}</p>
-      <p v-if="formError" class="form-error">{{ formError }}</p>
+      <p v-if="formError" class="form-error">{{ t(formError) }}</p>
       <div class="form-grid">
         <label>
           <span>{{ t("events.eventCode") }}</span>
@@ -265,14 +267,8 @@ async function submitUpdate(): Promise<void> {
           <span>{{ t("events.eventTitle") }}</span>
           <input v-model="createForm.title" :disabled="busy" required minlength="2" maxlength="250">
         </label>
-        <label>
-          <span>{{ t("events.startsAt") }}</span>
-          <input v-model="createForm.startsAt" :disabled="busy" type="datetime-local" required>
-        </label>
-        <label>
-          <span>{{ t("events.endsAt") }}</span>
-          <input v-model="createForm.endsAt" :disabled="busy" type="datetime-local" required>
-        </label>
+        <EventLocalDateTime v-model="createForm.startsAt" v-model:instant="createStartInstant" :label="t('events.startsAt')" :time-zone="createForm.timezoneName.trim()" :disabled="busy" required />
+        <EventLocalDateTime v-model="createForm.endsAt" v-model:instant="createEndInstant" :label="t('events.endsAt')" :time-zone="createForm.timezoneName.trim()" :disabled="busy" required />
         <label>
           <span>{{ t("events.timezone") }}</span>
           <input v-model="createForm.timezoneName" :disabled="busy" required maxlength="80">
@@ -293,7 +289,7 @@ async function submitUpdate(): Promise<void> {
       <p>{{ t("events.emptyDescription") }}</p>
     </div>
 
-    <div v-else class="table-scroll">
+    <div v-else class="table-scroll" tabindex="0" role="region" :aria-label="t('events.title')">
       <table class="data-table">
         <thead>
           <tr>
@@ -378,7 +374,7 @@ async function submitUpdate(): Promise<void> {
     <EventRsvpSettingsView v-if="settingsEvent" :key="settingsEvent.eventId" :event-id="settingsEvent.eventId" :event-title="settingsEvent.title" :read-only="['completed','cancelled','archived'].includes(settingsEvent.status)" :t="t" />
     <section v-if="sessionsEvent" class="event-form" aria-labelledby="organizer-sessions-heading">
       <h3 id="organizer-sessions-heading">{{ t("events.sessionsFor", { title: sessionsEvent.title }) }}</h3>
-      <div v-if="sessions?.length" class="table-scroll">
+      <div v-if="sessions?.length" class="table-scroll" tabindex="0" role="region" :aria-label="t('events.sessions')">
         <table class="data-table">
           <thead>
             <tr>
@@ -423,7 +419,7 @@ async function submitUpdate(): Promise<void> {
       <p v-else-if="sessions" class="muted">{{ t("events.noSessions") }}</p>
       <form v-if="sessions && canCreateSession" class="form-grid" @submit.prevent="submitSession(sessionsEvent)">
         <p v-if="!editingSession" class="muted form-wide">{{ t("events.draftRecoveryHelp") }}</p>
-        <p v-if="sessionFormError" class="form-error form-wide" role="alert">{{ sessionFormError }}</p>
+        <p v-if="sessionFormError" class="form-error form-wide" role="alert">{{ t(sessionFormError) }}</p>
         <label v-if="!editingSession">
           <span>{{ t("events.sessionCode") }}</span>
           <input v-model="sessionForm.code" :disabled="busy" :placeholder="t('common.generatedCode')" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{1,79}" maxlength="80">
@@ -432,14 +428,8 @@ async function submitUpdate(): Promise<void> {
           <span>{{ t("events.sessionTitle") }}</span>
           <input v-model="sessionForm.title" :disabled="busy" required minlength="2" maxlength="250">
         </label>
-        <label>
-          <span>{{ t("events.startsAt") }} ({{ sessionTimezone }})</span>
-          <input v-model="sessionForm.startsAt" :disabled="busy" type="datetime-local" :required="!editingSession && Boolean(sessionForm.endsAt)">
-        </label>
-        <label>
-          <span>{{ t("events.endsAt") }} ({{ sessionTimezone }})</span>
-          <input v-model="sessionForm.endsAt" :disabled="busy" type="datetime-local" :required="!editingSession && Boolean(sessionForm.startsAt)">
-        </label>
+        <EventLocalDateTime v-model="sessionForm.startsAt" v-model:instant="sessionStartInstant" :label="`${t('events.startsAt')} (${sessionTimezone})`" :time-zone="sessionTimezone ?? ''" :recorded-instant="editingSession?.startsAt" :disabled="busy" :required="!editingSession && Boolean(sessionForm.endsAt)" />
+        <EventLocalDateTime v-model="sessionForm.endsAt" v-model:instant="sessionEndInstant" :label="`${t('events.endsAt')} (${sessionTimezone})`" :time-zone="sessionTimezone ?? ''" :recorded-instant="editingSession?.endsAt" :disabled="busy" :required="!editingSession && Boolean(sessionForm.startsAt)" />
         <div class="toolbar form-wide">
           <button class="button button-primary" type="submit" :disabled="busy">
             {{ editingSession ? t("common.save") : t("events.addSession") }}
@@ -454,18 +444,20 @@ async function submitUpdate(): Promise<void> {
 </template>
 
 <style scoped>
-.event-management { display: grid; gap: 22px; }
+.event-management { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 22px; }
 .workspace-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
 .workspace-heading h2 { margin-bottom: 8px; }
 .toolbar { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
 .toolbar.compact { gap: 6px; }
 .button-small { padding: 7px 10px; font-size: 11px; }
-.form-error { color: var(--danger); font-size: 12px; margin: 0; }\n.event-form { padding: 20px; border: 1px solid var(--border); border-radius: 12px; background: #171717; display: grid; gap: 18px; }
+.form-error { color: var(--danger); font-size: 12px; margin: 0; }
+.event-form { padding: 20px; border: 1px solid var(--border); border-radius: 12px; background: #171717; display: grid; gap: 18px; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .form-wide { grid-column: 1 / -1; }
 .event-management textarea { width: 100%; min-width: 0; resize: vertical; color: #f1f1f1; background: #141414; border: 1px solid #414141; border-radius: 8px; padding: 11px 12px; font: inherit; font-size: 13px; }
 .event-management textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px #f5863420; }
-.table-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 11px; }
+.table-scroll { min-width: 0; overflow-x: auto; border: 1px solid var(--border); border-radius: 11px; }
+.table-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .data-table { width: 100%; min-width: 850px; border-collapse: collapse; font-size: 12px; }
 .data-table th, .data-table td { padding: 13px 14px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
 .data-table th { color: var(--muted); background: #191919; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }

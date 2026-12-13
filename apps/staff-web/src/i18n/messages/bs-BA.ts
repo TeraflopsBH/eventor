@@ -788,6 +788,13 @@ export default {
     next: "Sljedeća stranica",
     failed: "Učitavanje ili spremanje profila gostiju nije uspjelo.",
   },
+  eventLocalTime: {
+    invalid: "Unesite važeće lokalno vrijeme i vremensku zonu. Vrijeme preskočeno pomjeranjem sata nije moguće odabrati.",
+    repeated: "Ovo lokalno vrijeme se ponavlja u zoni {timezone}. Odaberite željeno pojavljivanje.",
+    occurrence: "Pojavljivanje za {label}",
+    choose: "Odaberite pojavljivanje",
+    recorded: "Lokalno: {local} ({timezone}, {offset}). Čuva se kao {utc} UTC.",
+  },
   events: {
     draftRecoveryHelp: "Ako se izgubi odgovor na čuvanje, pokušajte ponovo s istim podacima u ovom obrascu. Otkazivanje ili napuštanje Događaja ne poništava već sačuvani zapis.",
     rsvpSettings: "RSVP postavke",
