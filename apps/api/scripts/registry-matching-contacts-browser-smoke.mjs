@@ -5,6 +5,7 @@ const base=process.env.EVENTOR_MATCHING_CONTACT_BROWSER_BASE_URL??'http://localh
 const org='10000000-0000-0000-0000-00000000000a';
 for(const engine of [chromium,firefox]){
  const browser=await engine.launch();
+ const contactNetwork=[];
  try{
   const context=await browser.newContext({locale:'en',timezoneId:'Europe/Sarajevo'});
   const login=await context.request.post(base+'/api/auth/session',{headers:{origin:base},data:{email:'ci-extended-a@example.invalid',organizationId:org,password:'CI-only-password-2026'}});assert.equal(login.status(),200);
@@ -25,6 +26,11 @@ for(const engine of [chromium,firefox]){
   assert.equal(ordinary.status(),409);assert.equal((await ordinary.json()).code,'MATCHING_CONTACT_RETENTION_REQUIRED');
   assert.equal((await get(`/persons/${source.personId}`)).status,'active');
   const page=await context.newPage();page.setDefaultTimeout(10000);
+  page.on('response',response=>{
+   const r=response.request(),path=new URL(r.url()).pathname;
+   if(!path.startsWith(`/api/persons/${destination.personId}/contacts`))return;
+   void response.json().then(body=>contactNetwork.push({method:r.method(),status:response.status(),time:Date.now(),consent:r.method()==='PATCH'?r.postDataJSON()?.consent:undefined,contacts:body.data?.contacts?.map(c=>({id:c.contactId,consent:c.consent,primary:c.primary,revision:c.revision})),revision:body.data?.revision})).catch(()=>{});
+  });
   async function openProfile(label){
    await page.goto(base);await page.getByRole('button',{name:'Guest Registry',exact:true}).click();
    await page.getByLabel('Search by name',{exact:true}).fill(tag);await page.locator('form.registry-toolbar').getByRole('button',{name:'Search',exact:true}).click();
@@ -60,10 +66,19 @@ for(const engine of [chromium,firefox]){
   page.once('dialog',d=>d.dismiss());await panel.getByRole('button',{name:'Save',exact:true}).click();
   assert.ok((await get(`/persons/${destination.personId}/contacts`)).contacts.every(c=>c.consent==='permitted'));
   const beforeWithdrawal=(await get(`/persons/${destination.personId}/contacts`)).contacts;
-  let droppedWithdrawal=false,withdrawalKey;const withdrawalRoute=`**/api/persons/${destination.personId}/contacts/*`;
-  await page.route(withdrawalRoute,async route=>{if(route.request().method()==='PATCH'&&!droppedWithdrawal){droppedWithdrawal=true;withdrawalKey=route.request().headers()['idempotency-key'];await route.fetch();await route.abort('failed');}else await route.continue();});
+  let droppedWithdrawal=false,withdrawalKey,firstWithdrawalReceipt;const withdrawalRoute=`**/api/persons/${destination.personId}/contacts/*`;
+  await page.route(withdrawalRoute,async route=>{if(route.request().method()==='PATCH'&&!droppedWithdrawal){droppedWithdrawal=true;withdrawalKey=route.request().headers()['idempotency-key'];const committed=await route.fetch();assert.equal(committed.status(),200,await committed.text());firstWithdrawalReceipt=await committed.json();await route.abort('failed');}else await route.continue();});
   page.once('dialog',d=>d.accept());await panel.getByRole('button',{name:'Save',exact:true}).click();await panel.getByRole('alert').waitFor();
-  const withdrawn=page.waitForResponse(r=>r.request().method()==='PATCH'&&/\/contacts\/[0-9a-f-]+$/.test(new URL(r.url()).pathname));page.once('dialog',d=>d.accept());await panel.getByRole('button',{name:'Save',exact:true}).click();const recoveredWithdrawal=await withdrawn;assert.equal(recoveredWithdrawal.status(),200);assert.equal((await recoveredWithdrawal.request().allHeaders())['idempotency-key'],withdrawalKey);await page.unroute(withdrawalRoute);
+  assert.ok(firstWithdrawalReceipt,'The lost reply must follow a committed withdrawal');
+  const refreshedContacts=page.waitForResponse(r=>r.request().method()==='GET'&&new URL(r.url()).pathname===`/api/persons/${destination.personId}/contacts`);
+  const withdrawn=page.waitForResponse(r=>r.request().method()==='PATCH'&&/\/contacts\/[0-9a-f-]+$/.test(new URL(r.url()).pathname));
+  page.once('dialog',d=>d.accept());await panel.getByRole('button',{name:'Save',exact:true}).click();const recoveredWithdrawal=await withdrawn;
+  assert.equal(recoveredWithdrawal.status(),200);assert.equal((await recoveredWithdrawal.request().allHeaders())['idempotency-key'],withdrawalKey);assert.deepEqual(await recoveredWithdrawal.json(),firstWithdrawalReceipt);
+  // Keep interception installed until the client has consumed its recovered
+  // reply, completed the fresh directory read and rendered the saved state.
+  const refreshed=await refreshedContacts;assert.equal(refreshed.status(),200);assert.ok((await refreshed.json()).data.contacts.every(c=>c.consent==='withdrawn'&&!c.primary));
+  await panel.locator('form').waitFor({state:'hidden'});await panel.getByRole('cell',{name:'Withdrawn',exact:true}).first().waitFor();
+  assert.equal(await panel.getByRole('cell',{name:'Withdrawn',exact:true}).count(),2);await page.unroute(withdrawalRoute);
   current=(await get(`/persons/${destination.personId}/contacts`)).contacts;assert.ok(current.every(c=>c.consent==='withdrawn'&&!c.primary&&c.verified));for(const c of current)assert.equal(c.revision,beforeWithdrawal.find(old=>old.contactId===c.contactId).revision+1,'Retry duplicated a matching withdrawal');assert.equal((await get(`/persons/${independent.personId}/contacts`)).contacts[0].consent,'permitted');
   const optIn=await request(`/persons/${destination.personId}/contacts/${contacts[0].contactId}`,{expectedRevision:current.find(c=>c.contactId===contacts[0].contactId).revision,consent:'permitted',primary:false},'patch');assert.equal(optIn.status(),409);assert.equal((await optIn.json()).code,'MATCHING_CONTACT_CONSENT_REVIEW_REQUIRED');
   await panel.getByRole('cell',{name:'Withdrawn',exact:true}).first().waitFor();
@@ -104,8 +119,8 @@ for(const engine of [chromium,firefox]){
   console.log(`PASS ${engine.name()} explicit matching merge, exact lost-reply recovery, scoped withdrawal, strict/current restoration and denied/late cleanup`);
  }catch(error){
   for(const context of browser.contexts())for(const page of context.pages()){
-   const diagnostic=await page.evaluate(()=>({path:location.pathname,lang:document.documentElement.lang,selected:(document.querySelector('.locale-picker select'))?.value,contacts:[...document.querySelectorAll('section.registry-contacts')].map(e=>e.innerText.slice(0,2000))})).catch(()=>({unavailable:true}));
-   console.error('Synthetic matching-contact browser state',JSON.stringify({engine:engine.name(),...diagnostic}));
+   const diagnostic=await page.evaluate(()=>({path:location.pathname,lang:document.documentElement.lang,selected:(document.querySelector('.locale-picker select'))?.value,contactForms:document.querySelectorAll('section.registry-contacts form').length,contactDisabledButtons:[...document.querySelectorAll('section.registry-contacts button')].filter(b=>b.disabled).length,contacts:[...document.querySelectorAll('section.registry-contacts')].map(e=>e.innerText.slice(0,2000))})).catch(()=>({unavailable:true}));
+   console.error('Synthetic matching-contact browser state',JSON.stringify({engine:engine.name(),...diagnostic,contactNetwork}));
   }
   throw error;
  }finally{await browser.close();}
