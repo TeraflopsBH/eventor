@@ -547,6 +547,11 @@ jobs:
           EVENTOR_EVENT_COPY_BROWSER_BASE_URL: http://localhost:4173
         run: node apps/api/scripts/event-draft-copy-http-smoke.mjs
 
+      - name: Verify authorized event finder and calendar-to-session navigation
+        env:
+          EVENTOR_EVENT_PORTFOLIO_BROWSER_BASE_URL: http://localhost:4173
+        run: bash scripts/dev/run-browser-smoke.sh event-portfolio
+
       - name: Verify event and session draft save recovery
         env:
           EVENTOR_EVENT_DRAFT_BROWSER_BASE_URL: http://localhost:4173

@@ -6,6 +6,7 @@ import EventRsvpSettingsView from "./EventRsvpSettingsView.vue";
 import { sessionLocalTime } from "../../local-date-time";
 import EventLocalDateTime from "./EventLocalDateTime.vue";
 import EventDraftCopy from "./EventDraftCopy.vue";
+import EventPortfolio from "./EventPortfolio.vue";
 import { resolveEventLocalTime } from "./event-local-time";
 import { formatDateTime } from "../../i18n/format";
 import { useI18n } from "vue-i18n";
@@ -34,6 +35,8 @@ const lifecycleActions: Partial<Record<OrganizerEvent["status"], OrganizerEventA
 const canEditEvent = (event: OrganizerEvent) =>
   !["ready_for_approval", "approved", "archived"].includes(event.status);
 const createOpen = ref(false);
+const portfolioIds = ref<string[] | null>(null);
+const portfolioValid = ref(true);
 const copyEventId = ref("");
 const copyEvent = computed(() => events.value.find(event => event.eventId === copyEventId.value));
 const createStartInstant = ref("");
@@ -63,6 +66,8 @@ watch(defaultTimezone, (value) => {
 });
 const editForm = reactive({ title: "", descriptionInternal: "" });
 watch(props.workspace.contextVersion, () => {
+  portfolioIds.value = null;
+  portfolioValid.value = true;
   copyEventId.value = "";
   resetCreate();
   resetSessionForm();
@@ -81,11 +86,14 @@ async function openCopiedEvent(eventId: string): Promise<void> {
   props.workspace.selectedEventId.value = eventId;
   await showSessions(eventId);
 }
-const sortedEvents = computed(() => [...events.value].sort((a, b) => {
-  const left = a.startsAt ? Date.parse(a.startsAt) : Number.MAX_SAFE_INTEGER;
-  const right = b.startsAt ? Date.parse(b.startsAt) : Number.MAX_SAFE_INTEGER;
-  return left - right;
-}));
+const sortedEvents = computed(() => {
+  const visible = portfolioIds.value === null ? null : new Set(portfolioIds.value);
+  return events.value.filter(event => visible === null || visible.has(event.eventId)).sort((a, b) => {
+    const left = a.startsAt ? Date.parse(a.startsAt) : Number.MAX_SAFE_INTEGER;
+    const right = b.startsAt ? Date.parse(b.startsAt) : Number.MAX_SAFE_INTEGER;
+    return left - right || a.title.localeCompare(b.title, locale.value) || a.eventId.localeCompare(b.eventId);
+  });
+});
 const editingEvent = computed(() => events.value.find((event) => event.eventId === editingEventId.value) ?? null);
 
 const sessionsEvent = computed(() => events.value.find((event) => event.eventId === sessionsEventId.value));
@@ -297,6 +305,9 @@ async function submitUpdate(): Promise<void> {
       </div>
     </form>
 
+    <EventPortfolio :key="organizationId + workspace.contextVersion.value" :events="events" :timezone="defaultTimezone" :disabled="busy" @visible="portfolioIds = $event" @valid="portfolioValid = $event" />
+    <p v-if="events.length && portfolioValid && !sortedEvents.length && !busy" role="status">{{ t("eventPortfolio.noMatches") }}</p>
+
     <div v-if="!events.length" class="empty-state">
       <h3>{{ t("events.emptyTitle") }}</h3>
       <p>{{ t("events.emptyDescription") }}</p>
@@ -321,7 +332,7 @@ async function submitUpdate(): Promise<void> {
               <small v-if="event.descriptionInternal" class="muted block">{{ event.descriptionInternal }}</small>
             </td>
             <td><code>{{ event.eventCode }}</code></td>
-            <td>{{ formatDate(event.startsAt, event.scheduleTimezoneName ?? event.timezoneName) }} – {{ formatDate(event.endsAt, event.scheduleTimezoneName ?? event.timezoneName) }}</td>
+            <td>{{ formatDate(event.startsAt, event.scheduleTimezoneName ?? event.timezoneName) }} – {{ formatDate(event.endsAt, event.scheduleTimezoneName ?? event.timezoneName) }}<small class="muted block">{{ event.scheduleTimezoneName ?? event.timezoneName }}</small></td>
             <td><span class="status-pill">{{ statusLabel(event.status) }}</span></td>
             <td>{{ event.detailsRevision }}</td>
             <td>

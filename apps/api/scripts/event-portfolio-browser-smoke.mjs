@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {chromium,firefox} from 'playwright';
+const base=process.env.EVENTOR_EVENT_PORTFOLIO_BROWSER_BASE_URL??'http://localhost:4173',org='22222222-2222-4222-8222-222222222222',path=`/api/organizations/${org}/events`;
+for(const engine of [chromium,firefox]){
+ const browser=await engine.launch();try{
+  async function login(email){const context=await browser.newContext({timezoneId:'America/New_York'});const r=await context.request.post(base+'/api/auth/session',{headers:{origin:base},data:{email,password:'CI-only-password-2026',organizationId:org}});assert.equal(r.status(),200,await r.text());const token=(await context.cookies()).find(c=>c.name==='__Host-eventor_csrf').value;assert.equal((await context.request.patch(base+'/api/me/preferences',{headers:{origin:base,'x-csrf-token':token},data:{locale:'en'}})).status(),200);return context;}
+  const context=await login('ci-b@example.invalid'),csrf=(await context.cookies()).find(c=>c.name==='__Host-eventor_csrf').value,headers={origin:base,'x-csrf-token':csrf};
+  async function write(url,data){const r=await context.request.post(base+url,{headers:{...headers,'idempotency-key':randomUUID()},data});assert.ok([200,201].includes(r.status()),await r.text());return(await r.json()).data;}
+  const prefix=`Portfolio ${engine.name()} ${randomUUID()}`;
+  async function create(suffix,startsAt,endsAt){return write(path,{eventCode:'FIND-'+randomUUID(),title:prefix+' '+suffix,startsAt,endsAt,timezoneName:'Europe/Sarajevo'});}
+  const first=await create('midnight ending','2031-01-18T22:30:00Z','2031-01-18T23:00:00Z'),second=await create('next local day','2031-01-18T23:30:00Z','2031-01-19T00:15:00Z'),third=await create('planned','2031-01-20T10:00:00Z','2031-01-20T11:00:00Z');
+  await write(path+'/'+third.eventId+'/transition',{action:'plan',expectedDetailsRevision:1,expectedScheduleRevision:1});
+  await write(path+'/'+second.eventId+'/sessions',{code:'FIND-SESSION',title:'Synthetic exact calendar session'});
+  const page=await context.newPage();page.setDefaultTimeout(15000);await page.goto(base);await page.getByRole('button',{name:'Events',exact:true}).click();
+  await page.getByRole('region',{name:'Find an event',exact:true}).waitFor();
+  const finder=page.locator('.event-portfolio'),search=finder.getByLabel('Event name or code',{exact:true}),status=finder.getByLabel('Status',{exact:true}),from=finder.getByLabel('From date',{exact:true}),through=finder.getByLabel('Through date',{exact:true}),zone=finder.getByLabel('Calendar and date-filter timezone',{exact:true});
+  await search.waitFor();let mutations=0;page.on('request',r=>{if(['POST','PATCH','DELETE'].includes(r.method()))mutations++;});
+  await search.fill(prefix);await page.getByRole('row').filter({hasText:prefix+' midnight ending'}).waitFor();assert.equal(await page.getByRole('row').filter({hasText:prefix}).count(),3);
+  await status.selectOption('planned');await page.getByRole('row').filter({hasText:prefix+' planned'}).waitFor();assert.equal(await page.getByRole('row').filter({hasText:prefix}).count(),1);
+  await status.selectOption('draft');assert.equal(await page.getByRole('row').filter({hasText:prefix}).count(),2);
+  await zone.fill('Europe/Sarajevo');await from.fill('2031-01-19');await through.fill('2031-01-19');await page.getByRole('row').filter({hasText:prefix+' next local day'}).waitFor();assert.equal(await page.getByRole('row').filter({hasText:prefix}).count(),1);
+  await zone.fill('America/New_York');await page.getByText('No available events match these filters.',{exact:true}).waitFor();
+  await zone.fill('Unknown/Zone');await finder.getByRole('alert').waitFor();assert.equal(await page.getByText('No available events match these filters.',{exact:true}).count(),0);
+  await finder.getByRole('button',{name:'Clear event filters',exact:true}).click();await search.fill(prefix);await zone.fill('Europe/Sarajevo');
+  await finder.locator('summary').click();await finder.getByLabel('Calendar month',{exact:true}).fill('2031-01');
+  const day=finder.getByRole('button',{name:/January 19, 2031: 1 matching events/});await day.waitFor();await day.focus();await page.keyboard.press('Enter');assert.equal(await from.inputValue(),'2031-01-19');assert.equal(await through.inputValue(),'2031-01-19');assert.equal(await day.getAttribute('aria-pressed'),'true');assert.equal(await finder.getByRole('button',{name:/January 18, 2031: 1 matching events/}).count(),1);
+  const row=page.getByRole('row').filter({hasText:prefix+' next local day'});await row.getByRole('button',{name:'Sessions',exact:true}).click();await page.getByRole('heading',{name:'Sessions for '+prefix+' next local day',exact:true}).waitFor();await page.getByRole('cell',{name:'Synthetic exact calendar session',exact:true}).waitFor();assert.equal(mutations,0,'Finding and opening an event changed domain data');
+  await search.fill('CI-ACCESS-BROWSER');await page.getByText('No available events match these filters.',{exact:true}).waitFor();await finder.getByLabel('Include events without a usable schedule in date-filtered results',{exact:true}).check();await page.getByRole('row').filter({hasText:'Synthetic access assignment event'}).waitFor();
+  const saved=page.waitForResponse(r=>r.request().method()==='PATCH'&&new URL(r.url()).pathname==='/api/me/preferences');await page.locator('.locale-picker select').selectOption('bs-BA');assert.equal((await saved).status(),200);await page.setViewportSize({width:390,height:844});await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+  if(process.env.EVENTOR_REVIEW_CAPTURE_DIR)await finder.screenshot({path:process.env.EVENTOR_REVIEW_CAPTURE_DIR+`/event-portfolio-${engine.name()}-bs390.png`});
+  // Current-denial reset discards private filters and closes the exact event view.
+  await page.route('**'+path,route=>route.request().method()==='GET'?route.fulfill({status:403,contentType:'application/json',body:JSON.stringify({status:403,code:'PERMISSION_DENIED',title:'Synthetic current denial'})}):route.continue());await page.locator('.event-management header button').first().click();await page.locator('.event-management .empty-state').waitFor();assert.equal(await finder.locator('input[type=search]').inputValue(),'');assert.equal(await page.locator('#organizer-sessions-heading').count(),0);
+  const limited=await login('ci-access-member@example.invalid');const authorized=await limited.request.get(base+path);assert.equal(authorized.status(),200);const ids=(await authorized.json()).data.map(e=>e.eventId);assert.ok(!ids.includes(first.eventId)&&!ids.includes(second.eventId)&&!ids.includes(third.eventId));
+  const limitedPage=await limited.newPage();await limitedPage.goto(base);await limitedPage.getByRole('button',{name:'Events',exact:true}).click();const limitedFinder=limitedPage.getByRole('region',{name:'Find an event',exact:true});await limitedFinder.getByLabel('Event name or code',{exact:true}).fill(prefix);await limitedPage.getByText('No available events match these filters.',{exact:true}).waitFor();assert.equal(await limitedPage.getByRole('button',{name:'Create event',exact:true}).count(),0);assert.equal(await limitedPage.getByRole('button',{name:'Duplicate as draft',exact:true}).count(),0);
+  console.log(`PASS ${engine.name()} authorized search/status/date/calendar → exact sessions, timezone boundaries, undated choice, no mutation, denial reset and Bosnian mobile`);
+ }finally{await browser.close();}
+}

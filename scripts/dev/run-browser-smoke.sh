@@ -6,6 +6,10 @@ repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 playwright_image='mcr.microsoft.com/playwright:v1.56.1-noble@sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a'
 
 case "${1:-}" in
+  event-portfolio)
+    script='event-portfolio-browser-smoke.mjs'
+    base_url_env='EVENTOR_EVENT_PORTFOLIO_BROWSER_BASE_URL'
+    ;;
   event-draft-copy)
     script='event-draft-copy-browser-smoke.mjs'
     base_url_env='EVENTOR_EVENT_COPY_BROWSER_BASE_URL'
@@ -155,7 +159,7 @@ case "${1:-}" in
     base_url_env='EVENTOR_RESTORATION_BROWSER_BASE_URL'
     ;;
   *)
-    printf 'Usage: bash scripts/dev/run-browser-smoke.sh {event-draft-copy|event-local-time|event-draft-recovery|registry-matching-contacts|staff-invitation|booking-amendment-fulfillment|booking-amendment-approval|booking-amendment-publication|booking-amendment|booking-notice-email|booking-date-change|disruption-completion|reviewed-event-change|disruption-response-plan|partner-notice-transfer|event-partner-booking|collaboration-grants|event-disruption-inbox|event-booking-links|registry-label-filter|registry-relationship-merge|registry-label-merge|event-guest-bulk-name-reset|event-rsvp-settings|workspace-access|registry-labels|staff-shell|session|guest-invitation|organization-access|booking-disruption|public-booking-cancellation|registry-contact-merge|registry-reference-merge|registry-restoration|event-guest-bulk-groups}\n' >&2
+    printf 'Usage: bash scripts/dev/run-browser-smoke.sh {event-portfolio|event-draft-copy|event-local-time|event-draft-recovery|registry-matching-contacts|staff-invitation|booking-amendment-fulfillment|booking-amendment-approval|booking-amendment-publication|booking-amendment|booking-notice-email|booking-date-change|disruption-completion|reviewed-event-change|disruption-response-plan|partner-notice-transfer|event-partner-booking|collaboration-grants|event-disruption-inbox|event-booking-links|registry-label-filter|registry-relationship-merge|registry-label-merge|event-guest-bulk-name-reset|event-rsvp-settings|workspace-access|registry-labels|staff-shell|session|guest-invitation|organization-access|booking-disruption|public-booking-cancellation|registry-contact-merge|registry-reference-merge|registry-restoration|event-guest-bulk-groups}\n' >&2
     exit 2
     ;;
 esac
@@ -174,7 +178,7 @@ fi
 if [[ "${1:-}" == booking-amendment ]]; then
   browser_env+=(--env "EVENTOR_AMENDMENT_BROWSER_FIXTURE=${EVENTOR_AMENDMENT_BROWSER_FIXTURE:?Prepare the synthetic amendment fixture}")
 fi
-if [[ "${1:-}" == event-draft-copy || "${1:-}" == event-local-time || "${1:-}" == event-draft-recovery || "${1:-}" == booking-amendment || "${1:-}" == organization-access || "${1:-}" == staff-invitation || "${1:-}" == registry-matching-contacts ]]; then
+if [[ "${1:-}" == event-portfolio || "${1:-}" == event-draft-copy || "${1:-}" == event-local-time || "${1:-}" == event-draft-recovery || "${1:-}" == booking-amendment || "${1:-}" == organization-access || "${1:-}" == staff-invitation || "${1:-}" == registry-matching-contacts ]]; then
   if [[ -n "${EVENTOR_REVIEW_CAPTURE_DIR:-}" ]]; then
     capture_dir="$(realpath "$EVENTOR_REVIEW_CAPTURE_DIR")"
     [[ "$capture_dir" == "$repo/.eventor-dev/captures/"* && -d "$capture_dir" ]] || {
