@@ -1213,6 +1213,22 @@ export interface OrganizerEvent {
   venueSummary?: Record<string, unknown>;
 }
 
+export interface EventDraftCopyContext {
+  sourceEventId: string; eventCode: string; title: string; descriptionInternal: string | null; status: string;
+  detailsRevision: number; currentRevision: number; timezoneName: string;
+  startsAt: string | null; endsAt: string | null; scheduleTimezoneName: string | null;
+  reviewFingerprint: string; maximumSelectedSessions: number;
+  sessions: Array<{ sessionId: string; code: string; title: string; status: string; detailsRevision: number; copyable: boolean }>;
+}
+export interface EventDraftCopyInput {
+  reviewFingerprint: string; eventCode: string; title: string; startsAt: string; endsAt: string; timezoneName: string;
+  copyDescription: boolean; sessionIds: string[]; reviewed: true; resolution: "copy_selected_into_separate_draft";
+}
+export interface EventDraftCopyReceipt {
+  sourceEventId: string; eventId: string; createdAs: "draft"; descriptionCopied: boolean;
+  copiedSessions: Array<{ sourceSessionId: string; sessionId: string }>;
+}
+
 export type OrganizerEventAction = "plan" | "submit" | "approve" | "return_to_planning" | "publish" | "start" | "complete";
 
 export interface OrganizerEventTransitionInput {
@@ -2181,6 +2197,10 @@ export const api = {
       `${organizerEventSessionsPath(organizationId, eventId)}/${encodeURIComponent(sessionId)}/transition`,
       { method: "POST", body, idempotent: true },
     ),
+  getEventDraftCopyContext: (organizationId: string, eventId: string) =>
+    request<Envelope<EventDraftCopyContext>>(`/organizations/${encodeURIComponent(organizationId)}/events/${encodeURIComponent(eventId)}/draft-copy-context`),
+  copyOrganizerEventDraft: (organizationId: string, eventId: string, body: EventDraftCopyInput, key: string) =>
+    request<Envelope<EventDraftCopyReceipt>>(`/organizations/${encodeURIComponent(organizationId)}/events/${encodeURIComponent(eventId)}/draft-copies`, { method: "POST", body, idempotent: true, idempotencyKey: key }),
   getOrganizerEvents: (organizationId: string) =>
     request<Envelope<OrganizerEvent[]>>(`/organizations/${encodeURIComponent(organizationId)}/events`),
   createOrganizerEvent: (organizationId: string, body: CreateOrganizerEventInput, requestKey?: string) =>
@@ -2254,7 +2274,7 @@ export const api = {
     request<Envelope<{ csrfToken: string; expiresAt: string } | {organizationSelectionRequired:true;organizations:{organizationId:string;organizationName:string}[]}>>("/auth/session", { method: "POST", body }),
   switchStaffOrganization:(organizationId:string)=>request<Envelope<{organizationId:string}>>("/auth/session/organization",{method:"POST",body:{organizationId}}),
   me: () => request<Envelope<Principal>>("/me"),
-  getStaffWorkspaces: () => request<Envelope<{ workspaces: import("./features/application-shell/useStaffSession").StaffTab[];capabilities?:{manageCollaboration:boolean} }>>("/me/workspaces"),
+  getStaffWorkspaces: () => request<Envelope<{ workspaces: import("./features/application-shell/useStaffSession").StaffTab[];capabilities?:{manageCollaboration:boolean;createEvents:boolean} }>>("/me/workspaces"),
   updateUserLocale: (locale: "bs-BA" | "en" | null) => request<Envelope<{ userLocale: "bs-BA" | "en" | null }>>("/me/preferences", { method: "PATCH", body: { locale }, keepalive: true }),
   listStaffMembershipInvitations: (organizationId: string, offset = 0) =>
     request<Envelope<{ organizationId: string; invitations: StaffMembershipInvitationListEntry[]; nextOffset: number | null }>>(

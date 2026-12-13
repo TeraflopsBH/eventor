@@ -1282,6 +1282,10 @@ function databaseError(error: unknown): ApiError {
   const code = typeof error === "object" && error !== null && "code" in error
     ? String((error as { code?: unknown }).code ?? "") : "";
   switch (code) {
+    case "P2521": return new ApiError(409, "EVENT_COPY_SOURCE_CHANGED", "The source event changed. Review its current outline before copying.");
+    case "P2522": return new ApiError(409, "EVENT_COPY_REQUEST_REUSED", "This event copy request key already records different choices.");
+    case "P2523": return new ApiError(409, "EVENT_COPY_OUTLINE_UNSUPPORTED", "A selected session outline needs separate correction before it can be copied.");
+    case "P2524": return new ApiError(409, "EVENT_COPY_PROGRAM_LIMIT", "This source program exceeds the supported duplication review limit.");
     case "P2511": return new ApiError(409, "MATCHING_CONTACT_CONSENT_REVIEW_REQUIRED", "Matching contact consent requires a separate group review. Withdrawal remains available.");
     case "P2512": return new ApiError(409, "MATCHING_CONTACT_RETENTION_REQUIRED", "Review and explicitly retain both matching contact records before merging.");
     case "P2501": return new ApiError(412, "STAFF_INVITATION_REVIEW_STALE", "The staff invitation changed. Review it again before accepting.");
@@ -7110,6 +7114,53 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
       );
     },
   );
+
+  type EventDraftCopyBody = JsonRequestBody<"/organizations/{organizationId}/events/{eventId}/draft-copies", "post">;
+  const eventCopySession = (principal: StaffPrincipal): string => {
+    if (!principal.sessionId || !isUuid(principal.sessionId)) throw new ApiError(401, "UNAUTHENTICATED", "Sign in again to copy an event.");
+    return principal.sessionId;
+  };
+  server.get<{ Params: OrganizerEventParams }>("/organizations/:organizationId/events/:eventId/draft-copy-context", {
+    schema: { params: organizerEventParams },
+  }, async (request, reply) => {
+    const principal = registryPrincipal(request, request.params.organizationId), session = eventCopySession(principal);
+    return withRegistryRead(reply.header("cache-control", "no-store, private"), principal,
+      "SELECT eogp.read_event_draft_copy_context($1::uuid,$3::uuid,$2::uuid,$4::uuid) AS result", [request.params.eventId, session]);
+  });
+  server.post<{ Params: OrganizerEventParams; Body: EventDraftCopyBody }>("/organizations/:organizationId/events/:eventId/draft-copies", {
+    preValidation: async request => {
+      const value = request.body as Record<string, unknown> | null;
+      const strings = ["reviewFingerprint", "eventCode", "title", "startsAt", "endsAt", "timezoneName", "resolution"];
+      const allowed = [...strings, "copyDescription", "sessionIds", "reviewed"];
+      if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).length !== allowed.length
+        || Object.keys(value).some(key => !allowed.includes(key)) || strings.some(key => typeof value[key] !== "string")
+        || value.reviewed !== true || typeof value.copyDescription !== "boolean" || !Array.isArray(value.sessionIds)
+        || value.sessionIds.some(id => typeof id !== "string")) {
+        throw new ApiError(400, "VALIDATION_FAILED", "Explicit event copy review and typed choices are required.");
+      }
+    },
+    schema: { params: organizerEventParams, headers: idempotencyHeaders, body: {
+      type: "object", additionalProperties: false,
+      required: ["reviewFingerprint", "eventCode", "title", "startsAt", "endsAt", "timezoneName", "copyDescription", "sessionIds", "reviewed", "resolution"],
+      properties: {
+        reviewFingerprint: { type: "string", pattern: "^[0-9a-f]{64}$" }, eventCode: { type: "string", pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{1,79}$" },
+        title: { type: "string", minLength: 2, maxLength: 250 }, startsAt: { type: "string", format: "date-time" }, endsAt: { type: "string", format: "date-time" },
+        timezoneName: { type: "string", minLength: 1, maxLength: 80 }, copyDescription: { type: "boolean" },
+        sessionIds: { type: "array", maxItems: 100, uniqueItems: true, items: { type: "string", pattern: uuidPattern } },
+        reviewed: { type: "boolean", const: true }, resolution: { type: "string", const: "copy_selected_into_separate_draft" },
+      },
+    } },
+  }, async (request, reply) => {
+    const principal = registryPrincipal(request, request.params.organizationId), session = eventCopySession(principal);
+    const nonce = request.headers["idempotency-key"] as string, source = request.params.eventId;
+    const authorize = async (client: PoolClient) => {
+      await client.query("SELECT eogp.read_event_draft_copy_receipt($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::text)", [principal.organizationId, source, principal.membershipId, session, nonce]);
+    };
+    return withCommand(request, reply.header("cache-control", "no-store, private"), "event.draft.copy", { sourceEventId: source, choices: request.body }, async client => {
+      const result = await client.query<ResultRow>("SELECT eogp.copy_organizer_event_draft($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::text,$6::jsonb) AS result", [principal.organizationId, source, principal.membershipId, session, nonce, JSON.stringify(request.body)]);
+      return (result.rows[0]?.result ?? {}) as Record<string, unknown>;
+    }, authorize, 201, authorize);
+  });
 
   server.get<{ Params: { organizationId: string } }>(
     "/organizations/:organizationId/events",

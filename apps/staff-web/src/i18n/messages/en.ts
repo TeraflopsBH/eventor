@@ -788,6 +788,28 @@ export default {
     next: "Next page",
     failed: "Could not load or save the guest profiles.",
   },
+  eventCopy: {
+    unsupportedOutline: "Needs separate code/title correction",
+    "open": "Duplicate as draft",
+    "heading": "Duplicate into a separate draft",
+    "newTitle": "New event title",
+    "exclusions": "Only the new title, dates and explicitly selected description/session outlines are used. Guests, credentials, RSVP policies, approvals, roles, bookings, reservations, venue data, allocations, tasks and delivery history are not copied. The source stays unchanged; nothing is published or sent.",
+    "working": "Working…",
+    "failed": "The event copy could not be completed.",
+    "source": "Source: {code} — {title}",
+    "description": "Copy the internal description",
+    "sessions": "Session outlines to copy",
+    "sessionHelp": "Select up to {maximum} outlines. Each selected title/code becomes an unscheduled planned session in the new timezone. Original dates and session status are not copied.",
+    "tooMany": "Select at most {maximum} session outlines.",
+    "acknowledge": "I reviewed the new dates, selected copy choices and exclusions.",
+    "refresh": "Review current source",
+    "save": "Create separate draft",
+    "confirm": "Create one separate draft with {count} unscheduled session outlines? The source, guests and bookings stay unchanged.",
+    "uncertain": "The result is unconfirmed. Retry this exact request before starting another copy. Closing does not undo a copy that already completed.",
+    "retry": "Retry the same copy",
+    "created": "Created as a separate draft with {count} unscheduled sessions. Continue planning it through the existing event controls.",
+    "openNew": "Open new event sessions"
+},
   eventLocalTime: {
     invalid: "Enter a valid local time and time zone. A time skipped by a clock change cannot be selected.",
     repeated: "This local time occurs more than once in {timezone}. Choose the intended occurrence.",
@@ -2614,6 +2636,11 @@ export default {
     "revision": "REVISION",
   },
   "apiErrors": {
+    "eventCopyOutlineUnsupported": "A selected session outline needs separate correction before it can be copied.",
+    "eventCopySourceChanged": "The source event changed. Review its current outline before copying.",
+    "eventCopyRequestReused": "This copy request already records different choices.",
+    "eventCopyProgramLimit": "This event has more session outlines than this duplication workflow supports. Create an empty draft instead.",
+
     "matchingContactConsentReviewRequired": "Matching contact consent requires a separate group review. Withdrawal remains available.",
     "matchingContactRetentionRequired": "Review and explicitly retain both matching contact records before merging.",
 

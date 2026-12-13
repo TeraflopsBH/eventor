@@ -788,6 +788,28 @@ export default {
     next: "Sljedeća stranica",
     failed: "Učitavanje ili spremanje profila gostiju nije uspjelo.",
   },
+  eventCopy: {
+    unsupportedOutline: "Potrebna je zasebna ispravka oznake ili naziva",
+    "open": "Dupliciraj kao nacrt",
+    "heading": "Dupliciranje u zaseban nacrt",
+    "newTitle": "Naziv novog događaja",
+    "exclusions": "Koriste se samo novi naziv, datumi i izričito odabrani interni opis ili okviri sesija. Gosti, pristupni podaci, RSVP pravila, odobrenja, uloge, rezervacije, podaci o prostoru, raspored gostiju, zadaci i historija dostave se ne kopiraju. Izvor ostaje nepromijenjen; ništa se ne objavljuje niti šalje.",
+    "working": "Obrada…",
+    "failed": "Kopiranje događaja nije moglo biti završeno.",
+    "source": "Izvor: {code} — {title}",
+    "description": "Kopiraj interni opis",
+    "sessions": "Okviri sesija za kopiranje",
+    "sessionHelp": "Odaberite do {maximum} okvira. Svaki odabrani naziv i oznaka postaje planirana sesija bez termina u novoj vremenskoj zoni. Izvorni termini i status sesije se ne kopiraju.",
+    "tooMany": "Odaberite najviše {maximum} okvira sesija.",
+    "acknowledge": "Pregledao/la sam nove datume, odabrane podatke i izuzetke od kopiranja.",
+    "refresh": "Pregledaj trenutni izvor",
+    "save": "Kreiraj zaseban nacrt",
+    "confirm": "Kreirati jedan zaseban nacrt s {count} sesija bez termina? Izvor, gosti i rezervacije ostaju nepromijenjeni.",
+    "uncertain": "Rezultat nije potvrđen. Ponovite isti zahtjev prije novog kopiranja. Zatvaranje ne poništava već završeno kopiranje.",
+    "retry": "Ponovi isto kopiranje",
+    "created": "Kreiran je zaseban nacrt s {count} sesija bez termina. Nastavite planiranje kroz postojeće kontrole događaja.",
+    "openNew": "Otvori sesije novog događaja"
+},
   eventLocalTime: {
     invalid: "Unesite važeće lokalno vrijeme i vremensku zonu. Vrijeme preskočeno pomjeranjem sata nije moguće odabrati.",
     repeated: "Ovo lokalno vrijeme se ponavlja u zoni {timezone}. Odaberite željeno pojavljivanje.",
@@ -2615,6 +2637,11 @@ export default {
     "revision": "VERZIJA",
   },
   "apiErrors": {
+    "eventCopyOutlineUnsupported": "Odabrani okvir sesije zahtijeva zasebnu ispravku prije kopiranja.",
+    "eventCopySourceChanged": "Izvorni događaj je promijenjen. Pregledajte trenutni okvir prije kopiranja.",
+    "eventCopyRequestReused": "Ovaj zahtjev za kopiranje već bilježi drugačije odabire.",
+    "eventCopyProgramLimit": "Ovaj događaj ima više okvira sesija nego što ovaj postupak podržava. Kreirajte prazan nacrt.",
+
     "matchingContactConsentReviewRequired": "Saglasnost podudarnih kontakata zahtijeva zaseban pregled grupe. Povlačenje dozvole je i dalje dostupno.",
     "matchingContactRetentionRequired": "Prije spajanja pregledajte i izričito zadržite oba podudarna kontakt zapisa.",
 

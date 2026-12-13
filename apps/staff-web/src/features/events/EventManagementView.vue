@@ -5,6 +5,7 @@ import EventBookingLinksView from "./EventBookingLinksView.vue";
 import EventRsvpSettingsView from "./EventRsvpSettingsView.vue";
 import { sessionLocalTime } from "../../local-date-time";
 import EventLocalDateTime from "./EventLocalDateTime.vue";
+import EventDraftCopy from "./EventDraftCopy.vue";
 import { resolveEventLocalTime } from "./event-local-time";
 import { formatDateTime } from "../../i18n/format";
 import { useI18n } from "vue-i18n";
@@ -15,7 +16,7 @@ import type { OrganizerEvent, OrganizerEventAction, OrganizerEventSessionAction,
 
 type Workspace = ReturnType<typeof useOrganizerEvents> & { busy: Ref<boolean> };
 
-const props = defineProps<{ organizationId:string; workspace: Workspace; t: (key: string, params?: Record<string, string | number>) => string }>();
+const props = defineProps<{ organizationId:string; canCreate:boolean; workspace: Workspace; t: (key: string, params?: Record<string, string | number>) => string }>();
 const t = props.t;
 const { locale } = useI18n();
 const {
@@ -33,6 +34,8 @@ const lifecycleActions: Partial<Record<OrganizerEvent["status"], OrganizerEventA
 const canEditEvent = (event: OrganizerEvent) =>
   !["ready_for_approval", "approved", "archived"].includes(event.status);
 const createOpen = ref(false);
+const copyEventId = ref("");
+const copyEvent = computed(() => events.value.find(event => event.eventId === copyEventId.value));
 const createStartInstant = ref("");
 const createEndInstant = ref("");
 const sessionStartInstant = ref("");
@@ -60,6 +63,7 @@ watch(defaultTimezone, (value) => {
 });
 const editForm = reactive({ title: "", descriptionInternal: "" });
 watch(props.workspace.contextVersion, () => {
+  copyEventId.value = "";
   resetCreate();
   resetSessionForm();
   cancelEdit();
@@ -68,6 +72,15 @@ watch(props.workspace.contextVersion, () => {
   bookingLinksEventId.value = "";
   settingsEventId.value = "";
 }, { flush: "sync" });
+watch(() => props.canCreate, value => { if (!value) { copyEventId.value = ""; resetCreate(); } });
+async function openCopiedEvent(eventId: string): Promise<void> {
+  const organization = props.organizationId, version = props.workspace.contextVersion.value;
+  await refresh();
+  if (organization !== props.organizationId || version !== props.workspace.contextVersion.value) return;
+  copyEventId.value = "";
+  props.workspace.selectedEventId.value = eventId;
+  await showSessions(eventId);
+}
 const sortedEvents = computed(() => [...events.value].sort((a, b) => {
   const left = a.startsAt ? Date.parse(a.startsAt) : Number.MAX_SAFE_INTEGER;
   const right = b.startsAt ? Date.parse(b.startsAt) : Number.MAX_SAFE_INTEGER;
@@ -248,13 +261,13 @@ async function submitUpdate(): Promise<void> {
         <button class="button button-secondary" type="button" :disabled="busy" @click="refresh">
           {{ t("common.refresh") }}
         </button>
-        <button class="button button-primary" type="button" :disabled="busy" @click="createOpen = !createOpen">
+        <button v-if="canCreate" class="button button-primary" type="button" :disabled="busy" @click="createOpen = !createOpen">
           {{ createOpen ? t("common.close") : t("events.create") }}
         </button>
       </div>
     </header>
 
-    <form v-if="createOpen" class="event-form" @submit.prevent="submitCreate">
+    <form v-if="createOpen && canCreate" class="event-form" @submit.prevent="submitCreate">
       <h3>{{ t("events.createTitle") }}</h3>
       <p class="muted">{{ t("events.draftRecoveryHelp") }}</p>
       <p v-if="formError" class="form-error">{{ t(formError) }}</p>
@@ -345,6 +358,7 @@ async function submitUpdate(): Promise<void> {
                   class="button button-secondary button-small" type="button" :disabled="busy" @click="enableGuestRegistry(event)">
                   {{ t("events.enableGuestList") }}
                 </button>
+                <button v-if="canCreate" class="button button-secondary button-small" type="button" :disabled="busy" @click="copyEventId = event.eventId">{{ t("eventCopy.open") }}</button>
                 <button class="button button-danger button-small" type="button" :disabled="busy || !canArchive(event)" @click="archiveEvent(event)">
                   {{ t("events.archive") }}
                 </button>
@@ -368,6 +382,7 @@ async function submitUpdate(): Promise<void> {
         </tbody>
       </table>
     </div>
+    <EventDraftCopy v-if="copyEvent && canCreate" :key="organizationId + copyEvent.eventId" :organization-id="organizationId" :source-event-id="copyEvent.eventId" :disabled="busy" @close="copyEventId = ''" @created="refresh" @open="openCopiedEvent" />
     <EventChangeControls v-if="changeEvent" :key="changeEvent.eventId" :organization-id="organizationId" :event="changeEvent" :disabled="busy" :refresh-events="refresh" @busy="busy=$event" />
     <EventDisruptionInboxView v-if="disruptionEvent" :key="disruptionEvent.eventId" :organization-id="organizationId" :event-id="disruptionEvent.eventId" :event-title="disruptionEvent.title" />
     <EventBookingLinksView v-if="bookingLinksEvent" :key="bookingLinksEvent.eventId" :organization-id="organizationId" :event-id="bookingLinksEvent.eventId" :event-title="bookingLinksEvent.title" />
