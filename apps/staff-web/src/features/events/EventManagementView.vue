@@ -5,6 +5,8 @@ import EventBookingLinksView from "./EventBookingLinksView.vue";
 import EventRsvpSettingsView from "./EventRsvpSettingsView.vue";
 import { sessionLocalTime } from "../../local-date-time";
 import EventLocalDateTime from "./EventLocalDateTime.vue";
+import EventDraftCopy from "./EventDraftCopy.vue";
+import EventPortfolio from "./EventPortfolio.vue";
 import { resolveEventLocalTime } from "./event-local-time";
 import { formatDateTime } from "../../i18n/format";
 import { useI18n } from "vue-i18n";
@@ -15,7 +17,7 @@ import type { OrganizerEvent, OrganizerEventAction, OrganizerEventSessionAction,
 
 type Workspace = ReturnType<typeof useOrganizerEvents> & { busy: Ref<boolean> };
 
-const props = defineProps<{ organizationId:string; workspace: Workspace; t: (key: string, params?: Record<string, string | number>) => string }>();
+const props = defineProps<{ organizationId:string; canCreate:boolean; workspace: Workspace; t: (key: string, params?: Record<string, string | number>) => string }>();
 const t = props.t;
 const { locale } = useI18n();
 const {
@@ -33,6 +35,10 @@ const lifecycleActions: Partial<Record<OrganizerEvent["status"], OrganizerEventA
 const canEditEvent = (event: OrganizerEvent) =>
   !["ready_for_approval", "approved", "archived"].includes(event.status);
 const createOpen = ref(false);
+const portfolioIds = ref<string[] | null>(null);
+const portfolioValid = ref(true);
+const copyEventId = ref("");
+const copyEvent = computed(() => events.value.find(event => event.eventId === copyEventId.value));
 const createStartInstant = ref("");
 const createEndInstant = ref("");
 const sessionStartInstant = ref("");
@@ -60,6 +66,9 @@ watch(defaultTimezone, (value) => {
 });
 const editForm = reactive({ title: "", descriptionInternal: "" });
 watch(props.workspace.contextVersion, () => {
+  portfolioIds.value = null;
+  portfolioValid.value = true;
+  copyEventId.value = "";
   resetCreate();
   resetSessionForm();
   cancelEdit();
@@ -68,11 +77,23 @@ watch(props.workspace.contextVersion, () => {
   bookingLinksEventId.value = "";
   settingsEventId.value = "";
 }, { flush: "sync" });
-const sortedEvents = computed(() => [...events.value].sort((a, b) => {
-  const left = a.startsAt ? Date.parse(a.startsAt) : Number.MAX_SAFE_INTEGER;
-  const right = b.startsAt ? Date.parse(b.startsAt) : Number.MAX_SAFE_INTEGER;
-  return left - right;
-}));
+watch(() => props.canCreate, value => { if (!value) { copyEventId.value = ""; resetCreate(); } });
+async function openCopiedEvent(eventId: string): Promise<void> {
+  const organization = props.organizationId, version = props.workspace.contextVersion.value;
+  await refresh();
+  if (organization !== props.organizationId || version !== props.workspace.contextVersion.value) return;
+  copyEventId.value = "";
+  props.workspace.selectedEventId.value = eventId;
+  await showSessions(eventId);
+}
+const sortedEvents = computed(() => {
+  const visible = portfolioIds.value === null ? null : new Set(portfolioIds.value);
+  return events.value.filter(event => visible === null || visible.has(event.eventId)).sort((a, b) => {
+    const left = a.startsAt ? Date.parse(a.startsAt) : Number.MAX_SAFE_INTEGER;
+    const right = b.startsAt ? Date.parse(b.startsAt) : Number.MAX_SAFE_INTEGER;
+    return left - right || a.title.localeCompare(b.title, locale.value) || a.eventId.localeCompare(b.eventId);
+  });
+});
 const editingEvent = computed(() => events.value.find((event) => event.eventId === editingEventId.value) ?? null);
 
 const sessionsEvent = computed(() => events.value.find((event) => event.eventId === sessionsEventId.value));
@@ -248,13 +269,13 @@ async function submitUpdate(): Promise<void> {
         <button class="button button-secondary" type="button" :disabled="busy" @click="refresh">
           {{ t("common.refresh") }}
         </button>
-        <button class="button button-primary" type="button" :disabled="busy" @click="createOpen = !createOpen">
+        <button v-if="canCreate" class="button button-primary" type="button" :disabled="busy" @click="createOpen = !createOpen">
           {{ createOpen ? t("common.close") : t("events.create") }}
         </button>
       </div>
     </header>
 
-    <form v-if="createOpen" class="event-form" @submit.prevent="submitCreate">
+    <form v-if="createOpen && canCreate" class="event-form" @submit.prevent="submitCreate">
       <h3>{{ t("events.createTitle") }}</h3>
       <p class="muted">{{ t("events.draftRecoveryHelp") }}</p>
       <p v-if="formError" class="form-error">{{ t(formError) }}</p>
@@ -284,6 +305,9 @@ async function submitUpdate(): Promise<void> {
       </div>
     </form>
 
+    <EventPortfolio :key="organizationId + workspace.contextVersion.value" :events="events" :timezone="defaultTimezone" :disabled="busy" @visible="portfolioIds = $event" @valid="portfolioValid = $event" />
+    <p v-if="events.length && portfolioValid && !sortedEvents.length && !busy" role="status">{{ t("eventPortfolio.noMatches") }}</p>
+
     <div v-if="!events.length" class="empty-state">
       <h3>{{ t("events.emptyTitle") }}</h3>
       <p>{{ t("events.emptyDescription") }}</p>
@@ -308,7 +332,7 @@ async function submitUpdate(): Promise<void> {
               <small v-if="event.descriptionInternal" class="muted block">{{ event.descriptionInternal }}</small>
             </td>
             <td><code>{{ event.eventCode }}</code></td>
-            <td>{{ formatDate(event.startsAt, event.scheduleTimezoneName ?? event.timezoneName) }} – {{ formatDate(event.endsAt, event.scheduleTimezoneName ?? event.timezoneName) }}</td>
+            <td>{{ formatDate(event.startsAt, event.scheduleTimezoneName ?? event.timezoneName) }} – {{ formatDate(event.endsAt, event.scheduleTimezoneName ?? event.timezoneName) }}<small class="muted block">{{ event.scheduleTimezoneName ?? event.timezoneName }}</small></td>
             <td><span class="status-pill">{{ statusLabel(event.status) }}</span></td>
             <td>{{ event.detailsRevision }}</td>
             <td>
@@ -345,6 +369,7 @@ async function submitUpdate(): Promise<void> {
                   class="button button-secondary button-small" type="button" :disabled="busy" @click="enableGuestRegistry(event)">
                   {{ t("events.enableGuestList") }}
                 </button>
+                <button v-if="canCreate" class="button button-secondary button-small" type="button" :disabled="busy" @click="copyEventId = event.eventId">{{ t("eventCopy.open") }}</button>
                 <button class="button button-danger button-small" type="button" :disabled="busy || !canArchive(event)" @click="archiveEvent(event)">
                   {{ t("events.archive") }}
                 </button>
@@ -368,6 +393,7 @@ async function submitUpdate(): Promise<void> {
         </tbody>
       </table>
     </div>
+    <EventDraftCopy v-if="copyEvent && canCreate" :key="organizationId + copyEvent.eventId" :organization-id="organizationId" :source-event-id="copyEvent.eventId" :disabled="busy" @close="copyEventId = ''" @created="refresh" @open="openCopiedEvent" />
     <EventChangeControls v-if="changeEvent" :key="changeEvent.eventId" :organization-id="organizationId" :event="changeEvent" :disabled="busy" :refresh-events="refresh" @busy="busy=$event" />
     <EventDisruptionInboxView v-if="disruptionEvent" :key="disruptionEvent.eventId" :organization-id="organizationId" :event-id="disruptionEvent.eventId" :event-title="disruptionEvent.title" />
     <EventBookingLinksView v-if="bookingLinksEvent" :key="bookingLinksEvent.eventId" :organization-id="organizationId" :event-id="bookingLinksEvent.eventId" :event-title="bookingLinksEvent.title" />
@@ -451,7 +477,7 @@ async function submitUpdate(): Promise<void> {
 .toolbar.compact { gap: 6px; }
 .button-small { padding: 7px 10px; font-size: 11px; }
 .form-error { color: var(--danger); font-size: 12px; margin: 0; }
-.event-form { padding: 20px; border: 1px solid var(--border); border-radius: 12px; background: #171717; display: grid; gap: 18px; }
+.event-form { min-width: 0; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; padding: 20px; border: 1px solid var(--border); border-radius: 12px; background: #171717; display: grid; gap: 18px; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .form-wide { grid-column: 1 / -1; }
 .event-management textarea { width: 100%; min-width: 0; resize: vertical; color: #f1f1f1; background: #141414; border: 1px solid #414141; border-radius: 8px; padding: 11px 12px; font: inherit; font-size: 13px; }

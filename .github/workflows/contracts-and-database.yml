@@ -416,6 +416,14 @@ jobs:
       - name: Verify explicit event-role expiry and retained grant history
         run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/event_role_expiry_commands.sql
 
+      - name: Verify reviewed separate event draft copy and rollback
+        run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/event_draft_copy_smoke.sql
+
+      - name: Verify copy contention, exact receipts and final authority expiry
+        env:
+          EVENTOR_SYNTHETIC_COPY_PROBE: 'yes'
+        run: node apps/api/scripts/event-draft-copy-concurrency-smoke.mjs
+
       - name: Verify event-role expiry and issuer authority after waits
         env:
           EVENTOR_ROLE_EXPIRY_SYNTHETIC: '1'
@@ -527,6 +535,22 @@ jobs:
         env:
           EVENTOR_EVENT_TIME_BROWSER_BASE_URL: http://localhost:4173
         run: bash scripts/dev/run-browser-smoke.sh event-local-time
+
+      - name: Verify complete separate draft copy and editing in both browsers
+        env:
+          EVENTOR_EVENT_COPY_BROWSER_BASE_URL: http://localhost:4173
+        run: bash scripts/dev/run-browser-smoke.sh event-draft-copy
+
+      - name: Verify retained copy recovery after ordinary command cache expiry
+        env:
+          EVENTOR_SYNTHETIC_COPY_PROBE: 'yes'
+          EVENTOR_EVENT_COPY_BROWSER_BASE_URL: http://localhost:4173
+        run: node apps/api/scripts/event-draft-copy-http-smoke.mjs
+
+      - name: Verify authorized event finder and calendar-to-session navigation
+        env:
+          EVENTOR_EVENT_PORTFOLIO_BROWSER_BASE_URL: http://localhost:4173
+        run: bash scripts/dev/run-browser-smoke.sh event-portfolio
 
       - name: Verify event and session draft save recovery
         env:

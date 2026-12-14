@@ -27,6 +27,7 @@ export function useStaffSession({
   const loadingSession = ref(true);
   const workspaces = ref<StaffTab[]>([]);
   const canManageCollaboration=ref(false);
+  const canCreateEvents=ref(false);
   let preferenceWrites: Promise<void> = Promise.resolve();
   const loginForm = reactive({ email: "", password: "", organizationId: "" });
   const loginOrganizations=ref<{organizationId:string;organizationName:string}[]>([]);
@@ -42,6 +43,7 @@ export function useStaffSession({
       if (error.code === "UNAUTHENTICATED") {
         if (principal.value) clearPrivateContinuation?.();
         principal.value = null;
+        canCreateEvents.value = false;
         resetWorkspace();
         pageError.value = translate("auth.sessionExpired");
         return;
@@ -55,6 +57,7 @@ export function useStaffSession({
   async function refreshSession(): Promise<void> {
     loadingSession.value = true;
     canManageCollaboration.value=false;
+    canCreateEvents.value=false;
     try {
       const result = await api.me();
       principal.value = result.data;
@@ -73,12 +76,14 @@ export function useStaffSession({
       const available = await api.getStaffWorkspaces();
       workspaces.value = available.data.workspaces;
       canManageCollaboration.value=available.data.capabilities?.manageCollaboration===true;
+      canCreateEvents.value=available.data.capabilities?.createEvents===true;
       applyWorkspaces(workspaces.value);
 
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         if (principal.value) clearPrivateContinuation?.();
         principal.value = null;
+        canCreateEvents.value = false;
       } else {
         showError(error);
       }
@@ -153,7 +158,7 @@ export function useStaffSession({
     clearMessages();busy.value=true;
     try {
       await api.switchStaffOrganization(organizationId);
-      principal.value=null;resetWorkspace();
+      principal.value=null;canCreateEvents.value=false;resetWorkspace();
       const target=organizationSwitchPath?.()??"/";
       const safeTarget=target.startsWith("/")&&!target.startsWith("//")?target:"/";
       const destination=new URL(safeTarget,window.location.origin);
@@ -168,6 +173,7 @@ export function useStaffSession({
   async function signOut(): Promise<void> {
     clearPrivateContinuation?.();
     principal.value = null;
+    canCreateEvents.value = false;
     resetWorkspace();
     clearMessages();
     busy.value = true;
@@ -175,6 +181,7 @@ export function useStaffSession({
       await api.logout();
       clearLoginSelection();
       principal.value = null;
+      canCreateEvents.value = false;
       resetWorkspace();
       pageNotice.value = translate("auth.signedOut");
     } catch (error) {
@@ -184,5 +191,5 @@ export function useStaffSession({
     }
   }
 
-  return { principal, loadingSession, workspaces, canManageCollaboration, loginOrganizations, clearLoginSelection, switchOrganization, loginForm, selectedOrganization, showError, refreshSession, signIn, signOut, saveLocalePreference, useOrganizationLocalePreference };
+  return { principal, loadingSession, workspaces, canManageCollaboration, canCreateEvents, loginOrganizations, clearLoginSelection, switchOrganization, loginForm, selectedOrganization, showError, refreshSession, signIn, signOut, saveLocalePreference, useOrganizationLocalePreference };
 }

@@ -2005,8 +2005,9 @@ paths:
                       capabilities:
                         type: object
                         additionalProperties: false
-                        required: [manageCollaboration]
+                        required: [manageCollaboration, createEvents]
                         properties:
+                          createEvents: { type: boolean, description: "Navigation hint for organization-scoped event creation/duplication; every command rechecks current authority." }
                           manageCollaboration: { type: boolean, description: "Navigation hint for organization-scoped collaboration management; all grant commands retain server authority." }
                       workspaces:
                         type: array
@@ -10837,6 +10838,54 @@ paths:
         "404": { description: "Endpoint or correlated delivery attempt not found." }
         "409": { description: "Event conflicts with the existing delivery state." }
         "503": { description: "Temporary storage or key failure; the provider may retry." }
+  "/organizations/{organizationId}/events/{eventId}/draft-copy-context":
+    get:
+      tags: [Events]
+      operationId: getOrganizerEventDraftCopyContext
+      summary: Review a source for explicit duplication into a separate draft
+      description: Current authenticated staff session and organization-scoped event.manage required. Source outlines are bounded; no guest, approval, booking or capability state is projected for copying.
+      security: [{ StaffSession: [] }]
+      parameters:
+        - $ref: '#/components/parameters/POrganizationId'
+        - $ref: '#/components/parameters/PEventId'
+      responses:
+        '200':
+          description: Current actor-bound source review
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EventDraftCopyContextEnvelope' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  "/organizations/{organizationId}/events/{eventId}/draft-copies":
+    post:
+      tags: [Events]
+      operationId: copyOrganizerEventDraft
+      summary: Create a separate draft from explicitly selected safe source fields
+      description: Atomically reuses canonical event/session creation. Selected session titles/codes become unscheduled planned sessions. No source modification, grants, guests, credentials, RSVP policies, approvals, venue/booking facts, reservations or delivery. Exact nonce/request recovery reauthorizes and returns retained original IDs after ordinary command-cache expiry while its audit receipt remains.
+      security: [{ StaffSession: [], StaffCsrf: [] }]
+      parameters:
+        - $ref: '#/components/parameters/POrganizationId'
+        - $ref: '#/components/parameters/PEventId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EventDraftCopyRequest' }
+      responses:
+        '201':
+          description: Original separate-draft creation receipt, including exact replay
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EventDraftCopyReceiptEnvelope' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
 components:
   securitySchemes:
     StaffSession:
@@ -16276,3 +16325,82 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/BookingAmendmentFulfillmentReceipt'
+
+    EventDraftCopyContextEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [sourceEventId, eventCode, title, descriptionInternal, status, detailsRevision, currentRevision, timezoneName, startsAt, endsAt, scheduleTimezoneName, sessions, reviewFingerprint, maximumSelectedSessions]
+          properties:
+            sourceEventId: { type: string, format: uuid }
+            eventCode: { type: string }
+            title: { type: string }
+            descriptionInternal: { type: [string, 'null'] }
+            status: { type: string }
+            detailsRevision: { type: integer, minimum: 1 }
+            currentRevision: { type: integer, minimum: 1 }
+            timezoneName: { type: string }
+            startsAt: { type: [string, 'null'], format: date-time }
+            endsAt: { type: [string, 'null'], format: date-time }
+            scheduleTimezoneName: { type: [string, 'null'] }
+            reviewFingerprint: { type: string, pattern: '^[0-9a-f]{64}$' }
+            maximumSelectedSessions: { type: integer, const: 100 }
+            sessions:
+              type: array
+              maxItems: 200
+              items:
+                type: object
+                additionalProperties: false
+                required: [sessionId, code, title, status, detailsRevision, copyable]
+                properties:
+                  sessionId: { type: string, format: uuid }
+                  code: { type: string }
+                  title: { type: string }
+                  status: { type: string }
+                  detailsRevision: { type: integer, minimum: 1 }
+                  copyable: { type: boolean, description: "False for unsupported legacy code/title shapes; no silent normalization." }
+    EventDraftCopyRequest:
+      type: object
+      additionalProperties: false
+      required: [reviewFingerprint, eventCode, title, startsAt, endsAt, timezoneName, copyDescription, sessionIds, reviewed, resolution]
+      properties:
+        reviewFingerprint: { type: string, pattern: '^[0-9a-f]{64}$' }
+        eventCode: { type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{1,79}$' }
+        title: { type: string, minLength: 2, maxLength: 250 }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        timezoneName: { type: string, minLength: 1, maxLength: 80 }
+        copyDescription: { type: boolean }
+        sessionIds:
+          type: array
+          maxItems: 100
+          uniqueItems: true
+          items: { type: string, format: uuid }
+        reviewed: { type: boolean, const: true }
+        resolution: { type: string, const: copy_selected_into_separate_draft }
+    EventDraftCopyReceiptEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [sourceEventId, eventId, createdAs, copiedSessions, descriptionCopied]
+          properties:
+            sourceEventId: { type: string, format: uuid }
+            eventId: { type: string, format: uuid }
+            createdAs: { type: string, const: draft }
+            descriptionCopied: { type: boolean }
+            copiedSessions:
+              type: array
+              maxItems: 100
+              items:
+                type: object
+                additionalProperties: false
+                required: [sourceSessionId, sessionId]
+                properties:
+                  sourceSessionId: { type: string, format: uuid }
+                  sessionId: { type: string, format: uuid }

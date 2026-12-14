@@ -332,7 +332,7 @@ onBeforeUnmount(() => { clearPrivateContinuation(); window.removeEventListener("
 
 
       <BookingFormsView v-else-if="activeTab === 'forms'" :workspace="bookingFormsWorkspace" />
-      <EventManagementView :organization-id="principal?.organizationId ?? ''" v-else-if="activeTab === 'events'" :workspace="organizerEventsWorkspace" :t="translate" />
+      <EventManagementView :can-create="staffSessionState.canCreateEvents.value" :organization-id="principal?.organizationId ?? ''" v-else-if="activeTab === 'events'" :workspace="organizerEventsWorkspace" :t="translate" />
 
       <BookingPriceListsView v-else-if="activeTab === 'prices'" :workspace="bookingPriceListsWorkspace" />
 

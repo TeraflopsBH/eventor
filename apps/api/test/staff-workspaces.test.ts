@@ -17,11 +17,16 @@ test("delivery and Registry permissions retain their organization scope", () => 
 });
 
 test("collaboration settings hint requires its explicit organization permission",()=>{
-  for(const grants of [[],[{permission_code:"organization.manage",scope_kind:"organization"}],[{permission_code:"collaboration.manage",scope_kind:"event"}]])assert.deepEqual(availableStaffCapabilities(grants),{manageCollaboration:false});
-  assert.deepEqual(availableStaffCapabilities([{permission_code:"collaboration.manage",scope_kind:"organization"}]),{manageCollaboration:true});
+  for(const grants of [[],[{permission_code:"organization.manage",scope_kind:"organization"}],[{permission_code:"collaboration.manage",scope_kind:"event"}]])assert.deepEqual(availableStaffCapabilities(grants),{manageCollaboration:false,createEvents:false});
+  assert.deepEqual(availableStaffCapabilities([{permission_code:"collaboration.manage",scope_kind:"organization"}]),{manageCollaboration:true,createEvents:false});
 });
 
 test("exact-booking management reaches booking changes without organization policies or guest modules",()=>{
  assert.deepEqual(availableStaffWorkspaces([{permission_code:"booking.manage",scope_kind:"booking"}]),["booking-changes","settings"]);
  assert.deepEqual(availableStaffWorkspaces([{permission_code:"booking.manage",scope_kind:"venue"}]),["settings"]);
 });
+
+ test("only organization-scoped event management hints at new-event creation",()=>{
+  assert.deepEqual(availableStaffCapabilities([{permission_code:"event.manage",scope_kind:"event"}]),{manageCollaboration:false,createEvents:false});
+  assert.deepEqual(availableStaffCapabilities([{permission_code:"event.manage",scope_kind:"organization"}]),{manageCollaboration:false,createEvents:true});
+ });
