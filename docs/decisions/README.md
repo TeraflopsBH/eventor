@@ -1,6 +1,6 @@
 # Architectural decision status and supersession index
 
-**Date:** 2026-12-14. The 69 decisions record accepted design or bounded implementation direction. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
+**Date:** 2026-12-14. The 70 decisions record accepted design or bounded implementation direction. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
 
 | ADR | Design status | Relationship / implementation caveat |
 |---|---|---|
@@ -114,4 +114,5 @@ Read both decisions. ADR 0025 is accepted and supersedes only the blanket manage
 | [0067 — reviewed matching Registry contacts](0067-reviewed-matching-registry-contacts.md) | Bounded implementation; verified312 exact-head/post-merge integration | Explicit equal-consent matching retention, scoped withdrawal and existing strict/current restoration; no deletion, consent combination or implicit verification. |
 
 | [0068 — reviewed separate event draft duplication](0068-reviewed-event-draft-duplication.md) | Bounded implementation; local verification, integration pending | Explicit new dates and safe copy choices, separate unscheduled sessions, exact retained receipt and current organization creation authority; no guests, bookings, credentials or capability activation copied. |
-| [0069 — ordinary organization operational roles](0069-ordinary-organization-operational-roles.md) | Owner-approved bounded policy | Complete local invited-colleague/use/revoke journey with three-code allowlist, independent tenant issuer authority and bounded expiry; exact-head/post-merge integration pending. No managed/platform role activation. |
+| [0069 — ordinary organization operational roles](0069-ordinary-organization-operational-roles.md) | Owner-approved bounded policy | Verified PR318 invited-colleague/use/revoke journey with three-code allowlist, independent tenant issuer authority and bounded expiry. No managed/platform role activation. |
+| [0070 — reviewed guest import categories](0070-reviewed-guest-import-categories.md) | Bounded implementation direction under #104 | Complete local category mapping → exact preview → atomic commit → export; legacy imports/identities preserved, integration pending. |

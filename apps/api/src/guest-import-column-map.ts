@@ -2,7 +2,7 @@ export const guestImportMaxColumns = 64;
 export const sourceCodePattern = "^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$";
 export const sourceReferencePattern = "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$";
 const nameHeaders = [
-  ["firstName", "first_name"], ["lastName", "last_name"], ["displayName", "display_name"], ["preferredName", "preferred_name"],
+  ["firstName", "first_name"], ["lastName", "last_name"], ["displayName", "display_name"], ["preferredName", "preferred_name"], ["categoryCode", "category_code"],
 ] as const;
 
 export interface GuestImportColumnMapping {
@@ -10,6 +10,7 @@ export interface GuestImportColumnMapping {
   lastName: number;
   displayName?: number;
   preferredName?: number;
+  categoryCode?: number;
 }
 
 export interface GuestImportColumn {
@@ -28,9 +29,9 @@ export function mappedGuestColumns(
   const indices: number[] = [];
   for (const [field, header] of nameHeaders) {
     const index = mapping[field];
-    if (index === undefined && (field === "displayName" || field === "preferredName")) continue;
+    if (index === undefined && (field !== "firstName" && field !== "lastName")) continue;
     if (index === undefined || !columns.has(index) || selected.has(index)) {
-      throw new GuestImportColumnError("Select distinct available columns for the guest name fields.");
+      throw new GuestImportColumnError("Select distinct available columns for the guest name and category fields.");
     }
     selected.add(index);
     headers.push(header);

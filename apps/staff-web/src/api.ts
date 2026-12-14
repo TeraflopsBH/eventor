@@ -1773,6 +1773,7 @@ function guestRelationshipsPath(eventId: string, participationId: string): strin
 
 export interface GuestImportCommit {
   batchId: string;
+  categorizedRows?: number;
   importedCount: number;
   skippedCount: number;
 }
@@ -1787,6 +1788,7 @@ export interface GuestImportColumnMapping {
   lastName: number;
   displayName?: number;
   preferredName?: number;
+  categoryCode?: number;
 }
 
 export interface GuestImportReferenceMatch {
@@ -1802,7 +1804,7 @@ export interface GuestImportProfileChoice {
 
 interface GuestImportDiagnostics {
   rowNumber: number;
-  errors: ("column_count" | "name_required" | "name_invalid" | "duplicate_in_file" | "cell_not_text" | "reference_invalid" | "reference_unmatched" | "reference_unavailable")[];
+  errors: ("column_count" | "name_required" | "name_invalid" | "duplicate_in_file" | "cell_not_text" | "reference_invalid" | "reference_unmatched" | "reference_unavailable" | "category_invalid" | "category_unknown" | "category_retired")[];
   duplicateCount: number;
 }
 
@@ -1824,9 +1826,12 @@ export interface GuestImportPreview {
   batchId: string;
   matchingSource: string | null;
   canCreateReferences: boolean;
+  categoryMapping?: boolean;
   rows: (GuestImportDiagnostics & {
     names: GuestRegistryNames;
     sourceReference?: string;
+    sourceCategoryCode?: string | null;
+    category?: { categoryId: string; code: string; label: string } | null;
     matches: GuestImportMatch[];
     updateMatches: (GuestImportMatch & {
       onEvent: boolean;

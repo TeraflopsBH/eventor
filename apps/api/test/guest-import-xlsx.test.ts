@@ -108,3 +108,17 @@ test("guest XLSX mapping keeps worksheet column positions and skips unrelated ce
   assert.deepEqual(row?.errors, []);
   await assert.rejects(parseGuestWorkbook(mapped, 2, 3, { firstName: 3, lastName: 2 }), /distinct available columns/);
 });
+
+test("XLSX category mapping shares exact codes, blank cells and untrusted-cell diagnostics", async () => {
+  const categorySheet=`<worksheet xmlns="${spreadsheet}"><sheetData>
+    <row r="1"><c r="A1" t="inlineStr"><is><t>Given</t></is></c><c r="B1" t="inlineStr"><is><t>Surname</t></is></c><c r="C1" t="inlineStr"><is><t>Class</t></is></c></row>
+    <row r="2"><c r="A2" t="inlineStr"><is><t>Synthetic</t></is></c><c r="B2" t="inlineStr"><is><t>VIP</t></is></c><c r="C2" t="inlineStr"><is><t>VIP</t></is></c></row>
+    <row r="3"><c r="A3" t="inlineStr"><is><t>Synthetic</t></is></c><c r="B3" t="inlineStr"><is><t>Blank</t></is></c></row>
+    <row r="4"><c r="A4" t="inlineStr"><is><t>Synthetic</t></is></c><c r="B4" t="inlineStr"><is><t>Formula</t></is></c><c r="C4" t="str"><f>UPPER("vip")</f><v>VIP</v></c></row>
+  </sheetData></worksheet>`;
+  const workbook=zip({...fixture,"xl/worksheets/sheet3.xml":categorySheet});
+  const rows=await parseGuestWorkbook(workbook,2,1,{firstName:1,lastName:2,categoryCode:3});
+  assert.deepEqual(rows.slice(0,2).map(row=>row.categoryCode),["VIP",null]);
+  assert.ok(rows[2]?.errors.includes("cell_not_text"));
+  assert.ok(rows.every(row=>!Object.hasOwn(row.names,"categoryCode")));
+});

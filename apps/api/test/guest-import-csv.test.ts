@@ -44,3 +44,15 @@ test("guest CSV reference mapping validates and compares exact keys independentl
   assert.throws(() => parseGuestImportCsv(csv, mapping, 1), /separate available column/);
   assert.throws(() => parseGuestImportCsv("first_name,last_name,source_reference\nAda,Example,Id"), GuestImportCsvError);
 });
+
+test("category mapping is explicit, distinct and preserves exact codes and blank cells", () => {
+  const csv="Given,Surname,Class,Ref\nSynthetic,Category,VIP,ext-1\nSynthetic,Blank,,ext-2\nSynthetic,Lower,vip,ext-3";
+  const rows=parseGuestImportCsv(csv,{firstName:1,lastName:2,categoryCode:3},4);
+  assert.deepEqual(rows.map(row=>row.categoryCode),["VIP",null,"vip"]);
+  assert.deepEqual(rows.map(row=>row.sourceReference),["ext-1","ext-2","ext-3"]);
+  assert.ok(rows.every(row=>!Object.hasOwn(row.names,"categoryCode")));
+  assert.throws(()=>parseGuestImportCsv(csv,{firstName:1,lastName:2,categoryCode:2}),/distinct/);
+  assert.throws(()=>parseGuestImportCsv(csv,{firstName:1,lastName:2,categoryCode:3},3),/separate/);
+  assert.throws(()=>parseGuestImportCsv("first_name,last_name,category_code\nSynthetic,Legacy,VIP"),GuestImportCsvError);
+  assert.equal(Object.hasOwn(parseGuestImportCsv(csv,{firstName:1,lastName:2})[0]!,"categoryCode"),false);
+});

@@ -1,6 +1,6 @@
 # ADR0069 — Ordinary organization operational roles
 
-- Status: accepted bounded policy; complete local candidate, integration pending.
+- Status: accepted bounded policy; verified bounded implementation through PR318.
 - Date: 2026-12-14.
 - Related: #104, OAC-08/09, ADR0010/0015/0025/0065/0066.
 
@@ -29,3 +29,5 @@ Deliver authoring → reviewed assignment → actual ordinary colleague use → 
 The sequential disposable environment passed SQL/auth, observed issuer/session contention and final-session rollback, existing administration and invitation regressions, and the complete invited-colleague operational journey in Chromium/Firefox. It verifies exact review and lost successful reply recovery, indefinite-to-finite preset transition, actual event/core profile use, separately denied contacts/references/admin access, independent event-reader preservation after revocation and Bosnian390px dates/layout. Real HTTP verifies finite expiry and cache-deleted exact recovery after expiry/revoke/retire without reactivation, original expiry, one assignment/audit and revoked-session refusal.
 
 Full API249 has247 passes and two optional integration skips; staff94/build, OpenAPI/docs, fresh253 core/legacy upgrade/RLS/concurrency/auth and populated252 preservation passed. Preservation compares every existing routine definition/ACL/owner, table/RLS/policy, row digest and prior ledger. Initial audit timestamp/test-variable/fixture/selector corrections retain their original failures; overlapping local probes were invalid due shared ports and were superseded by the successful sequential environment. These local receipts do not substitute for all five exact-head and actual post-merge checks; project state owns integration status. Owner preview remains off.
+
+All five exact-head and actual post-merge checks for PR318 passed; current main was revalidated at `d5091dbae04529d5ae9637b65e31c62d1ac697d9`. See project state for receipts. SQL1–253 is frozen.

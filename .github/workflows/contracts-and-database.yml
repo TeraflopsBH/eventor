@@ -476,6 +476,32 @@ jobs:
           EVENTOR_OPERATIONAL_ROLES_SYNTHETIC: '1'
         run: node apps/api/scripts/organization-operational-roles-http-smoke.mjs
 
+      - name: Verify reviewed guest import categories and legacy compatibility
+        run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/guest_import_categories_smoke.sql
+
+      - name: Verify category import contention, exact commit and expiry rollback
+        env:
+          EVENTOR_CATEGORY_IMPORT_SYNTHETIC: '1'
+        run: node apps/api/scripts/guest-import-categories-postgres-smoke.mjs
+
+      - name: Seed explicit category importer authority
+        id: category_import_fixture
+        run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/guest_import_categories_browser_fixture.sql
+
+      - name: Verify category import real-session HTTP and retained recovery
+        env:
+          EVENTOR_CATEGORY_IMPORT_SYNTHETIC: '1'
+        run: node apps/api/scripts/guest-import-categories-http-smoke.mjs
+
+      - name: Verify complete categorized CSV and XLSX import in Chromium and Firefox
+        env:
+          EVENTOR_CATEGORY_IMPORT_BASE_URL: http://localhost:4173
+        run: bash scripts/dev/run-browser-smoke.sh guest-import-categories
+
+      - name: Revoke only the synthetic category importer fixture grant
+        if: ${{ always() && steps.category_import_fixture.outcome == 'success' }}
+        run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/guest_import_categories_browser_cleanup.sql
+
       - name: Seed scoped provider disruption browser data
         run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/provider_disruption_browser_fixture.sql
 
