@@ -134,6 +134,35 @@ export interface OrganizationProfile {
   canManage: boolean;
 }
 
+export type OperationalPermissionCode = "event.manage" | "guest.registry.read" | "guest.registry.manage";
+export interface OperationalRoleDefinition {
+  roleId: string; code: string; name: string; description: string | null;
+  permissionCodes: OperationalPermissionCode[]; definitionHash: string; retiredAt: string | null;
+}
+export type OperationalRoleContext = { available: false; reasonCode: "INDEPENDENT_TENANT_AUTHORITY_REQUIRED" } | {
+  available: true; actorMembershipId: string;
+  permissions: { code: OperationalPermissionCode; canDelegate: boolean; ceilingExpiresAt: string | null }[];
+  roles: (OperationalRoleDefinition & { validDefinition: boolean; canAssign: boolean; ceilingExpiresAt: string | null })[];
+  nextRoleOffset: number | null;
+  member: { membershipId: string; displayName: string; status: string } | null;
+  assignments: { grantId: string; roleId: string; roleName: string; createdAt: string; expiresAt: string | null; revokedAt: string | null; validDefinition: boolean; canRevoke: boolean }[];
+  nextAssignmentOffset: number | null;
+};
+export interface OperationalRoleAssignmentChoice { membershipId: string; roleId: string; expiresAt: string | null }
+export interface OperationalRoleReview {
+  role: OperationalRoleDefinition; member: { membershipId: string; displayName: string; status: string };
+  expiresAt: string | null; ceilingExpiresAt: string | null; reviewFingerprint: string; alreadyAssigned: boolean;
+}
+export type OperationalRoleCommand =
+  | { action: "create"; choices: { name: string; description: string | null; permissionCodes: OperationalPermissionCode[]; reviewed: true; resolution: "create_ordinary_operational_role" } }
+  | { action: "grant"; choices: OperationalRoleAssignmentChoice & { reviewFingerprint: string; reviewed: true; resolution: "assign_ordinary_organization_role" } }
+  | { action: "revoke"; choices: { membershipId: string; grantId: string; reviewed: true; resolution: "revoke_only_this_operational_assignment" } }
+  | { action: "retire"; choices: { roleId: string; reviewed: true; resolution: "retire_operational_definition_only" } };
+export interface OperationalRoleReceipt {
+  recordedAction: "create" | "grant" | "revoke" | "retire"; roleId: string;
+  membershipId?: string; grantId?: string; originalExpiresAt?: string | null; revokedAt?: string; retiredAt?: string;
+}
+
 export interface OrganizationAccessRole {
   roleId: string;
   code: string;
@@ -2292,6 +2321,12 @@ export const api = {
   acceptStaffMembershipInvitation: (body: { invitationToken: string; reviewFingerprint: string; accepted: true }, requestKey: string) =>
     request<Envelope<StaffMembershipInvitationAcceptance>>("/staff-invitations/accept",
       { method: "POST", body, idempotent: true, idempotencyKey: requestKey }),
+  getOperationalRoleContext: (organizationId: string, membershipId?: string, roleOffset = 0, assignmentOffset = 0) =>
+    request<Envelope<OperationalRoleContext>>(`/organizations/${encodeURIComponent(organizationId)}/operational-roles?roleOffset=${roleOffset}&assignmentOffset=${assignmentOffset}${membershipId ? `&membershipId=${encodeURIComponent(membershipId)}` : ""}`),
+  reviewOperationalRoleAssignment: (organizationId: string, body: OperationalRoleAssignmentChoice) =>
+    request<Envelope<OperationalRoleReview>>(`/organizations/${encodeURIComponent(organizationId)}/operational-roles/assignment-review`, { method: "POST", body }),
+  writeOperationalRole: (organizationId: string, body: OperationalRoleCommand, requestKey: string) =>
+    request<Envelope<OperationalRoleReceipt>>(`/organizations/${encodeURIComponent(organizationId)}/operational-roles/commands`, { method: "POST", body, idempotent: true, idempotencyKey: requestKey }),
   listOrganizationAccessRoles: (organizationId: string) =>
     request<Envelope<OrganizationAccessRole[]>>(`/organizations/${encodeURIComponent(organizationId)}/roles`),
   createOrganizationEventRole: (organizationId: string, body: {

@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {chromium,firefox} from 'playwright';
+const base=process.env.EVENTOR_OPERATIONAL_ROLES_BROWSER_BASE_URL??'http://localhost:4173';
+const org='22222222-2222-4222-8222-222222222222',path=`/api/organizations/${org}/operational-roles`;
+async function login(page,email){
+ await page.getByLabel('Email address',{exact:true}).fill(email);
+ await page.getByLabel('Password',{exact:true}).fill('CI-only-password-2026');
+ await page.getByRole('button',{name:'Sign in securely',exact:true}).click();
+ await page.locator('.account').waitFor();await page.locator('.locale-picker select').selectOption('en');
+}
+for(const engine of [chromium,firefox]){
+ const browser=await engine.launch();try{
+  const manager=await browser.newContext({locale:'en',timezoneId:'UTC'}),recipient=await browser.newContext({locale:'en',timezoneId:'UTC'});
+  const page=await manager.newPage(),employee=await recipient.newPage();page.setDefaultTimeout(15000);employee.setDefaultTimeout(15000);
+  await page.goto(base);await login(page,'ci-b@example.invalid');
+  await page.getByRole('button',{name:'Settings',exact:true}).click();await page.getByRole('button',{name:'Organization access',exact:true}).click();
+  const access=page.getByRole('region',{name:'Organization access',exact:true}),invitations=page.getByRole('region',{name:'Staff invitations',exact:true});
+  const email=`ci-operational-${engine.name()}@example.invalid`;
+  await invitations.getByLabel('Invited staff account email',{exact:true}).fill(email);
+  await invitations.getByLabel('Link expires (UTC)',{exact:true}).fill(new Date(Date.now()+86400000).toISOString().slice(0,16));
+  await invitations.getByLabel('I will share this private link only with the intended staff member.',{exact:true}).check();
+  await invitations.getByRole('button',{name:'Prepare private invitation',exact:true}).click();
+  const link=invitations.getByLabel('Private invitation link',{exact:true});await link.waitFor();
+  await employee.goto(await link.inputValue());assert.equal(new URL(employee.url()).hash,'');await login(employee,email);
+  const join=employee.getByRole('region',{name:'Review staff membership invitation',exact:true});
+  await join.getByRole('button',{name:'Review invitation',exact:true}).click();
+  await join.getByLabel('I reviewed the organization and invited account and agree to join as a staff member.',{exact:true}).check();
+  await join.getByRole('button',{name:'Accept membership invitation',exact:true}).click();await join.getByText(/You joined /).waitFor();
+  await join.getByRole('link',{name:'Return to workspace',exact:true}).click();
+  const workspaceLoaded=employee.waitForEvent('load');
+  const switched=employee.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname==='/api/auth/session/organization');
+  await employee.getByRole('combobox',{name:'Workspace',exact:true}).selectOption(org);await workspaceLoaded;
+  const switchResponse=await switched;assert.equal(switchResponse.status(),200);
+  const selectedWorkspace=await recipient.request.get(base+'/api/me');assert.equal(selectedWorkspace.status(),200);assert.equal((await selectedWorkspace.json()).data.organizationId,org);
+  assert.equal((await recipient.request.get(base+`/api/organizations/${org}/persons`)).status(),403);
+  const before=await recipient.request.get(base+'/api/me/workspaces');assert.equal(before.status(),200);assert.equal((await before.json()).data.capabilities.createEvents,false);
+  await page.getByRole('button',{name:'Events',exact:true}).click();await page.getByRole('button',{name:'Settings',exact:true}).click();await page.getByRole('button',{name:'Organization access',exact:true}).click();
+  const operations=page.locator('.operational-roles');
+  await page.getByRole('region',{name:'Organization-wide operational roles',exact:true}).waitFor();
+  await operations.getByLabel('Operational role name',{exact:true}).fill(`Synthetic ${engine.name()} operators`);
+  assert.equal(await operations.locator('input[type=checkbox]:checked').count(),0);
+  for(const label of ['Manage events and sessions across the organization','Read core Guest Registry profiles','Manage core Guest Registry profiles'])await operations.getByRole('checkbox',{name:new RegExp(label)}).check();
+  await operations.getByLabel('I reviewed these exact permissions and the organization-wide scope.',{exact:true}).check();
+  const created=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname===path+'/commands');
+  await operations.getByRole('button',{name:'Save operational preset',exact:true}).click();assert.equal((await created).status(),201);
+  const member=access.getByRole('row').filter({hasText:`Synthetic Operational ${engine.name()==='chromium'?'Chromium':'Firefox'}`});
+  await member.getByRole('button',{name:'Organization-wide roles',exact:true}).click();
+  const managerCsrf=(await manager.cookies()).find(c=>c.name==='__Host-eventor_csrf').value;
+  const managerHeaders={origin:base,'x-csrf-token':managerCsrf,'idempotency-key':randomUUID()};
+  const directory=await manager.request.get(base+`/api/organizations/${org}/memberships`);assert.equal(directory.status(),200);
+  const targetMember=(await directory.json()).data.members.find(m=>m.displayName===`Synthetic Operational ${engine.name()==='chromium'?'Chromium':'Firefox'}`);assert.ok(targetMember);
+  const separateRole=await manager.request.post(base+`/api/organizations/${org}/roles`,{headers:managerHeaders,data:{code:'INDEPENDENT-'+randomUUID().slice(0,8).toUpperCase(),name:`Synthetic independent guest reader ${engine.name()}`,permissionCodes:['guest.read']}});assert.equal(separateRole.status(),201,await separateRole.text());
+  const separateRoleId=(await separateRole.json()).data.roleId,independentEvent='79000000-0000-4000-8000-000000000090';
+  const separateGrant=await manager.request.post(base+`/api/organizations/${org}/memberships/${targetMember.membershipId}/event-role-grants`,{headers:{...managerHeaders,'idempotency-key':randomUUID()},data:{roleId:separateRoleId,eventId:independentEvent}});assert.equal(separateGrant.status(),201,await separateGrant.text());
+  const eventOnlyPreset=await manager.request.post(base+path+'/commands',{headers:{...managerHeaders,'idempotency-key':randomUUID()},data:{action:'create',choices:{name:`Synthetic indefinite event operator ${engine.name()}`,description:null,permissionCodes:['event.manage'],reviewed:true,resolution:'create_ordinary_operational_role'}}});assert.equal(eventOnlyPreset.status(),201,await eventOnlyPreset.text());
+  // Reload the selected member context to include both presets. Switching from
+  // indefinite event authority to finite Registry authority must force expiry.
+  await page.getByRole('button',{name:'Events',exact:true}).click();await page.getByRole('button',{name:'Settings',exact:true}).click();await page.getByRole('button',{name:'Organization access',exact:true}).click();
+  await member.getByRole('button',{name:'Organization-wide roles',exact:true}).click();
+  await operations.locator('select').selectOption({label:`Synthetic indefinite event operator ${engine.name()}`});
+  await operations.getByLabel('End access automatically',{exact:true}).uncheck();
+  await operations.locator('select').selectOption({label:`Synthetic ${engine.name()} operators`});
+  assert.equal(await operations.getByLabel('End access automatically',{exact:true}).isChecked(),true);
+  assert.equal(await operations.getByLabel('End access automatically',{exact:true}).isDisabled(),true);
+  await operations.getByLabel('Access ends (UTC)',{exact:true}).fill(new Date(Date.now()+3600000).toISOString().slice(0,16));
+  await operations.getByRole('button',{name:'Review assignment',exact:true}).click();
+  await operations.getByLabel('I authorize these exact permissions for this member across the organization until the displayed end time.',{exact:true}).check();
+  let dropped=false,firstKey,firstReceipt,done;const committed=new Promise(r=>done=r);
+  await page.route('**'+path+'/commands',async route=>{
+   if(dropped)return route.continue();dropped=true;firstKey=route.request().headers()['idempotency-key'];
+   const response=await route.fetch();assert.equal(response.status(),201,await response.text());firstReceipt=(await response.json()).data;await route.abort('failed');done();
+  });
+  await operations.getByRole('button',{name:'Assign organization access',exact:true}).click();await committed;
+  await operations.getByRole('button',{name:'Retry exact action',exact:true}).waitFor();await page.unroute('**'+path+'/commands');
+  const retry=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname===path+'/commands');
+  await operations.getByRole('button',{name:'Retry exact action',exact:true}).click();const recovered=await retry;assert.equal(recovered.status(),201,await recovered.text());assert.equal(recovered.request().headers()['idempotency-key'],firstKey);assert.deepEqual((await recovered.json()).data,firstReceipt);
+  await operations.getByRole('button',{name:'Revoke operational assignment',exact:true}).waitFor();
+  await employee.reload();await employee.getByRole('button',{name:'Events',exact:true}).click();await employee.getByRole('button',{name:'Create event',exact:true}).click();
+  const form=employee.locator('form').filter({has:employee.getByLabel('Event title',{exact:true})});const title=`Synthetic delegated event ${engine.name()} ${randomUUID()}`;
+  await form.getByLabel('Event title',{exact:true}).fill(title);await form.getByLabel('Starts',{exact:true}).fill('2031-01-18T10:00');await form.getByLabel('Ends',{exact:true}).fill('2031-01-18T12:00');
+  await form.getByRole('button',{name:'Create draft',exact:true}).click();await employee.getByRole('row').filter({hasText:title}).waitFor();
+  const csrf=(await recipient.cookies()).find(c=>c.name==='__Host-eventor_csrf').value,headers={origin:base,'x-csrf-token':csrf,'idempotency-key':randomUUID()};
+  const person=await recipient.request.post(base+`/api/organizations/${org}/persons`,{headers,data:{firstName:'Synthetic',lastName:`Delegate ${engine.name()}`,displayName:`Synthetic delegated profile ${engine.name()}`}});assert.equal(person.status(),201,await person.text());
+  const personId=(await person.json()).data.personId;
+  for(const resource of ['contacts','references'])assert.equal((await recipient.request.get(base+`/api/persons/${personId}/${resource}`)).status(),403);
+  assert.equal((await recipient.request.get(base+`/api/organizations/${org}/roles`)).status(),403);
+  await page.setViewportSize({width:390,height:844});await page.locator('.locale-picker select').selectOption('bs-BA');
+  await operations.getByRole('heading',{name:'Operativne uloge u cijeloj organizaciji',exact:true}).waitFor();
+  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  assert.match(await operations.innerText(),/\d{2}\.\d{2}\.\d{4}/);
+  await page.locator('.locale-picker select').selectOption('en');
+  page.once('dialog',dialog=>dialog.accept());const revoked=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname===path+'/commands');
+  await operations.getByRole('button',{name:'Revoke operational assignment',exact:true}).click();assert.equal((await revoked).status(),200);
+  await operations.getByText(/Revoked:/).waitFor();
+  const denied=await recipient.request.get(base+`/api/organizations/${org}/persons`);assert.equal(denied.status(),403);assert.ok(!(await denied.text()).includes('Synthetic delegated'));
+  assert.equal((await recipient.request.get(base+`/api/events/${independentEvent}/participations`)).status(),200,'revocation changed independent event role');
+  const after=await recipient.request.get(base+'/api/me/workspaces');assert.equal(after.status(),200);assert.equal((await after.json()).data.capabilities.createEvents,false);
+  assert.equal((await recipient.request.post(base+`/api/organizations/${org}/events`,{headers:{...headers,'idempotency-key':randomUUID()},data:{eventCode:'DENIED-'+randomUUID(),title:'Synthetic denied after revoke',startsAt:'2031-01-18T10:00:00Z',endsAt:'2031-01-18T12:00:00Z',timezoneName:'UTC'}})).status(),403);
+  console.log(`PASS ${engine.name()} invited colleague, exact operational review, uncertain-reply recovery, actual event/profile use, independent field boundaries, BS mobile and revocation`);
+ }finally{await browser.close();}
+}

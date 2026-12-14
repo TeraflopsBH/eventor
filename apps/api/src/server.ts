@@ -1282,6 +1282,11 @@ function databaseError(error: unknown): ApiError {
   const code = typeof error === "object" && error !== null && "code" in error
     ? String((error as { code?: unknown }).code ?? "") : "";
   switch (code) {
+    case "P2531": return new ApiError(409, "OPERATIONAL_ROLE_REVIEW_CHANGED", "The assignment changed. Review its current choices again.");
+    case "P2532": return new ApiError(409, "OPERATIONAL_ROLE_REQUEST_REUSED", "This request key already records different operational role choices.");
+    case "P2533": return new ApiError(409, "OPERATIONAL_ROLE_EXPIRY_CEILING", "The requested expiry exceeds your current delegation authority.");
+    case "P2534": return new ApiError(409, "OPERATIONAL_ROLE_DEFINITION_CHANGED", "This operational role no longer matches its recorded definition.");
+    case "P2535": return new ApiError(409, "OPERATIONAL_ROLE_STATE_CHANGED", "The operational role or assignment changed. Refresh its current state.");
     case "P2521": return new ApiError(409, "EVENT_COPY_SOURCE_CHANGED", "The source event changed. Review its current outline before copying.");
     case "P2522": return new ApiError(409, "EVENT_COPY_REQUEST_REUSED", "This event copy request key already records different choices.");
     case "P2523": return new ApiError(409, "EVENT_COPY_OUTLINE_UNSUPPORTED", "A selected session outline needs separate correction before it can be copied.");
@@ -3845,6 +3850,88 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
 
   const organizationAccessPath = "/organizations/:organizationId";
   type OrganizationAccessParams = { organizationId: string };
+  const operationalRoleSession = (principal: StaffPrincipal): string => {
+    if (!principal.sessionId || !isUuid(principal.sessionId)) throw new ApiError(401, "UNAUTHENTICATED", "Sign in again to manage operational roles.");
+    return principal.sessionId;
+  };
+  type OperationalRoleQuery = { membershipId?: string; roleOffset?: number; assignmentOffset?: number };
+  server.get<{ Params: OrganizationAccessParams; Querystring: OperationalRoleQuery }>(`${organizationAccessPath}/operational-roles`, {
+    schema: { params: organizationInquiryParams, querystring: {
+      type: "object", additionalProperties: false, properties: {
+        membershipId: { type: "string", pattern: uuidPattern },
+        roleOffset: { type: "integer", minimum: 0, maximum: 100000 },
+        assignmentOffset: { type: "integer", minimum: 0, maximum: 100000 },
+      },
+    } },
+  }, (request, reply) => {
+    const principal = registryPrincipal(request, request.params.organizationId), session = operationalRoleSession(principal);
+    return withRegistryRead(reply, principal,
+      "SELECT eogp.read_operational_role_context($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::integer,$6::integer) AS result",
+      [session, request.query.membershipId ?? null, request.query.roleOffset ?? 0, request.query.assignmentOffset ?? 0]);
+  });
+  const assertOperationalChoices = (value: unknown, keys: readonly string[]): Record<string, unknown> => {
+    if (!value || typeof value !== "object" || Array.isArray(value)
+      || Object.keys(value).length !== keys.length || Object.keys(value).some(key => !keys.includes(key))) {
+      throw new ApiError(400, "VALIDATION_FAILED", "Explicit typed operational role choices are required.");
+    }
+    const record = value as Record<string, unknown>;
+    for (const key of keys) {
+      const choice = record[key];
+      const valid = key === "reviewed" ? choice === true
+        : key === "permissionCodes" ? Array.isArray(choice) && choice.every(code => typeof code === "string")
+        : key === "description" || key === "expiresAt" ? choice === null || typeof choice === "string"
+        : typeof choice === "string";
+      if (!valid) throw new ApiError(400, "VALIDATION_FAILED", "Explicit typed operational role choices are required.");
+    }
+    return record;
+  };
+  type OperationalAssignmentReview = JsonRequestBody<"/organizations/{organizationId}/operational-roles/assignment-review", "post">;
+  server.post<{ Params: OrganizationAccessParams; Body: OperationalAssignmentReview }>(`${organizationAccessPath}/operational-roles/assignment-review`, {
+    preValidation: async request => { assertOperationalChoices(request.body, ["membershipId", "roleId", "expiresAt"]); },
+    schema: { params: organizationInquiryParams, body: {
+      type: "object", additionalProperties: false, required: ["membershipId", "roleId", "expiresAt"], properties: {
+        membershipId: { type: "string", pattern: uuidPattern }, roleId: { type: "string", pattern: uuidPattern },
+        expiresAt: { type: ["string", "null"], format: "date-time" },
+      },
+    } },
+  }, (request, reply) => {
+    const principal = registryPrincipal(request, request.params.organizationId), session = operationalRoleSession(principal);
+    return withRegistryRead(reply, principal,
+      "SELECT eogp.review_operational_role_assignment($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid,$6::text) AS result",
+      [session, request.body.membershipId, request.body.roleId, request.body.expiresAt]);
+  });
+  type OperationalRoleCommand = JsonRequestBody<"/organizations/{organizationId}/operational-roles/commands", "post">;
+  const operationalRoleChoiceKeys = {
+    create: ["name", "description", "permissionCodes", "reviewed", "resolution"],
+    grant: ["membershipId", "roleId", "expiresAt", "reviewFingerprint", "reviewed", "resolution"],
+    revoke: ["membershipId", "grantId", "reviewed", "resolution"],
+    retire: ["roleId", "reviewed", "resolution"],
+  } as const;
+  server.post<{ Params: OrganizationAccessParams; Body: OperationalRoleCommand }>(`${organizationAccessPath}/operational-roles/commands`, {
+    preValidation: async request => {
+      const body = request.body as unknown;
+      if (!body || typeof body !== "object" || Array.isArray(body)
+        || Object.keys(body).length !== 2 || !("action" in body) || !("choices" in body)
+        || typeof body.action !== "string" || !Object.hasOwn(operationalRoleChoiceKeys, body.action)) {
+        throw new ApiError(400, "VALIDATION_FAILED", "An explicit operational role action and its exact choices are required.");
+      }
+      assertOperationalChoices(body.choices, operationalRoleChoiceKeys[body.action as keyof typeof operationalRoleChoiceKeys]);
+    },
+    schema: { params: organizationInquiryParams, headers: idempotencyHeaders },
+  }, (request, reply) => {
+    const principal = registryPrincipal(request, request.params.organizationId), session = operationalRoleSession(principal);
+    const { action, choices } = request.body, nonce = request.headers["idempotency-key"] as string;
+    const args = [principal.organizationId, principal.membershipId, session, nonce, action, JSON.stringify(choices)];
+    const authorize = async (client: PoolClient) => {
+      await client.query("SELECT eogp.read_operational_role_receipt($1::uuid,$2::uuid,$3::uuid,$4::text,$5::text,$6::jsonb)", args);
+    };
+    return withCommand(request, reply.header("cache-control", "no-store, private"), `organization.operational_role.${action}`,
+      request.body, async client => {
+        const result = await client.query<ResultRow>("SELECT eogp.write_operational_role($1::uuid,$2::uuid,$3::uuid,$4::text,$5::text,$6::jsonb) AS result", args);
+        return (result.rows[0]?.result ?? {}) as Record<string, unknown>;
+      }, authorize, action === "create" || action === "grant" ? 201 : 200, authorize);
+  });
+
   server.get<{ Params: OrganizationAccessParams }>(`${organizationAccessPath}/roles`, {
     schema: { params: organizationInquiryParams },
   }, (request, reply) => withRegistryRead(reply, registryPrincipal(request, request.params.organizationId),
