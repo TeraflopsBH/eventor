@@ -86,7 +86,12 @@ for(const engine of [chromium,firefox]){
   await page.locator('.locale-picker select').selectOption('bs-BA');assert.equal((await bosnianSaved).status(),200);
   await page.waitForFunction(()=>document.documentElement.lang==='bs-BA');await page.setViewportSize({width:390,height:844});
   await page.locator('section.registry-contacts').getByRole('cell',{name:'Povučeno',exact:true}).first().waitFor();
-  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'matching contact mobile overflow');
+  // Firefox can acknowledge the viewport change before painting its media-query layout.
+  // Wait for two paints, then retain the same actual document-width assertion.
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  const mobileGeometry=await page.evaluate(()=>({viewport:innerWidth,width:document.documentElement.scrollWidth,
+   outside:[...document.querySelectorAll('main *')].map(e=>({tag:e.tagName,cls:e.className,left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right,width:e.getBoundingClientRect().width,display:getComputedStyle(e).display,columns:getComputedStyle(e).gridTemplateColumns})).filter(e=>e.right>innerWidth+2).slice(0,16)}));
+  assert.ok(mobileGeometry.width<=mobileGeometry.viewport+2,'matching contact mobile overflow '+JSON.stringify(mobileGeometry));
   if(process.env.EVENTOR_REVIEW_CAPTURE_DIR)await page.screenshot({path:process.env.EVENTOR_REVIEW_CAPTURE_DIR+`/registry-matching-contacts-${engine.name()}-bs.png`,fullPage:true});
   const localeRestored=page.waitForResponse(r=>r.request().method()==='PATCH'&&new URL(r.url()).pathname.endsWith('/me/preferences')&&r.request().postDataJSON()?.locale==='en');
   await page.locator('.locale-picker select').selectOption('en');assert.equal((await localeRestored).status(),200);await page.setViewportSize({width:1280,height:720});

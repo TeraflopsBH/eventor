@@ -1,83 +1,77 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { api, ApiError, type GuestRegistryRestorationReview, type RegistryContact, type GuestRegistryReference, type GuestRegistryProfile } from "../../api";
+import { api, ApiError, type GuestRegistryRestorationReview, type CurrentRegistryLabelRestorationReview, type RegistryContact, type GuestRegistryReference, type GuestRegistryProfile } from "../../api";
 import { formatApiError } from "../../i18n/api-errors";
-
-const props=defineProps<{organizationId:string;mergeId:string}>();
+import { formatDateTime } from "../../i18n/format";
+const props=defineProps<{organizationId:string;mergeId:string;currentLabels?:boolean}>();
 const emit=defineEmits<{changed:[];close:[]}>();
-const {t}=useI18n();
-const review=ref<GuestRegistryRestorationReview|null>(null);
-const contacts=ref<RegistryContact[]>([]);
-const references=ref<GuestRegistryReference[]>([]);
-const selectedContacts=ref<string[]>([]);
-const selectedReferences=ref<string[]>([]);
-const keepRemoved=ref(false);
-const confirmed=ref(false);
-const submissionKey=ref("");
-const busy=ref(false);
-const error=ref("");
+const {t,locale}=useI18n();
+const review=ref<GuestRegistryRestorationReview|null>(null),contacts=ref<RegistryContact[]>([]),references=ref<GuestRegistryReference[]>([]);
+const selectedContacts=ref<string[]>([]),selectedReferences=ref<string[]>([]),selectedLabels=ref<string[]>([]);
+const keepRemoved=ref(false),keepRemovedLabels=ref(false),confirmed=ref(false),submissionKey=ref(""),busy=ref(false),error=ref("");
+let active=true,generation=0;
+const scope=()=>[props.organizationId,props.mergeId,props.currentLabels].join(":");
 const label=(profile:GuestRegistryProfile)=>profile.displayName || `${profile.firstName} ${profile.lastName}`;
-const choices=computed(()=>JSON.stringify({reviewId:review.value?.reviewId,contacts:[...selectedContacts.value].sort(),references:[...selectedReferences.value].sort(),keepRemoved:keepRemoved.value}));
+const currentLabels=computed(()=>props.currentLabels && review.value && "currentLabelReview" in review.value ? review.value as CurrentRegistryLabelRestorationReview : null);
+const choices=computed(()=>JSON.stringify({reviewId:review.value?.reviewId,contacts:[...selectedContacts.value].sort(),references:[...selectedReferences.value].sort(),labels:[...selectedLabels.value].sort(),keepRemoved:keepRemoved.value,keepRemovedLabels:keepRemovedLabels.value}));
 watch(choices,()=>{confirmed.value=false;submissionKey.value="";});
-const canApply=computed(()=>!!review.value && confirmed.value && !busy.value && (!review.value.missingReferenceCount || keepRemoved.value));
+const canApply=computed(()=>!!review.value && confirmed.value && !busy.value && (!review.value.missingReferenceCount || keepRemoved.value)
+ && (!props.currentLabels || !!currentLabels.value && (!currentLabels.value.missingLabelCount || keepRemovedLabels.value)));
 const stale=()=>new ApiError(t("apiErrors.mergeRestorationReviewStale"),412,"MERGE_RESTORATION_REVIEW_STALE");
-
-async function run(operation:()=>Promise<void>):Promise<void> {
-  busy.value=true;error.value="";
-  try {await operation();}
-  catch(failure) {
-    if(failure instanceof ApiError && ([401,403].includes(failure.status) || ["MERGE_LABELS_CHANGED","MERGE_RELATIONSHIPS_CHANGED"].includes(failure.code))) {
-      review.value=null;contacts.value=[];references.value=[];selectedContacts.value=[];selectedReferences.value=[];
-    }
-    error.value=failure instanceof ApiError ? formatApiError(failure,t) : t("registry.restoration.failed");
-  } finally {busy.value=false;}
+function clear(){review.value=null;contacts.value=[];references.value=[];selectedContacts.value=[];selectedReferences.value=[];selectedLabels.value=[];keepRemoved.value=false;keepRemovedLabels.value=false;confirmed.value=false;submissionKey.value="";}
+async function run(operation:(valid:()=>boolean)=>Promise<void>):Promise<void> {
+ if(busy.value)return;
+ const version=++generation,identity=scope(),valid=()=>active&&version===generation&&identity===scope();
+ busy.value=true;error.value="";
+ try {await operation(valid);}
+ catch(failure) {
+  if(!valid())return;
+  if(failure instanceof ApiError && ([401,403].includes(failure.status) || ["MERGE_LABELS_CHANGED","MERGE_RELATIONSHIPS_CHANGED","MERGE_LABEL_RESTORATION_STALE","MERGE_RESTORATION_REVIEW_STALE"].includes(failure.code)))clear();
+  error.value=failure instanceof ApiError ? formatApiError(failure,t) : t("registry.restoration.failed");
+ } finally {if(valid())busy.value=false;}
 }
 function reload():void {
-  void run(async()=>{
-    review.value=null;contacts.value=[];references.value=[];selectedContacts.value=[];selectedReferences.value=[];keepRemoved.value=false;
-    const current=(await api.previewGuestRegistryMergeRestoration(props.organizationId,props.mergeId)).data;
-    if(current.contacts.length) {
-      const directory=(await api.getGuestRegistryContacts(current.destination.personId)).data;
-      if(!directory.canManage) throw new ApiError("Contact access changed",403,"FORBIDDEN");
-      contacts.value=current.contacts.map(record=>{
-        const contact=directory.contacts.find(item=>item.contactId===record.contactId);
-        if(!contact || contact.revision!==record.revision) throw stale();
-        return contact;
-      });
-    }
-    if(current.references.some(record=>!record.missing)) {
-      const directory=(await api.getGuestRegistryReferences(current.destination.personId)).data;
-      if(!directory.canManage) throw new ApiError("Reference access changed",403,"FORBIDDEN");
-      if(directory.profileRevision!==current.destination.revision) throw stale();
-      references.value=current.references.filter(record=>!record.missing).map(record=>{
-        const reference=directory.references.find(item=>item.referenceId===record.referenceId);
-        if(!reference) throw stale();
-        return reference;
-      });
-    }
-    review.value=current;
-  });
+ void run(async valid=>{
+  clear();
+  const current=(await (props.currentLabels ? api.previewCurrentRegistryLabelRestoration(props.organizationId,props.mergeId) : api.previewGuestRegistryMergeRestoration(props.organizationId,props.mergeId))).data;
+  if(!valid())return;
+  if(props.currentLabels && (!("currentLabelReview" in current) || current.currentLabelReview!==true))throw stale();
+  let nextContacts:RegistryContact[]=[],nextReferences:GuestRegistryReference[]=[];
+  if(current.contacts.length){
+   const directory=(await api.getGuestRegistryContacts(current.destination.personId)).data;if(!valid())return;
+   if(!directory.canManage)throw new ApiError("Contact access changed",403,"FORBIDDEN");
+   nextContacts=current.contacts.map(record=>{const contact=directory.contacts.find(item=>item.contactId===record.contactId);if(!contact||contact.revision!==record.revision)throw stale();return contact;});
+  }
+  if(current.references.some(record=>!record.missing)){
+   const directory=(await api.getGuestRegistryReferences(current.destination.personId)).data;if(!valid())return;
+   if(!directory.canManage)throw new ApiError("Reference access changed",403,"FORBIDDEN");
+   if(directory.profileRevision!==current.destination.revision)throw stale();
+   nextReferences=current.references.filter(record=>!record.missing).map(record=>{const reference=directory.references.find(item=>item.referenceId===record.referenceId);if(!reference)throw stale();return reference;});
+  }
+  if(!valid())return;contacts.value=nextContacts;references.value=nextReferences;review.value=current;
+ });
 }
 function apply():void {
-  const current=review.value;
-  if(!current || !canApply.value || !window.confirm(t("registry.restoration.confirm",{
-    source:label(current.source),destination:label(current.destination),contacts:selectedContacts.value.length,references:selectedReferences.value.length,
-    keptContacts:current.contacts.length-selectedContacts.value.length,
-    keptReferences:current.references.length-current.missingReferenceCount-selectedReferences.value.length,removed:current.missingReferenceCount,
-  }))) return;
-  void run(async()=>{
-    if(!submissionKey.value) submissionKey.value=crypto.randomUUID();
-    await api.restoreGuestRegistryMergeReviewed(props.organizationId,props.mergeId,{
-      reviewId:current.reviewId,returnContactIds:[...selectedContacts.value].sort(),returnReferenceIds:[...selectedReferences.value].sort(),
-      keepRemovedReferences:keepRemoved.value,resolution:"return_selected_current_records",
-    },submissionKey.value);
-    submissionKey.value="";emit("changed");
-  });
+ const current=review.value;
+ if(!current||!canApply.value)return;
+ const counts={source:label(current.source),destination:label(current.destination),contacts:selectedContacts.value.length,references:selectedReferences.value.length,
+  keptContacts:current.contacts.length-selectedContacts.value.length,keptReferences:current.references.length-current.missingReferenceCount-selectedReferences.value.length,removed:current.missingReferenceCount,
+  labels:selectedLabels.value.length,keptLabels:(currentLabels.value?.labels.filter(item=>!item.missing).length??0)-selectedLabels.value.length,removedLabels:currentLabels.value?.missingLabelCount??0};
+ if(!window.confirm(t(props.currentLabels?"registry.restoration.confirmLabels":"registry.restoration.confirm",counts)))return;
+ void run(async valid=>{
+  if(!submissionKey.value)submissionKey.value=crypto.randomUUID();
+  const body={reviewId:current.reviewId,returnContactIds:[...selectedContacts.value].sort(),returnReferenceIds:[...selectedReferences.value].sort(),keepRemovedReferences:keepRemoved.value};
+  if(props.currentLabels)await api.restoreCurrentRegistryLabels(props.organizationId,props.mergeId,{...body,returnLabelIds:[...selectedLabels.value].sort(),keepRemovedLabels:keepRemovedLabels.value},submissionKey.value);
+  else await api.restoreGuestRegistryMergeReviewed(props.organizationId,props.mergeId,{...body,resolution:"return_selected_current_records"},submissionKey.value);
+  if(!valid())return;submissionKey.value="";emit("changed");
+ });
 }
-const contactChanged=(id:string)=>review.value?.contacts.find(record=>record.contactId===id)?.changed ?? false;
-const referenceChanged=(id:string)=>review.value?.references.find(record=>record.referenceId===id)?.changed ?? false;
+const contactChanged=(id:string)=>review.value?.contacts.find(record=>record.contactId===id)?.changed??false;
+const referenceChanged=(id:string)=>review.value?.references.find(record=>record.referenceId===id)?.changed??false;
+watch(scope,()=>{generation++;busy.value=false;clear();error.value="";reload();});
 onMounted(reload);
+onBeforeUnmount(()=>{active=false;generation++;clear();});
 </script>
 
 <template>
@@ -97,10 +91,22 @@ onMounted(reload);
         <p>{{ t("registry.restoration.relationshipsReturn") }}</p>
         <ul><li v-for="link in review.relationships" :key="link.relationshipId">{{ link.relatedDisplayName }} · {{ t(`registry.relationships.kind.${link.kind}`) }} · {{ t(`registry.relationships.direction.${link.direction}`) }}</li></ul>
       </section>
-      <section v-if="review.labels.length" :aria-label="t('registry.merge.labels')">
+      <section v-if="review.labels.length && !currentLabels" :aria-label="t('registry.merge.labels')">
         <h5>{{ t("registry.merge.labels") }}</h5>
         <p>{{ t("registry.restoration.labelsReturn") }}</p>
         <ul><li v-for="entry in review.labels" :key="entry.labelId">{{ entry.label }}<span v-if="entry.retired"> · {{ t("registry.labels.retired") }}</span></li></ul>
+      </section>
+      <section v-if="currentLabels" :aria-label="t('registry.restoration.currentLabels')">
+        <h5>{{ t("registry.restoration.currentLabels") }}</h5>
+        <p>{{ t("registry.restoration.currentLabelsHelp") }}</p>
+        <ul><li v-for="entry in currentLabels.labels" :key="entry.labelId">
+          <span v-if="entry.missing">{{ entry.label }} · {{ t("registry.restoration.removedLabel") }}</span>
+          <label v-else><input v-model="selectedLabels" type="checkbox" :value="entry.labelId" :disabled="busy"> {{ t("registry.restoration.returnLabel",{label:entry.label}) }}</label>
+          <span v-if="entry.changed" class="pill">{{ t("registry.restoration.changed") }}</span>
+          <span v-if="entry.retired"> · {{ t("registry.labels.retired") }}</span>
+          <small v-if="entry.assignedAt">{{ t("registry.restoration.assignedAt") }}: {{ formatDateTime(entry.assignedAt,locale) }}</small>
+        </li></ul>
+        <label v-if="currentLabels.missingLabelCount"><input v-model="keepRemovedLabels" type="checkbox" :disabled="busy"> {{ t("registry.restoration.keepRemovedLabels") }}</label>
       </section>
       <h5 v-if="contacts.length">{{ t("registry.contacts.title") }}</h5>
       <ul v-if="contacts.length">
@@ -130,6 +136,6 @@ onMounted(reload);
 </template>
 
 <style scoped>
-.registry-restoration { display:grid; gap:0.75rem; border:1px solid var(--border-color, #ccd2da); padding:1rem; }
+.registry-restoration { display:grid; min-width:0; overflow-wrap:anywhere; gap:0.75rem; border:1px solid var(--border-color, #ccd2da); padding:1rem; }
 .registry-restoration li { display:grid; gap:0.3rem; margin-block:0.5rem; }
 </style>

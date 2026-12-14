@@ -1,6 +1,6 @@
 # ADR0070 — Reviewed existing categories in guest imports
 
-- Status: bounded implementation under #104; PR319 merged, all five exact-head checks passed, actual post-merge verification pending at account transfer.
+- Status: bounded implementation under #104; verified PR319 with all five exact-head and actual post-merge checks passed.
 - Date: 2026-12-14.
 - Related: existing roster categories/import contracts, ADR0004/0005/0009, #104.
 
@@ -26,4 +26,4 @@ SQL tests verify exact/blank/unknown/retired codes, active catalogue binding, cu
 
 Real HTTP verifies CSV/XLSX, duplicate reuse, categorized export, ordinary-cache deletion after manual category edits/retirement without reclassification, separate reference read/manage authority, catalogue drift, final audit failure/recovery and logout. Chromium/Firefox cover actual file/column selection, category/duplicate preview, same Registry identity across two events with independent category IDs, lost successful reply recovery, CSV download, Bosnian390px keyboard scrolling, current-denial cleanup and fully delivered delayed responses after scope exit. The client clears previews, mapped headers and private file selection on denial/exit, ignores inactive callbacks, and refuses a mapped-category preview when the backend does not confirm category support.
 
-Full API253 has251 passes/two optional integration skips; staff94/types/build, OpenAPI and fresh254 core/legacy upgrade/RLS/concurrency/auth pass. Populated253 preservation compares prior data, table/RLS/policy, routine identity/ACL/owner and all unchanged bodies. Exact-head and actual post-merge CI remain required. Known earlier harness failures (original parameter name, timestamp fixture/JSON operator precedence, missing encryption-key fixture, hidden import panel and exact composed-label selector) were corrected without weakening business assertions. No preview, production or Phase9 acceptance.
+Full API253 has251 passes/two optional integration skips; staff94/types/build, OpenAPI and fresh254 core/legacy upgrade/RLS/concurrency/auth pass. Populated253 preservation compares prior data, table/RLS/policy, routine identity/ACL/owner and all unchanged bodies. All five exact-head and actual post-merge checks passed; receipts and the retained initial post-merge timeout are in PROJECT_STATE/archive. Known earlier harness failures (original parameter name, timestamp fixture/JSON operator precedence, missing encryption-key fixture, hidden import panel and exact composed-label selector) were corrected without weakening business assertions. No preview, production or Phase9 acceptance.
