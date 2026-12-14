@@ -15003,12 +15003,13 @@ components:
       type: object
       additionalProperties: false
       required: [firstName, lastName]
-      description: "Map each name field to a distinct one-based source column."
+      description: "Map name fields and an optional exact existing category code to distinct one-based source columns. Categories are reviewed and applied only to newly linked roster records; blank cells remain unassigned."
       properties:
         firstName: { type: integer, minimum: 1, maximum: 64 }
         lastName: { type: integer, minimum: 1, maximum: 64 }
         displayName: { type: integer, minimum: 1, maximum: 64 }
         preferredName: { type: integer, minimum: 1, maximum: 64 }
+        categoryCode: { type: integer, minimum: 1, maximum: 64 }
     GuestImportColumnsEnvelope:
       type: object
       required: [data]
@@ -15089,6 +15090,7 @@ components:
           required: [batchId, importedCount, skippedCount]
           properties:
             batchId: { type: string, format: uuid }
+            categorizedRows: { type: integer, minimum: 0, maximum: 500 }
             importedCount: { type: integer, minimum: 1, maximum: 500 }
             skippedCount: { type: integer, minimum: 0, maximum: 499 }
     GuestImportReportEnvelope:
@@ -15113,7 +15115,7 @@ components:
                   duplicateCount: { type: integer, minimum: 0, maximum: 20 }
                   errors:
                     type: array
-                    items: { type: string, enum: [column_count, name_required, name_invalid, duplicate_in_file, cell_not_text, reference_invalid, reference_unmatched, reference_unavailable] }
+                    items: { type: string, enum: [column_count, name_required, name_invalid, duplicate_in_file, cell_not_text, reference_invalid, reference_unmatched, reference_unavailable, category_invalid, category_unknown, category_retired] }
     GuestImportPreviewEnvelope:
       type: object
       required: [data]
@@ -15125,6 +15127,7 @@ components:
             batchId: { type: string, format: uuid }
             matchingSource: { type: [string, 'null'] }
             canCreateReferences: { type: boolean }
+            categoryMapping: { type: boolean }
             rows:
               type: array
               maxItems: 500
@@ -15134,6 +15137,15 @@ components:
                 properties:
                   rowNumber: { type: integer, minimum: 2 }
                   sourceReference: { type: string, maxLength: 128 }
+                  sourceCategoryCode: { type: [string, 'null'] }
+                  category:
+                    type: [object, 'null']
+                    additionalProperties: false
+                    required: [categoryId, code, label]
+                    properties:
+                      categoryId: { type: string, format: uuid }
+                      code: { type: string, pattern: '^[A-Z0-9][A-Z0-9_-]{0,39}$' }
+                      label: { type: string, minLength: 1, maxLength: 120 }
                   duplicateCount: { type: integer, minimum: 0, maximum: 20 }
                   matches:
                     type: array
@@ -15173,7 +15185,7 @@ components:
                               proposed: { type: string }
                   errors:
                     type: array
-                    items: { type: string, enum: [column_count, name_required, name_invalid, duplicate_in_file, cell_not_text, reference_invalid, reference_unmatched, reference_unavailable] }
+                    items: { type: string, enum: [column_count, name_required, name_invalid, duplicate_in_file, cell_not_text, reference_invalid, reference_unmatched, reference_unavailable, category_invalid, category_unknown, category_retired] }
                   names:
                     type: object
                     required: [firstName, lastName, displayName, preferredName]

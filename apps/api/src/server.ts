@@ -1282,6 +1282,9 @@ function databaseError(error: unknown): ApiError {
   const code = typeof error === "object" && error !== null && "code" in error
     ? String((error as { code?: unknown }).code ?? "") : "";
   switch (code) {
+    case "P2541": return new ApiError(409, "GUEST_IMPORT_CATEGORY_CHANGED", "A reviewed category changed. Prepare a new import preview.");
+    case "P2542": return new ApiError(409, "GUEST_IMPORT_EXISTING_CATEGORY_REVIEW_REQUIRED", "Edit an existing roster category separately before importing this row.");
+    case "P2543": return new ApiError(409, "GUEST_IMPORT_CATEGORY_SNAPSHOT_INVALID", "The category import review is unavailable. Prepare a new preview.");
     case "P2531": return new ApiError(409, "OPERATIONAL_ROLE_REVIEW_CHANGED", "The assignment changed. Review its current choices again.");
     case "P2532": return new ApiError(409, "OPERATIONAL_ROLE_REQUEST_REUSED", "This request key already records different operational role choices.");
     case "P2533": return new ApiError(409, "OPERATIONAL_ROLE_EXPIRY_CEILING", "The requested expiry exceeds your current delegation authority.");
@@ -5706,7 +5709,7 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
   const guestImportColumn = { type: "integer", minimum: 1, maximum: guestImportMaxColumns };
   const guestImportMapping = {
     type: "object", additionalProperties: false, required: ["firstName", "lastName"],
-    properties: { firstName: guestImportColumn, lastName: guestImportColumn, displayName: guestImportColumn, preferredName: guestImportColumn },
+    properties: { firstName: guestImportColumn, lastName: guestImportColumn, displayName: guestImportColumn, preferredName: guestImportColumn, categoryCode: guestImportColumn },
   };
 
   type GuestImportReferenceMatch = { source: string; column: number };
@@ -5718,7 +5721,31 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
       properties: { source: { type: "string", pattern: sourceCodePattern }, column: guestImportColumn },
     },
   };
-  type StagedImportNames = ImportNames & { sourceReference?: string };
+  type StagedImportNames = ImportNames & { sourceReference?: string; categoryCode?: string | null };
+  function validateCategoryImportRequest(body: unknown): void {
+    if (!body || typeof body !== "object" || Array.isArray(body)) return;
+    const record = body as Record<string, unknown>, mapping = record.mapping;
+    if (!mapping || typeof mapping !== "object" || Array.isArray(mapping) || !Object.hasOwn(mapping, "categoryCode")) return;
+    const choices = mapping as Record<string, unknown>;
+    if (Object.keys(choices).some(key => !["firstName", "lastName", "displayName", "preferredName", "categoryCode"].includes(key))
+      || Object.values(choices).some(value => typeof value !== "number" || !Number.isInteger(value))
+      || Object.keys(record).some(key => !["csv", "xlsx", "sheetIndex", "headerRow", "mapping", "referenceMatch"].includes(key))
+      || (record.csv !== undefined && typeof record.csv !== "string") || (record.xlsx !== undefined && typeof record.xlsx !== "string")
+      || [record.sheetIndex, record.headerRow].some(value => value !== undefined && (typeof value !== "number" || !Number.isInteger(value)))) {
+      throw new ApiError(400, "VALIDATION_FAILED", "Category imports require exact typed column choices.");
+    }
+    if (record.referenceMatch !== undefined) {
+      const reference = record.referenceMatch as Record<string, unknown> | null;
+      if (!reference || typeof reference !== "object" || Array.isArray(reference) || Object.keys(reference).length !== 2
+        || typeof reference.source !== "string" || typeof reference.column !== "number" || !Number.isInteger(reference.column)) {
+        throw new ApiError(400, "VALIDATION_FAILED", "Select an exact typed reference mapping.");
+      }
+    }
+  }
+  function categoryImportSession(principal: StaffPrincipal): string {
+    if (!principal.sessionId || !isUuid(principal.sessionId)) throw new ApiError(401, "UNAUTHENTICATED", "Sign in again to import guest categories.");
+    return principal.sessionId;
+  }
 
   async function readGuestImportSource<T>(read: () => T | Promise<T>): Promise<T> {
     try {
@@ -5737,6 +5764,8 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
     { mapping, referenceMatch }: GuestImportMappingOptions,
   ) {
     const principal = registryPrincipal(request);
+    const categoryMode = mapping?.categoryCode !== undefined;
+    const session = categoryMode ? categoryImportSession(principal) : null;
     const matching = referenceMatch ? { ...referenceMatch, source: referenceMatch.source.toUpperCase() } : undefined;
     if (matching && !mapping) {
       throw new ApiError(422, "GUEST_IMPORT_MAPPING_INVALID", "Map guest name columns and the reference column before matching by reference.");
@@ -5750,6 +5779,7 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
     const args = [principal.organizationId, eventId, principal.membershipId];
     const authorize = async (client: PoolClient) => {
       await client.query("SELECT eogp.assert_guest_import_permission($1::uuid,$2::uuid,$3::uuid)", args);
+      if (categoryMode) await client.query("SELECT eogp.assert_guest_import_category_session($1::uuid,$2::uuid,$3::uuid,NULL::uuid,$4::uuid)", [...args, session]);
       if (matching) await client.query("SELECT eogp.assert_guest_reference_permission($1::uuid,$2::uuid,false)",
         [principal.organizationId, principal.membershipId]);
     };
@@ -5758,20 +5788,24 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
         ...(matching ? { referenceMatch: matching } : {}) }, async (client) => {
         if (worksheet || mapping) await authorize(client);
         const rows = await readGuestImportSource(parseRows);
-        const encryptedRows = rows.map(({ rowNumber, source, names, errors, sourceReference }) => {
+        const encryptedRows = rows.map(({ rowNumber, source, names, errors, sourceReference, categoryCode }) => {
           const reference = sourceReference && !errors.includes("reference_invalid") ? sourceReference : undefined;
           return {
-            rowNumber, errors, firstName: names.firstName, lastName: names.lastName,
+            rowNumber, errors, ...(categoryMode ? { categoryCode: categoryCode ?? null } : {}), firstName: names.firstName, lastName: names.lastName,
             ...(matching && reference && !errors.length
               ? { referenceFingerprint: sourceReferenceFingerprint(principal.organizationId, matching.source, reference) } : {}),
             sourceCiphertext: encryptContactValue(JSON.stringify(source), key, context).toString("base64"),
-            namesCiphertext: encryptContactValue(JSON.stringify(reference ? { ...names, sourceReference: reference } : names), key, context)
+            namesCiphertext: encryptContactValue(JSON.stringify({ ...names, ...(reference ? { sourceReference: reference } : {}), ...(categoryMode ? { categoryCode: categoryCode ?? null } : {}) }), key, context)
               .toString("base64"),
           };
         });
         const input = [...args, sourceHash, JSON.stringify(encryptedRows)];
         let result;
-        if (matching) {
+        if (categoryMode) {
+          result = await client.query<ResultRow>(
+            "SELECT eogp.prepare_category_guest_import_preview($1::uuid,$2::uuid,$3::uuid,$4::text,$5::jsonb,$6::jsonb,$7::integer,$8::integer,$9::text,$10::integer,$11::uuid) AS result",
+            [...input, JSON.stringify(mapping), worksheet?.sheetIndex ?? null, worksheet?.headerRow ?? null, matching?.source ?? null, matching?.column ?? null, session]);
+        } else if (matching) {
           result = await client.query<ResultRow>(
             "SELECT eogp.prepare_reference_guest_import_preview($1::uuid,$2::uuid,$3::uuid,$4::text,$5::jsonb,$6::jsonb,$7::integer,$8::integer,$9::text,$10::integer) AS result",
             [...input, JSON.stringify(mapping), worksheet?.sheetIndex ?? null, worksheet?.headerRow ?? null, matching.source, matching.column]);
@@ -5788,11 +5822,12 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
             "SELECT eogp.prepare_guest_import_preview($1::uuid,$2::uuid,$3::uuid,$4::text,$5::jsonb) AS result", input);
         }
         return (result.rows[0]?.result ?? {}) as Record<string, unknown>;
-      }, async (client) => { await authorize(client); });
+      }, authorize, 201, categoryMode ? authorize : undefined);
   }
 
   const guestImportCsvField = { type: "string", minLength: 1, maxLength: 65536 };
   server.post<{ Params: { eventId: string }; Body: { csv: string } & GuestImportMappingOptions }>("/events/:eventId/guest-imports", {
+    preValidation: async request => { validateCategoryImportRequest(request.body); },
     bodyLimit: 256 * 1024,
     schema: {
       params: participationEventParams, headers: idempotencyHeaders,
@@ -5853,6 +5888,7 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
     ) }))));
 
   server.post<{ Params: { eventId: string }; Body: WorkbookPreview & GuestImportMappingOptions }>("/events/:eventId/guest-imports/xlsx", {
+    preValidation: async request => { validateCategoryImportRequest(request.body); },
     bodyLimit: workbookBodyLimit,
     schema: {
       params: participationEventParams, headers: idempotencyHeaders,
@@ -5881,13 +5917,14 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
     const principal = registryPrincipal(request);
     const key = guestImportKey();
     return withRegistryRead(reply, principal,
-      "SELECT eogp.read_guest_import_preview($1::uuid,$3::uuid,$2::uuid,$4::uuid) AS result",
-      [request.params.eventId, request.params.batchId],
+      "SELECT eogp.read_guest_import_preview($1::uuid,$3::uuid,$2::uuid,$4::uuid,$5::uuid) AS result",
+      [request.params.eventId, request.params.batchId, principal.sessionId ?? null],
       (value) => {
         const preview = value as {
           batchId: string;
           matchingSource: string | null;
           canCreateReferences: boolean;
+          categoryMapping?: boolean;
           rows: {
             rowNumber: number; namesCiphertext: string; errors: string[]; duplicateCount: number;
             matches: ImportMatch[];
@@ -5898,13 +5935,15 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
           batchId: preview.batchId,
           matchingSource: preview.matchingSource,
           canCreateReferences: preview.canCreateReferences,
+          ...(preview.categoryMapping ? { categoryMapping: true } : {}),
           rows: preview.rows.map(({ namesCiphertext, updateMatches, ...row }) => {
-            const { sourceReference, ...names } = JSON.parse(decryptContactValue(Buffer.from(namesCiphertext, "base64"), key,
+            const { sourceReference, categoryCode, ...names } = JSON.parse(decryptContactValue(Buffer.from(namesCiphertext, "base64"), key,
               { organizationId: principal.organizationId, contactKind: "other" })) as StagedImportNames;
             return {
               ...row,
               names,
               ...(sourceReference !== undefined ? { sourceReference } : {}),
+              ...(preview.categoryMapping ? { sourceCategoryCode: categoryCode ?? null } : {}),
               updateMatches: updateMatches.flatMap((match) => {
                 const changes = importNameFields.flatMap((field) => {
                   const proposed = names[field];
@@ -5982,15 +6021,21 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
       ...(updates.length ? { updates } : {}),
       ...(newReferenceRows.length ? { newReferenceRows } : {}),
     };
+    const authorize = async (client: PoolClient) => {
+      await client.query("SELECT eogp.assert_guest_import_batch_permission($1::uuid,$2::uuid,$3::uuid,$4::uuid)", args);
+      await client.query("SELECT eogp.assert_guest_import_category_session($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid)", [...args, principal.sessionId ?? null]);
+      if (newReferenceRows.length) await client.query("SELECT eogp.assert_guest_reference_permission($1::uuid,$2::uuid,true)", [principal.organizationId, principal.membershipId]);
+    };
     return withCommand(request, reply.header("cache-control", "no-store, private"),
       "guest.import.commit", commandBody, async (client) => {
+        await client.query("SELECT eogp.assert_guest_import_category_session($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid)", [...args, principal.sessionId ?? null]);
         const input = await client.query<ResultRow>(
           "SELECT eogp.guest_import_commit_input($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::integer[],$6::integer[]) AS result", [...args, explicitRows, newReferenceRows],
         );
         const encrypted = input.rows[0]?.result as { rowNumber: number; namesCiphertext: string }[];
         const stagedReferences = new Map<number, string>();
         const rows = encrypted.map((row) => {
-          const { sourceReference, ...names } = JSON.parse(decryptContactValue(Buffer.from(row.namesCiphertext, "base64"), key,
+          const { sourceReference, categoryCode: _categoryCode, ...names } = JSON.parse(decryptContactValue(Buffer.from(row.namesCiphertext, "base64"), key,
             { organizationId: principal.organizationId, contactKind: "other" })) as StagedImportNames;
           if (sourceReference !== undefined) stagedReferences.set(row.rowNumber, sourceReference);
           return { ...row, names };
@@ -6017,13 +6062,7 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
           [...args, JSON.stringify(rows), JSON.stringify(reuse), distinctProfileRows, JSON.stringify(updates), JSON.stringify(referenceCreations)],
         );
         return (result.rows[0]?.result ?? {}) as Record<string, unknown>;
-      }, async (client) => {
-        await client.query("SELECT eogp.assert_guest_import_batch_permission($1::uuid,$2::uuid,$3::uuid,$4::uuid)", args);
-        if (newReferenceRows.length) {
-          await client.query("SELECT eogp.assert_guest_reference_permission($1::uuid,$2::uuid,true)",
-            [principal.organizationId, principal.membershipId]);
-        }
-      }, 200);
+      }, authorize, 200, authorize);
   });
 
   type GuestListFilter = { status?: "eligible" | "waitlisted" | "withdrawn" | "cancelled" | "ineligible"; category?: string; tagId?: string; groupId?: string };

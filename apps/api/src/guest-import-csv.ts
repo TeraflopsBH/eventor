@@ -1,7 +1,7 @@
 import { parse } from "csv-parse/sync";
 import { guestImportMaxColumns, mappedGuestColumns, previewColumnLabel, sourceReferencePattern, type GuestImportColumn, type GuestImportColumnMapping } from "./guest-import-column-map.js";
 
-const supportedHeaders = ["first_name", "last_name", "display_name", "preferred_name", "source_reference"] as const;
+const supportedHeaders = ["first_name", "last_name", "display_name", "preferred_name", "source_reference", "category_code"] as const;
 const maxBytes = 64 * 1024;
 const maxRows = 500;
 const validSourceReference = new RegExp(sourceReferencePattern);
@@ -18,6 +18,7 @@ export interface GuestImportRow {
   source: string[];
   names: ImportNames;
   sourceReference?: string;
+  categoryCode?: string | null;
   errors: string[];
 }
 
@@ -62,17 +63,18 @@ export function parseGuestImportCsv(
       rowNumber: index + 2,
       source: indices.map((column) => source[column - 1] ?? ""),
       errors: source.length === available.length ? [] : ["column_count"],
-    })), referenceColumn !== undefined);
+    })), referenceColumn !== undefined, mapping.categoryCode !== undefined);
   }
   return validateGuestImportRecords(header, body.map((source, index) => ({ rowNumber: index + 2, source, errors: [] })));
 }
 
 export function validateGuestImportRecords(
-  header: string[] | undefined, body: GuestImportRecord[], referenceMode = false,
+  header: string[] | undefined, body: GuestImportRecord[], referenceMode = false, categoryMode = false,
 ): GuestImportRow[] {
   if (!header || new Set(header).size !== header.length ||
       !["first_name", "last_name"].every((name) => header.includes(name)) ||
       header.includes("source_reference") !== referenceMode ||
+      header.includes("category_code") !== categoryMode ||
       header.some((name) => !supportedHeaders.some((supported) => supported === name))) {
     throw new GuestImportCsvError("Use first_name and last_name headers, with optional display_name and preferred_name.");
   }
@@ -97,7 +99,7 @@ export function validateGuestImportRecords(
     }
     const sourceReference = referenceMode ? field("source_reference") : undefined;
     if (sourceReference !== undefined && !validSourceReference.test(sourceReference)) errors.push("reference_invalid");
-    const row = { rowNumber, source, names, ...(sourceReference !== undefined ? { sourceReference } : {}), errors };
+    const row = { rowNumber, source, names, ...(categoryMode ? { categoryCode: field("category_code") || null } : {}), ...(sourceReference !== undefined ? { sourceReference } : {}), errors };
     if (errors.length === 0) {
       const key = sourceReference ?? JSON.stringify([names.firstName.toLowerCase(), names.lastName.toLowerCase()]);
       const matches = byMatchKey.get(key) ?? [];

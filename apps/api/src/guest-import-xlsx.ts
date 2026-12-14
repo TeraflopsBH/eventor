@@ -249,7 +249,7 @@ export async function parseGuestWorkbook(
       const values = mapping ? selected : [...cells.values()];
       const errors = values.some((cell) => cell?.invalid) ? ["cell_not_text"] : [];
       return { rowNumber, source, errors };
-    }), referenceColumn !== undefined);
+    }), referenceColumn !== undefined, mapping?.categoryCode !== undefined);
   } catch (error) {
     if (error instanceof GuestImportCsvError) throw new GuestImportWorkbookError(error.message);
     throw error;

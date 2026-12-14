@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { api, ApiError, type GuestImportColumn, type GuestImportColumnMapping, type GuestImportCommit, type GuestImportPreview, type GuestImportReferenceMatch } from "../../api";
 import { formatApiError } from "../../i18n/api-errors";
@@ -9,6 +9,8 @@ const props = defineProps<{ eventId: string }>();
 const emit = defineEmits<{ committed: [] }>();
 const { t } = useI18n();
 const file = ref<File | null>(null);
+const fileInput = ref<HTMLInputElement | null>(null);
+let active = true;
 const isWorkbook = computed(() => file.value?.name.toLowerCase().endsWith(".xlsx") ?? false);
 const workbook = ref<{ xlsx: string; sheets: { index: number; name: string }[] } | null>(null);
 const sheetIndex = ref(1);
@@ -16,9 +18,10 @@ const headerRow = ref(1);
 const columnFields = [
   { field: "firstName", header: "first_name", required: true }, { field: "lastName", header: "last_name", required: true },
   { field: "displayName", header: "display_name", required: false }, { field: "preferredName", header: "preferred_name", required: false },
+  { field: "categoryCode", header: "category_code", required: false },
 ] as const;
 const sourceColumns = ref<GuestImportColumn[]>([]);
-const choices = ref<Record<keyof GuestImportColumnMapping, number | null>>({ firstName: null, lastName: null, displayName: null, preferredName: null });
+const choices = ref<Record<keyof GuestImportColumnMapping, number | null>>({ firstName: null, lastName: null, displayName: null, preferredName: null, categoryCode: null });
 const matchReferences = ref(false);
 const matchingSource = ref("");
 const referenceColumn = ref<number | null>(null);
@@ -30,10 +33,10 @@ const referenceMatch = computed<GuestImportReferenceMatch | undefined>(() => {
   return { source, column };
 });
 const columnMapping = computed<GuestImportColumnMapping | undefined>(() => {
-  const { firstName, lastName, displayName, preferredName } = choices.value;
+  const { firstName, lastName, displayName, preferredName, categoryCode } = choices.value;
   const selected = Object.values(choices.value).filter((index) => index !== null);
   if (!firstName || !lastName || new Set(selected).size !== selected.length) return undefined;
-  return { firstName, lastName, ...(displayName ? { displayName } : {}), ...(preferredName ? { preferredName } : {}) };
+  return { firstName, lastName, ...(displayName ? { displayName } : {}), ...(preferredName ? { preferredName } : {}), ...(categoryCode ? { categoryCode } : {}) };
 });
 const preview = ref<GuestImportPreview | null>(null);
 const error = ref("");
@@ -73,8 +76,15 @@ function clearMapping(): void {
   matchReferences.value = false;
   matchingSource.value = "";
   referenceColumn.value = null;
-  choices.value = { firstName: null, lastName: null, displayName: null, preferredName: null };
+  choices.value = { firstName: null, lastName: null, displayName: null, preferredName: null, categoryCode: null };
   clearPreview();
+}
+
+function discardPrivateImport(): void {
+  file.value = null;
+  workbook.value = null;
+  if (fileInput.value) fileInput.value.value = "";
+  clearMapping();
 }
 
 function selectFile(event: Event): void {
@@ -116,6 +126,8 @@ async function decodeCsv(input: File): Promise<string | null> {
 }
 
 function reportPreviewError(failure: unknown): void {
+  if (!active) return;
+  if (failure instanceof ApiError && [401, 403].includes(failure.status)) discardPrivateImport();
   if (failure instanceof ApiError && failure.code === "GUEST_IMPORT_XLSX_INVALID") {
     error.value = t("eventGuests.import.invalidWorkbook");
   } else if (failure instanceof ApiError && failure.code === "GUEST_IMPORT_CSV_INVALID") {
@@ -128,6 +140,7 @@ function reportPreviewError(failure: unknown): void {
 }
 
 async function inspectColumns(): Promise<void> {
+  if (!active || busy.value) return;
   const input = importFile();
   if (!input || (isWorkbook.value && !workbook.value)) return;
   if (workbook.value && (!Number.isInteger(headerRow.value) || headerRow.value < 1 || headerRow.value > 1048575)) {
@@ -139,11 +152,15 @@ async function inspectColumns(): Promise<void> {
   try {
     const source = workbook.value;
     if (source) {
-      sourceColumns.value = (await api.inspectGuestWorkbookColumns(props.eventId, source.xlsx, sheetIndex.value, headerRow.value)).data.columns;
+      const result = await api.inspectGuestWorkbookColumns(props.eventId, source.xlsx, sheetIndex.value, headerRow.value);
+      if (!active) return;
+      sourceColumns.value = result.data.columns;
     } else {
       const csv = await decodeCsv(input);
-      if (csv === null) return;
-      sourceColumns.value = (await api.inspectGuestCsvColumns(props.eventId, csv)).data.columns;
+      if (!active || csv === null) return;
+      const result = await api.inspectGuestCsvColumns(props.eventId, csv);
+      if (!active) return;
+      sourceColumns.value = result.data.columns;
     }
     for (const { field, header } of columnFields) {
       choices.value[field] = sourceColumns.value.find(({ label }) => label.toLowerCase().replace(/[\s-]+/g, "_") === header)?.index ?? null;
@@ -151,11 +168,12 @@ async function inspectColumns(): Promise<void> {
   } catch (failure) {
     reportPreviewError(failure);
   } finally {
-    busy.value = false;
+    if (active) busy.value = false;
   }
 }
 
 async function prepare(): Promise<void> {
+  if (!active || busy.value) return;
   const input = importFile();
   if (!input) return;
   const mapping = columnMapping.value;
@@ -177,7 +195,9 @@ async function prepare(): Promise<void> {
     if (isWorkbook.value) {
       if (!workbook.value) {
         const xlsx = await encodeWorkbook(input);
+        if (!active) return;
         const { data } = await api.inspectGuestWorkbook(props.eventId, xlsx);
+        if (!active) return;
         workbook.value = { xlsx, sheets: data.sheets };
         sheetIndex.value = data.sheets[0]!.index;
         return;
@@ -186,18 +206,26 @@ async function prepare(): Promise<void> {
       batchId = data.batchId;
     } else {
       const csv = await decodeCsv(input);
-      if (csv === null) return;
+      if (!active || csv === null) return;
       const { data } = await api.prepareGuestImportPreview(props.eventId, csv, mapping, reference);
       batchId = data.batchId;
     }
-    preview.value = (await api.getGuestImportPreview(props.eventId, batchId)).data;
+    if (!active) return;
+    const result = await api.getGuestImportPreview(props.eventId, batchId);
+    if (!active) return;
+    if (mapping?.categoryCode !== undefined && result.data.categoryMapping !== true) {
+      error.value = t("eventGuests.import.categoryUnavailable");
+      return;
+    }
+    preview.value = result.data;
   } catch (failure) {
     reportPreviewError(failure);
   } finally {
-    busy.value = false;
+    if (active) busy.value = false;
   }
 }
 async function commit(): Promise<void> {
+  if (!active || busy.value) return;
   const batch = preview.value;
   const distinct = distinctProfileRows.value;
   const profileUpdates = updates.value;
@@ -208,39 +236,49 @@ async function commit(): Promise<void> {
   const message = t(confirmation, {
     created: cleanCount.value + distinct.length + references.length, reused: reuse.value.length,
     updated: profileUpdates.length, distinct: distinct.length,
-  });
+  }) + (batch?.categoryMapping ? " " + t("eventGuests.import.confirmCategories") : "");
   if (!batch || !importCount.value || !window.confirm(message)) return;
   busy.value = true;
   error.value = "";
   try {
-    committed.value = (await api.commitGuestImport(props.eventId, batch.batchId, reuse.value, distinct, profileUpdates, references)).data;
+    const result = await api.commitGuestImport(props.eventId, batch.batchId, reuse.value, distinct, profileUpdates, references);
+    if (!active) return;
+    committed.value = result.data;
     emit("committed");
   } catch (failure) {
+    if (!active) return;
+    if (failure instanceof ApiError && [401, 403].includes(failure.status)) discardPrivateImport();
+    else if (failure instanceof ApiError && (failure.status === 412 || ["GUEST_IMPORT_CATEGORY_CHANGED", "GUEST_IMPORT_CATEGORY_SNAPSHOT_INVALID"].includes(failure.code))) clearPreview();
     error.value = failure instanceof ApiError
       ? (failure.status === 412 ? t("eventGuests.import.refreshPreview") : formatApiError(failure, t))
       : t("eventGuests.import.commitFailed");
   } finally {
-    busy.value = false;
+    if (active) busy.value = false;
   }
 }
 
 async function downloadReport(): Promise<void> {
+  if (!active || busy.value) return;
   if (!preview.value) return;
   busy.value = true;
   error.value = "";
   try {
     const { data: report } = await api.getGuestImportReport(props.eventId, preview.value.batchId);
+    if (!active) return;
     const csv = formatGuestCsv([
       ["preview_row", "outcome", "issues", "possible_registry_matches"],
       ...report.rows.map((row) => [row.rowNumber, row.outcome, row.errors.join("|"), row.duplicateCount]),
     ]);
     downloadGuestCsv(`guest-import-${report.state === "ready" ? "preview" : "result"}-${report.batchId}.csv`, csv);
   } catch (failure) {
+    if (!active) return;
+    if (failure instanceof ApiError && [401, 403].includes(failure.status)) discardPrivateImport();
     error.value = failure instanceof ApiError ? formatApiError(failure, t) : t("eventGuests.import.reportFailed");
   } finally {
-    busy.value = false;
+    if (active) busy.value = false;
   }
 }
+onBeforeUnmount(() => { active = false; discardPrivateImport(); });
 </script>
 
 <template>
@@ -249,7 +287,7 @@ async function downloadReport(): Promise<void> {
     <p>{{ t("eventGuests.import.instructions") }}</p>
     <form @submit.prevent="prepare">
       <label for="guest-import-file">{{ t("eventGuests.import.file") }}</label>
-      <input id="guest-import-file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      <input id="guest-import-file" ref="fileInput" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         :disabled="busy" @change="selectFile">
       <template v-if="workbook">
         <label for="guest-import-sheet">{{ t("eventGuests.import.worksheet") }}</label>
@@ -265,7 +303,7 @@ async function downloadReport(): Promise<void> {
       <fieldset v-if="sourceColumns.length" :disabled="busy">
         <legend>{{ t("eventGuests.import.mapColumns") }}</legend>
         <div v-for="{ field, required } in columnFields" :key="field">
-          <label :for="`guest-import-column-${field}`">{{ t(`registry.${field}`) }}</label>
+          <label :for="`guest-import-column-${field}`">{{ t(field === "categoryCode" ? "eventGuests.import.categoryColumn" : `registry.${field}`) }}</label>
           <select :id="`guest-import-column-${field}`" v-model="choices[field]" @change="clearPreview">
             <option :value="null" :disabled="required">{{ t(required ? "eventGuests.import.chooseColumn" : "eventGuests.import.blankColumn") }}</option>
             <option v-for="column in sourceColumns" :key="column.index" :value="column.index">
@@ -273,6 +311,7 @@ async function downloadReport(): Promise<void> {
             </option>
           </select>
         </div>
+        <p>{{ t("eventGuests.import.categoryHelp") }}</p>
         <label>
           <input v-model="matchReferences" type="checkbox" @change="clearPreview">
           {{ t("eventGuests.import.matchReferences") }}
@@ -302,16 +341,18 @@ async function downloadReport(): Promise<void> {
     <p v-if="error" class="form-error" role="alert">{{ error }}</p>
     <template v-if="preview">
       <p v-if="committed" role="status">{{ t("eventGuests.import.committed", { imported: committed.importedCount, skipped: committed.skippedCount }) }}</p>
+      <p v-if="committed?.categorizedRows !== undefined" role="status">{{ t("eventGuests.import.categorized", { count: committed.categorizedRows }) }}</p>
       <template v-else>
         <p role="status">{{ t("eventGuests.import.ready", { count: preview.rows.length }) }}</p>
       </template>
-      <div class="table-scroll">
+      <div class="table-scroll" tabindex="0" :aria-label="t('eventGuests.import.preview')">
         <table class="data-table">
           <thead><tr>
             <th scope="col">{{ t("eventGuests.import.row") }}</th>
             <th scope="col">{{ t("registry.firstName") }}</th>
             <th scope="col">{{ t("registry.lastName") }}</th>
             <th v-if="preview.matchingSource" scope="col">{{ t("registry.references.value") }}</th>
+            <th v-if="preview.categoryMapping" scope="col">{{ t("eventGuests.import.categoryColumn") }}</th>
             <th scope="col">{{ t("eventGuests.import.review") }}</th>
           </tr></thead>
           <tbody>
@@ -320,6 +361,10 @@ async function downloadReport(): Promise<void> {
               <td>{{ row.names.firstName }}</td>
               <td>{{ row.names.lastName }}</td>
               <td v-if="preview.matchingSource">{{ row.sourceReference ?? "—" }}</td>
+              <td v-if="preview.categoryMapping">
+                <template v-if="row.category">{{ row.category.label }} ({{ row.category.code }})</template>
+                <template v-else>{{ row.sourceCategoryCode || t("eventGuests.import.noCategory") }}</template>
+              </td>
               <td><ul v-if="row.errors.length || row.duplicateCount">
                 <li v-for="issue in row.errors" :key="issue">
                   {{ t(issue === "duplicate_in_file" && preview.matchingSource ? "eventGuests.import.repeatedReference" : `eventGuests.import.issue.${issue}`) }}
@@ -341,13 +386,15 @@ async function downloadReport(): Promise<void> {
                     <option v-for="match in row.matches" :key="match.personId" :value="match.personId">
                       {{ [...new Set([match.name, match.displayName, match.preferredName].filter(Boolean))].join(" · ") }}
                     </option>
-                    <option v-for="match in row.updateMatches" :key="updateChoice(match.personId)" :value="updateChoice(match.personId)">
+                    <option v-for="match in row.updateMatches" :key="updateChoice(match.personId)" :value="updateChoice(match.personId)"
+                      :disabled="!!row.category && match.onEvent">
                       {{ t(match.onEvent ? "eventGuests.import.updateMatch" : "eventGuests.import.updateAndLinkMatch", {
                         name: [...new Set([match.name, match.displayName, match.preferredName].filter(Boolean))].join(" · "),
                       }) }}
                     </option>
                     <option v-if="!preview.matchingSource" :value="separateProfileChoice">{{ t("eventGuests.import.createSeparate") }}</option>
                   </select>
+                  <p v-if="row.category && row.updateMatches.some(match => match.onEvent)" class="muted">{{ t("eventGuests.import.existingCategoryHelp") }}</p>
                   <template v-if="selectedUpdates[row.rowNumber]">
                     <ul>
                       <li v-for="change in selectedUpdates[row.rowNumber]?.changes" :key="change.field">
@@ -384,6 +431,9 @@ async function downloadReport(): Promise<void> {
 </template>
 
 <style scoped>
-.guest-import { display: grid; gap: 0.75rem; margin-top: 1rem; }
+.guest-import { min-inline-size:0; display: grid; gap: 0.75rem; margin-top: 1rem; }
+.table-scroll { min-inline-size:0; max-inline-size:100%; overflow-x:auto; }
+.table-scroll:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+.data-table { min-inline-size:40rem; }
 .guest-import td { overflow-wrap: anywhere; }
 </style>
