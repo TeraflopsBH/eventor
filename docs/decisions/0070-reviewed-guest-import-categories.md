@@ -1,6 +1,6 @@
 # ADR0070 — Reviewed existing categories in guest imports
 
-- Status: bounded implementation under #104; complete local candidate, integration pending.
+- Status: bounded implementation under #104; PR319 merged, all five exact-head checks passed, actual post-merge verification pending at account transfer.
 - Date: 2026-12-14.
 - Related: existing roster categories/import contracts, ADR0004/0005/0009, #104.
 
@@ -18,7 +18,7 @@ Keep existing public import function identities so cached compatibility calls ca
 
 ## Verification gate
 
-Deliver CSV and XLSX column selection → exact name/category/duplicate preview → reviewed commit → categorized roster/export as one slice. Verify new and reused identities, separate events, blank/unknown/retired/foreign categories, invalid mappings/cells, existing-roster refusal, source/catalogue/authority/session drift, late-audit rollback, concurrent exact retries and preserved legacy paths. Require actual HTTP and Chromium/Firefox, Bosnian/mobile/keyboard, populated253 upgrade preservation and exact-head/post-merge CI. Forward254 remains unpublished/editable until push; SQL1–253 is frozen. No preview/production/PAC activation or final acceptance follows.
+Deliver CSV and XLSX column selection → exact name/category/duplicate preview → reviewed commit → categorized roster/export as one slice. Verify new and reused identities, separate events, blank/unknown/retired/foreign categories, invalid mappings/cells, existing-roster refusal, source/catalogue/authority/session drift, late-audit rollback, concurrent exact retries and preserved legacy paths. Require actual HTTP and Chromium/Firefox, Bosnian/mobile/keyboard, populated253 upgrade preservation and exact-head/post-merge CI. SQL1–254 is published/frozen; new changes require a forward migration. No preview/production/PAC activation or final acceptance follows.
 
 ## Local acceptance evidence — 2026-12-14
 

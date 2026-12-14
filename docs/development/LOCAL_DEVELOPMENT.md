@@ -7,6 +7,8 @@ for release.
 
 ## Resume an interrupted session
 
+For the 2026-12-14 account transfer, follow [ACCOUNT_HANDOVER](ACCOUNT_HANDOVER.md) first: the retained local PostgreSQL donor is schema251 on an isolated native socket, while merged source is schema254. Do not select old Compose configuration or migrate the donor merely to match source. Its private transfer package includes a tested dump and mandatory ACL sidecar.
+
 Start with the checkout and current handoff:
 
 ```bash
