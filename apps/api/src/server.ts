@@ -1,3 +1,4 @@
+import { registerStaffEnrollmentRoutes } from './staff-enrollment-routes.js';
 import { deriveStaffInvitationToken, hashStaffInvitationToken, normalizeStaffInvitationEmail, projectStaffInvitation, projectStaffInvitationList, projectStaffInvitationReview, projectStaffInvitationAcceptance, recoverStaffInvitationLink, StaffInvitationKeyMismatch, staffInvitationRecipientFingerprint, staffInvitationTokenPattern } from "./staff-invitations.js";
 import {projectBookingAmendmentFulfillmentReceipt,projectBookingAmendmentFulfillmentReview} from './booking-amendment-fulfillment.js';
 import { derivePartnerIntroductionToken, hashPartnerIntroductionToken, partnerIntroductionTokenPattern, projectPartnerIntroduction, projectPartnerIntroductionList, recoverPartnerIntroductionLink, projectBookingPartnerIntroductionReview, projectIntroducedCollaborationReceipt, type PartnerIntroductionIntent } from './partner-introductions.js';
@@ -94,6 +95,7 @@ export interface ApiDependencies {
   readonly getCurrentPrincipal?: (principal: StaffPrincipal) => Promise<Record<string, unknown>>;
   readonly updateUserLocale?: (principal: StaffPrincipal, locale: "bs-BA" | "en" | null) => Promise<void>;
   readonly privateFieldEncryptionKey?: Buffer;
+  readonly publicAppBaseUrl?: string;
   readonly contactEncryptionKey?: Buffer;
   readonly bookingCapabilityKey?: Buffer;
   readonly publicInquiryFingerprintKey?: Buffer;
@@ -1483,7 +1485,8 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
       request.method === "GET" &&
       /^\/external\/booking-actions\/cancellation-requests\/[0-9a-f-]{36}$/i.test(pathname)
     );
-    if (publicBookingFormRead || publicBookingInquiryWrite || publicOfferDecision || publicOfferView || publicGuestInvitation || publicExternalBookingAction) {
+    const publicStaffEnrollment = request.method === 'POST' && (pathname === '/public/staff-enrollments/review' || pathname === '/public/staff-enrollments/register');
+    if (publicStaffEnrollment || publicBookingFormRead || publicBookingInquiryWrite || publicOfferDecision || publicOfferView || publicGuestInvitation || publicExternalBookingAction) {
       // Public intake and purpose-bound offer decisions authenticate through their own capability.
       request.staffPrincipal = null;
       return;
@@ -9267,5 +9270,6 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
     },
   );
 
+  registerStaffEnrollmentRoutes(server, dependencies, (status, code, title) => new ApiError(status, code, title));
   return server;
 }

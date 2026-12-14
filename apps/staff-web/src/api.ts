@@ -194,6 +194,21 @@ export interface OrganizationAccessMember {
   grants: OrganizationAccessGrant[];
 }
 
+export interface StaffEnrollment extends StaffMembershipInvitation {
+ locale: "en" | "bs-BA";
+ deliveryStatus: "queued" | "sending" | "submitted" | "failed" | "uncertain" | "cancelled";
+ attemptCount: number;
+ lastFailureCode: string | null;
+}
+export interface StaffEnrollmentList {
+ organizationId: string; deliveryEnabled: boolean; deliveryConfigRevisionId: string | null; publicAddressConfigured: boolean;
+ invitations: (StaffEnrollment & {recipientEmail:string})[]; nextOffset:number|null;
+}
+export interface StaffEnrollmentReview extends StaffMembershipInvitationReview {locale:"en"|"bs-BA"}
+export interface StaffEnrollmentAcceptance extends StaffMembershipInvitationAcceptance {createdAccount:boolean}
+export interface StaffEnrollmentIssue {recipientEmail:string;expiresAt:string;locale:"en"|"bs-BA";deliveryConfigRevisionId:string;replacesInvitationId?:string|null;emailDeliveryConfirmed:true}
+export interface StaffEnrollmentAccept {enrollmentToken:string;reviewFingerprint:string;acceptanceConfirmed:true}
+export interface StaffEnrollmentRegister extends StaffEnrollmentAccept {displayName:string;password:string}
 export interface StaffMembershipInvitation {
   invitationId: string;
   organizationId: string;
@@ -1852,6 +1867,11 @@ export interface GuestImportPreview {
 export interface RegistryLabel {labelId:string;label:string;retired:boolean}
 export interface RegistryPersonLabels {revision:number;canManage:boolean;labels:RegistryLabel[];assignedLabelIds:string[]}
 export const api = {
+  listStaffEnrollments: (organizationId:string,offset=0) => request<Envelope<StaffEnrollmentList>>(`/organizations/${encodeURIComponent(organizationId)}/staff-enrollments?offset=${offset}`),
+  queueStaffEnrollment: (organizationId:string,body:StaffEnrollmentIssue,key:string) => request<Envelope<StaffEnrollment>>(`/organizations/${encodeURIComponent(organizationId)}/staff-enrollments`,{method:"POST",body,idempotent:true,idempotencyKey:key}),
+  reviewStaffEnrollment: (enrollmentToken:string) => request<Envelope<StaffEnrollmentReview>>("/public/staff-enrollments/review",{method:"POST",body:{enrollmentToken},credentials:"omit",skipCsrf:true}),
+  registerStaffEnrollment: (body:StaffEnrollmentRegister,key:string) => request<Envelope<StaffEnrollmentAcceptance>>("/public/staff-enrollments/register",{method:"POST",body,idempotent:true,idempotencyKey:key,credentials:"omit",skipCsrf:true}),
+  acceptExistingStaffEnrollment: (body:StaffEnrollmentAccept,key:string) => request<Envelope<StaffEnrollmentAcceptance>>("/staff-enrollments/accept",{method:"POST",body,idempotent:true,idempotencyKey:key}),
   proposeBookingCollaboration:(bookingId:string,body:{granteeOrganizationId:string;purpose:string;validFrom:string;validUntil:string|null},idempotencyKey?:string)=>request<Envelope<StaffCollaborationGrant>>(`/bookings/${encodeURIComponent(bookingId)}/collaboration-grants`,{method:"POST",idempotent:true,idempotencyKey,body}),
   listPartnerIntroductions:(organizationId:string,offset=0)=>request<Envelope<{organizationId:string;introductions:PartnerIntroduction[];nextOffset:number|null}>>(`/organizations/${encodeURIComponent(organizationId)}/partner-introductions?offset=${offset}`),
   issuePartnerIntroduction:(organizationId:string,body:{expiresAt:string;identitySharingConfirmed:true},idempotencyKey?:string)=>request<Envelope<PartnerIntroductionLink>>(`/organizations/${encodeURIComponent(organizationId)}/partner-introductions`,{method:"POST",idempotent:true,idempotencyKey,body}),

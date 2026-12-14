@@ -394,7 +394,7 @@ jobs:
       - name: Start the built staff web preview for guest browser acceptance
         working-directory: apps/staff-web
         run: |
-          npm run preview -- --host 0.0.0.0 --port 4173 --strictPort > /tmp/eventor-staff-web.log 2>&1 &
+          node node_modules/vite/bin/vite.js preview --host 0.0.0.0 --port 4173 --strictPort > /tmp/eventor-staff-web.log 2>&1 &
           echo $! > /tmp/eventor-staff-web.pid
           for attempt in $(seq 1 30); do
             if curl --fail --silent --show-error --output /dev/null http://localhost:4173/; then
@@ -758,6 +758,9 @@ jobs:
           if [ -f /tmp/eventor-api.pid ]; then
             kill "$(cat /tmp/eventor-api.pid)" 2>/dev/null || true
           fi
+
+      - name: Verify complete isolated email-proven staff onboarding
+        run: bash scripts/dev/check-email-enrollment.sh --synthetic-only --browser
 
       - name: Verify delivery result under forced-RLS owner
         run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -c "SET ROLE eventor_owner" -f tests/database/event_notification_delivery_result_smoke.sql

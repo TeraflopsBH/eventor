@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import StaffEnrollmentPage from './features/staff-invitations/StaffEnrollmentPage.vue';
+import {consumeStaffEnrollment,staffEnrollmentPath,staffEnrollmentResumePath} from './features/staff-invitations/staff-enrollment-link';
 import StaffInvitationPage from "./features/staff-invitations/StaffInvitationPage.vue";
 import { consumeStaffInvitation, staffInvitationPath, staffInvitationResumePath } from "./features/staff-invitations/staff-invitation-link";
 import BookingAmendmentFulfillmentPage from './features/booking-amendment-fulfillment/BookingAmendmentFulfillmentPage.vue';
@@ -52,6 +54,13 @@ const localeOptions: Array<{ value: SupportedLocale; label: string }> = [
   { value: "en", label: "English" },
 ];
 
+const isStaffEnrollmentPage=window.location.pathname.replace(/\/$/,"")===staffEnrollmentPath;
+const privateEnrollment=consumeStaffEnrollment(window.location,window.history);
+const enrollmentToken=ref(privateEnrollment.token),enrollmentInvalid=ref(privateEnrollment.invalid),enrollmentSignIn=ref(false),enrollmentAccepted=ref(false),enrollmentGeneration=ref(0);
+privateEnrollment.token=null;
+function changedEnrollment(){if(!isStaffEnrollmentPage)return;const value=consumeStaffEnrollment(window.location,window.history);enrollmentToken.value=value.token;enrollmentInvalid.value=value.invalid;value.token=null;enrollmentAccepted.value=false;enrollmentSignIn.value=false;enrollmentGeneration.value++;}
+function enrollmentJoined(){enrollmentAccepted.value=true;enrollmentToken.value=null;}
+function enrollmentLogin(){enrollmentSignIn.value=true;void refreshSession();}
 const isStaffInvitationPage = window.location.pathname.replace(/\/$/, "") === staffInvitationPath;
 const privateStaffInvitation = consumeStaffInvitation(window.location, window.history);
 const staffInvitationToken = ref(privateStaffInvitation.token);
@@ -73,8 +82,8 @@ const isPartnerIntroductionPage = window.location.pathname.replace(/\/$/, "") ==
 const privateIntroduction = consumePartnerIntroduction(window.location, window.history);
 const introductionToken = ref(privateIntroduction.token);
 const introductionInvalid = ref(privateIntroduction.invalid);
-function clearPrivateContinuation() { introductionToken.value = null; introductionInvalid.value = false; staffInvitationToken.value = null; staffInvitationInvalid.value = false; }
-function restoredPrivatePage(event: PageTransitionEvent) { if ((isPartnerIntroductionPage || isStaffInvitationPage) && event.persisted) window.location.reload(); }
+function clearPrivateContinuation() { enrollmentToken.value=null;enrollmentInvalid.value=false;enrollmentGeneration.value++; introductionToken.value = null; introductionInvalid.value = false; staffInvitationToken.value = null; staffInvitationInvalid.value = false; }
+function restoredPrivatePage(event: PageTransitionEvent) { if ((isPartnerIntroductionPage || isStaffInvitationPage || isStaffEnrollmentPage) && event.persisted) window.location.reload(); }
 function introductionDenied(failure: import("./api").ApiError) { clearPrivateContinuation(); showError(failure); }
 const fulfillmentPath=window.location.pathname.match(/^\/staff\/booking-offers\/([0-9a-fA-F-]{36})\/fulfillment\/?$/);
 const fulfillmentOfferId=fulfillmentPath?.[1]?.toLowerCase()??null;
@@ -103,7 +112,7 @@ const staffSessionState = useStaffSession({
   translate,
   applyLocale: (value) => { locale.value = value as SupportedLocale; },
   clearPrivateContinuation,
-  organizationSwitchPath:()=>isStaffInvitationPage?(staffInvitationAccepted.value?"/":staffInvitationResumePath(staffInvitationToken.value)):isPartnerIntroductionPage?partnerIntroductionResumePath(introductionToken.value):fulfillmentOfferId?'/staff/booking-offers/'+encodeURIComponent(fulfillmentOfferId)+'/fulfillment'+(approvalIssueId?'?issueId='+encodeURIComponent(approvalIssueId):''):approvalOfferId?'/staff/booking-offers/'+encodeURIComponent(approvalOfferId)+'/approval'+(approvalIssueId?'?issueId='+encodeURIComponent(approvalIssueId):''):'/',
+  organizationSwitchPath:()=>isStaffEnrollmentPage?(enrollmentAccepted.value?"/":staffEnrollmentResumePath(enrollmentToken.value)):isStaffInvitationPage?(staffInvitationAccepted.value?"/":staffInvitationResumePath(staffInvitationToken.value)):isPartnerIntroductionPage?partnerIntroductionResumePath(introductionToken.value):fulfillmentOfferId?'/staff/booking-offers/'+encodeURIComponent(fulfillmentOfferId)+'/fulfillment'+(approvalIssueId?'?issueId='+encodeURIComponent(approvalIssueId):''):approvalOfferId?'/staff/booking-offers/'+encodeURIComponent(approvalOfferId)+'/approval'+(approvalIssueId?'?issueId='+encodeURIComponent(approvalIssueId):''):'/',
   applyWorkspaces: (workspaces) => {
     if (!workspaces.includes(activeTab.value) || activeTab.value === "delivery") activeTab.value = workspaces.find(tab => tab !== "delivery") ?? "settings";
   },
@@ -199,7 +208,7 @@ const organizerEventState = useOrganizerEvents({
 });
 const organizerEventsWorkspace = { ...organizerEventState, busy };
 watch(staffSessionState.loadingSession, (loading) => {
-  if (loading || !principal.value || isPartnerIntroductionPage || isStaffInvitationPage || approvalOfferId || fulfillmentOfferId) return;
+  if (loading || !principal.value || isPartnerIntroductionPage || isStaffInvitationPage || isStaffEnrollmentPage || approvalOfferId || fulfillmentOfferId) return;
   const initialLoad = {
     events: organizerEventState.refresh,
     inquiries: openInquiryWorkspace,
@@ -292,13 +301,14 @@ async function openBookingDraft(): Promise<void> {
 
 
 onMounted(() => {
+  if (isStaffEnrollmentPage) window.addEventListener("hashchange",changedEnrollment);
   if (isStaffInvitationPage) window.addEventListener("hashchange", changedStaffInvitation);
-  if (isPartnerIntroductionPage || isStaffInvitationPage) { window.addEventListener("pagehide", clearPrivateContinuation); window.addEventListener("pageshow", restoredPrivatePage); }
+  if (isPartnerIntroductionPage || isStaffInvitationPage || isStaffEnrollmentPage) { window.addEventListener("pagehide", clearPrivateContinuation); window.addEventListener("pageshow", restoredPrivatePage); }
   if (!isPublicOfferPage && !isPublicBookingFormPage && !isGuestInvitationPage
-      && !isPublicBookingCancellationRequestPage && !isPublicBookingCancellationStatusPage) void refreshSession();
+      && !isPublicBookingCancellationRequestPage && !isPublicBookingCancellationStatusPage && !isStaffEnrollmentPage) void refreshSession();
 });
 
-onBeforeUnmount(() => { clearPrivateContinuation(); window.removeEventListener("hashchange", changedStaffInvitation); window.removeEventListener("pagehide", clearPrivateContinuation); window.removeEventListener("pageshow", restoredPrivatePage); });
+onBeforeUnmount(() => { window.removeEventListener("hashchange",changedEnrollment);clearPrivateContinuation(); window.removeEventListener("hashchange", changedStaffInvitation); window.removeEventListener("pagehide", clearPrivateContinuation); window.removeEventListener("pageshow", restoredPrivatePage); });
 </script>
 
 
@@ -308,8 +318,11 @@ onBeforeUnmount(() => { clearPrivateContinuation(); window.removeEventListener("
   <GuestInvitationPage v-else-if="isGuestInvitationPage" />
   <PublicBookingCancellationPage v-else-if="isPublicBookingCancellationRequestPage" mode="request" />
   <PublicBookingCancellationPage v-else-if="isPublicBookingCancellationStatusPage" mode="status" />
-  <StaffApplicationShell v-else :workspace="staffShellWorkspace" :focused-view="isStaffInvitationPage||isPartnerIntroductionPage||!!approvalOfferId||!!fulfillmentOfferId">
-    <StaffInvitationPage v-if="isStaffInvitationPage && principal" :key="principal.organizationId+principal.membershipId+staffInvitationGeneration" :token="staffInvitationToken" :invalid="staffInvitationInvalid" :disabled="busy" @accepted="staffInvitationJoined" @denied="introductionDenied" />
+  <StaffEnrollmentPage v-else-if="isStaffEnrollmentPage&&!enrollmentSignIn" :key="enrollmentGeneration" :token="enrollmentToken" :invalid="enrollmentInvalid" :signed-in="false" :disabled="false" @signin="enrollmentLogin" @accepted="enrollmentJoined" @denied="clearPrivateContinuation" />
+  <StaffApplicationShell v-else :workspace="staffShellWorkspace" :focused-view="isStaffEnrollmentPage||isStaffInvitationPage||isPartnerIntroductionPage||!!approvalOfferId||!!fulfillmentOfferId">
+    <StaffEnrollmentPage v-if="isStaffEnrollmentPage&&principal&&!enrollmentAccepted" :key="principal.organizationId+principal.membershipId+enrollmentGeneration" :token="enrollmentToken" :invalid="enrollmentInvalid" :signed-in="true" :disabled="busy" @accepted="enrollmentJoined" @denied="introductionDenied" />
+    <section v-else-if="isStaffEnrollmentPage&&principal&&enrollmentAccepted" class="panel"><p>{{t('staffEnrollment.afterJoin')}}</p><a href="/">{{t('staffInvitations.returnWorkspace')}}</a></section>
+    <StaffInvitationPage v-else-if="isStaffInvitationPage && principal" :key="principal.organizationId+principal.membershipId+staffInvitationGeneration" :token="staffInvitationToken" :invalid="staffInvitationInvalid" :disabled="busy" @accepted="staffInvitationJoined" @denied="introductionDenied" />
     <PartnerIntroductionPage v-else-if="isPartnerIntroductionPage && principal" :key="principal.organizationId+principal.membershipId" :organization-id="principal.organizationId" :token="introductionToken" :invalid="introductionInvalid" :can-manage="staffSessionState.canManageCollaboration.value" :disabled="busy" @denied="introductionDenied" />
     <BookingAmendmentFulfillmentPage v-else-if="fulfillmentOfferId&&principal" :key="principal.organizationId+principal.membershipId" :organization-id="principal.organizationId" :membership-id="principal.membershipId" :offer-id="fulfillmentOfferId" :issue-id="approvalIssueId" :disabled="busy" @busy="busy=$event"/>
     <BookingAmendmentApprovalPage v-else-if="approvalOfferId&&principal" :key="principal.organizationId+principal.membershipId" :organization-id="principal.organizationId" :membership-id="principal.membershipId" :offer-id="approvalOfferId" :issue-id="approvalIssueId" :disabled="busy" @busy="busy=$event"/>

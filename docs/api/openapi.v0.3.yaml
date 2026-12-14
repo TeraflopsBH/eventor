@@ -42,6 +42,209 @@ tags:
   - name: Jobs
   - name: Audit
 paths:
+  /organizations/{organizationId}/staff-enrollments:
+    get:
+      tags:
+      - Authorization
+      operationId: listStaffEnrollments
+      summary: List email enrollment and safe delivery readiness
+      description: ADR0072. No-store. Purpose-separated email proof; no implicit roles or credential reset. Issuer responses
+        never contain proof material. Public operations require an exact allowed Origin.
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/POrganizationId'
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Scoped enrollment result. Never cache.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffEnrollmentListEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    post:
+      tags:
+      - Authorization
+      operationId: queueStaffEnrollment
+      summary: Explicitly email an invitation without provisioning a global account
+      description: ADR0072. No-store. Purpose-separated email proof; no implicit roles or credential reset. Issuer responses
+        never contain proof material. Public operations require an exact allowed Origin.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/POrganizationId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffEnrollmentIssue'
+      responses:
+        '200':
+          description: Scoped enrollment result. Never cache.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffEnrollmentEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /public/staff-enrollments/review:
+    post:
+      tags:
+      - Authorization
+      operationId: reviewStaffEnrollment
+      summary: Review exact invited organization using private email proof
+      description: ADR0072. No-store. Purpose-separated email proof; no implicit roles or credential reset. Issuer responses
+        never contain proof material. Public operations require an exact allowed Origin.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffEnrollmentProof'
+      responses:
+        '200':
+          description: Scoped enrollment result. Never cache.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffEnrollmentReviewEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /public/staff-enrollments/register:
+    post:
+      tags:
+      - Authorization
+      operationId: registerStaffEnrollment
+      summary: Use email proof to atomically create own credentials and membership
+      description: ADR0072. No-store. Purpose-separated email proof; no implicit roles or credential reset. Issuer responses
+        never contain proof material. Public operations require an exact allowed Origin.
+      security: []
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffEnrollmentRegistration'
+      responses:
+        '200':
+          description: Scoped enrollment result. Never cache.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffEnrollmentAcceptanceEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /staff-enrollments/accept:
+    post:
+      tags:
+      - Authorization
+      operationId: acceptExistingStaffEnrollment
+      summary: Accept an email enrollment with the actual existing-account session
+      description: ADR0072. No-store. Purpose-separated email proof; no implicit roles or credential reset. Issuer responses
+        never contain proof material. Public operations require an exact allowed Origin.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffEnrollmentAccept'
+      responses:
+        '200':
+          description: Scoped enrollment result. Never cache.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StaffEnrollmentAcceptanceEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /booking-offers/{offerId}/amendment-fulfillment:
     get:
       tags:
@@ -12653,6 +12856,250 @@ components:
         meta:
           type: object
           additionalProperties: true
+    StaffEnrollmentToken:
+      type: string
+      pattern: ^evse1_[A-Za-z0-9_-]{43}$
+      minLength: 49
+      maxLength: 49
+    StaffEnrollmentIssue:
+      type: object
+      additionalProperties: false
+      required:
+      - recipientEmail
+      - expiresAt
+      - locale
+      - deliveryConfigRevisionId
+      - emailDeliveryConfirmed
+      properties:
+        recipientEmail:
+          type: string
+          format: email
+          maxLength: 254
+        expiresAt:
+          type: string
+          format: date-time
+        locale:
+          type: string
+          enum:
+          - en
+          - bs-BA
+        deliveryConfigRevisionId:
+          type: string
+          format: uuid
+        emailDeliveryConfirmed:
+          type: boolean
+          const: true
+        replacesInvitationId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+    StaffEnrollment:
+      allOf:
+      - $ref: '#/components/schemas/StaffMembershipInvitation'
+      - type: object
+        required:
+        - locale
+        - deliveryStatus
+        - attemptCount
+        - lastFailureCode
+        properties:
+          locale:
+            type: string
+            enum:
+            - en
+            - bs-BA
+          deliveryStatus:
+            type: string
+            enum:
+            - queued
+            - sending
+            - submitted
+            - failed
+            - uncertain
+            - cancelled
+          attemptCount:
+            type: integer
+            minimum: 0
+            maximum: 5
+          lastFailureCode:
+            type:
+            - string
+            - 'null'
+            pattern: ^[A-Z_0-9]{1,60}$
+    StaffEnrollmentListEntry:
+      allOf:
+      - $ref: '#/components/schemas/StaffEnrollment'
+      - type: object
+        required:
+        - recipientEmail
+        properties:
+          recipientEmail:
+            type: string
+            format: email
+            maxLength: 254
+    StaffEnrollmentList:
+      type: object
+      additionalProperties: false
+      required:
+      - organizationId
+      - deliveryEnabled
+      - deliveryConfigRevisionId
+      - publicAddressConfigured
+      - invitations
+      - nextOffset
+      properties:
+        organizationId:
+          type: string
+          format: uuid
+        deliveryEnabled:
+          type: boolean
+        deliveryConfigRevisionId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        publicAddressConfigured:
+          type: boolean
+        invitations:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/StaffEnrollmentListEntry'
+        nextOffset:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          maximum: 100000
+    StaffEnrollmentProof:
+      type: object
+      additionalProperties: false
+      required:
+      - enrollmentToken
+      properties:
+        enrollmentToken:
+          $ref: '#/components/schemas/StaffEnrollmentToken'
+    StaffEnrollmentReview:
+      type: object
+      additionalProperties: false
+      required:
+      - organizationId
+      - invitationId
+      - organizationName
+      - recipientEmail
+      - expiresAt
+      - locale
+      - reviewFingerprint
+      properties:
+        organizationId:
+          type: string
+          format: uuid
+        invitationId:
+          type: string
+          format: uuid
+        organizationName:
+          type: string
+        recipientEmail:
+          type: string
+          format: email
+          maxLength: 254
+        expiresAt:
+          type: string
+          format: date-time
+        locale:
+          type: string
+          enum:
+          - en
+          - bs-BA
+        reviewFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+    StaffEnrollmentAccept:
+      type: object
+      additionalProperties: false
+      required:
+      - enrollmentToken
+      - reviewFingerprint
+      - acceptanceConfirmed
+      properties:
+        enrollmentToken:
+          $ref: '#/components/schemas/StaffEnrollmentToken'
+        reviewFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        acceptanceConfirmed:
+          type: boolean
+          const: true
+    StaffEnrollmentRegistration:
+      type: object
+      additionalProperties: false
+      required:
+      - enrollmentToken
+      - reviewFingerprint
+      - acceptanceConfirmed
+      - displayName
+      - password
+      properties:
+        enrollmentToken:
+          $ref: '#/components/schemas/StaffEnrollmentToken'
+        reviewFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        acceptanceConfirmed:
+          type: boolean
+          const: true
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 250
+        password:
+          type: string
+          minLength: 12
+          maxLength: 1024
+          writeOnly: true
+          description: 12–1024 UTF-8 bytes. Never retained in receipt, logs or browser storage.
+    StaffEnrollmentAcceptance:
+      allOf:
+      - $ref: '#/components/schemas/StaffMembershipInvitationAcceptance'
+      - type: object
+        required:
+        - createdAccount
+        properties:
+          createdAccount:
+            type: boolean
+    StaffEnrollmentEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+      - data
+      properties:
+        data:
+          $ref: '#/components/schemas/StaffEnrollment'
+    StaffEnrollmentListEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+      - data
+      properties:
+        data:
+          $ref: '#/components/schemas/StaffEnrollmentList'
+    StaffEnrollmentReviewEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+      - data
+      properties:
+        data:
+          $ref: '#/components/schemas/StaffEnrollmentReview'
+    StaffEnrollmentAcceptanceEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+      - data
+      properties:
+        data:
+          $ref: '#/components/schemas/StaffEnrollmentAcceptance'
     StaffMembershipInvitation:
       type: object
       required: [invitationId, organizationId, issuedAt, expiresAt, revokedAt, acceptedAt, acceptedMembershipId, canRecover, canRevoke, canReplace]
