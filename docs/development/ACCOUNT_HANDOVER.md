@@ -1,5 +1,7 @@
 # Eventor account handover — 2026-12-14
 
+**Resumed 2026-12-14:** the owner authorized normal development again. PR319 and PR320 now have all five actual post-merge checks passing; current PROJECT_STATE owns the live baseline and ADR0071 records the newly approved current-label policy. The original stopping-point/pause/pending statements and first prompt below remain historical transfer evidence, not instructions to replay or pause current work.
+
 This is the account-independent transfer checkpoint. Read [PROJECT_STATE](../PROJECT_STATE.md), [documentation authority](../DOCUMENTATION_AUTHORITY.md), [ADR index](../decisions/README.md) and [resume](RESUME.md) first. This handover supersedes dated local resume notes as navigation, without replacing current source, exact CI evidence or approved design. Feature development is stopped at the owner's request for transfer. No automatic continuation or merge monitor is left running.
 
 ## Exact stopping point

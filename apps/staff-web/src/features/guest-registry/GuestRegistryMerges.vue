@@ -16,6 +16,7 @@ const appliedQuery = ref(query.value);
 const candidates = ref<GuestRegistryProfile[] | null>(null);
 const preview = ref<GuestRegistryMergePreview | null>(null);
 const history = ref<GuestRegistryMergeHistory | null>(null);
+const correctionLabels=ref(false);
 const correctionMergeId=ref<string|null>(null);
 const transferContacts = ref(false);
 const retainMatchingContacts = ref(false);
@@ -268,7 +269,8 @@ function restore(entry: GuestRegistryMergeHistory["merges"][number]): void {
   });
 }
 
-function reviewRestoration(entry:GuestRegistryMergeHistory["merges"][number]):void {
+function reviewRestoration(entry:GuestRegistryMergeHistory["merges"][number],currentLabels=false):void {
+  correctionLabels.value=currentLabels;
   error.value="";correctionMergeId.value=entry.mergeId;
 }
 function restorationApplied():void {
@@ -480,17 +482,19 @@ onMounted(() => run(() => load(0)));
             <td>{{ formatTime(entry.mergedAt) }}</td>
             <td>
               <span v-if="entry.restoredAt">{{ t("registry.merge.restored", { time: formatTime(entry.restoredAt) }) }}</span>
+              <small v-if="entry.labelRestoration">{{ t("registry.restoration.labelEvidence",{returned:entry.labelRestoration.returnedLabelIds.length,kept:entry.labelRestoration.keptLabelIds.length,removed:entry.labelRestoration.removedLabelIds.length}) }}</small>
               <small v-if="entry.restorationMode==='reviewed_current_state'">{{ t("registry.restoration.reviewed") }}</small>
               <template v-if="!entry.restoredAt">
                 <button class="button button-secondary" type="button" :disabled="busy || correctionMergeId!==null" @click="restore(entry)">{{ t("registry.merge.restore") }}</button>
                 <button class="button button-secondary" type="button" :disabled="busy || correctionMergeId!==null" @click="reviewRestoration(entry)">{{ t("registry.restoration.open") }}</button>
+                <button class="button button-secondary" type="button" :disabled="busy || correctionMergeId!==null" @click="reviewRestoration(entry,true)">{{ t("registry.restoration.openLabels") }}</button>
               </template>
             </td>
           </tr></tbody>
         </table>
       </div>
     </template>
-    <GuestRegistryRestoration v-if="correctionMergeId" :key="correctionMergeId" :organization-id="organizationId" :merge-id="correctionMergeId"
+    <GuestRegistryRestoration v-if="correctionMergeId" :key="correctionMergeId" :organization-id="organizationId" :merge-id="correctionMergeId" :current-labels="correctionLabels"
       @changed="restorationApplied" @close="correctionMergeId=null" />
     <div v-if="offset > 0 || nextOffset !== null">
       <button class="button button-secondary" type="button" :disabled="busy || offset === 0" @click="run(() => load(Math.max(0, offset - 50)))">

@@ -6,6 +6,10 @@ repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 playwright_image='mcr.microsoft.com/playwright:v1.56.1-noble@sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a'
 
 case "${1:-}" in
+  current-label-restoration)
+    script='current-label-restoration-browser-smoke.mjs'
+    base_url_env='EVENTOR_CURRENT_LABEL_BASE_URL'
+    ;;
   guest-import-categories)
     script='guest-import-categories-browser-smoke.mjs'
     base_url_env='EVENTOR_CATEGORY_IMPORT_BASE_URL'
@@ -198,6 +202,9 @@ if [[ "${1:-}" == operational-roles || "${1:-}" == event-portfolio || "${1:-}" =
     browser_mounts+=(--group-add "$(stat -c '%g' "$capture_dir")")
     browser_mounts+=(--mount "type=bind,source=$capture_dir,target=/captures")
   fi
+fi
+if [[ "${1:-}" == current-label-restoration ]]; then
+  browser_env+=(--env "EVENTOR_CURRENT_LABEL_FIXTURE=${EVENTOR_CURRENT_LABEL_FIXTURE:?Prepare synthetic operator}")
 fi
 if [[ -v "$base_url_env" ]]; then
   browser_env+=(--env "$base_url_env=${!base_url_env}")

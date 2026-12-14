@@ -1,6 +1,6 @@
 # Development resume —2026-12-14
 
-**Account transfer:** start with [ACCOUNT_HANDOVER](ACCOUNT_HANDOVER.md). Feature work is stopped for transfer; reconcile and finish pending verification/documentation only. The handover contains the self-contained first prompt and private recovery instructions.
+**Account transfer:** start with [ACCOUNT_HANDOVER](ACCOUNT_HANDOVER.md). The owner resumed development after transfer; current PROJECT_STATE supersedes the historical pause and pending checks. Finish any actual in-flight integration before continuing the next complete workflow. The handover contains the self-contained first prompt and private recovery instructions.
 
 Read [current project state](../PROJECT_STATE.md), [authority](../DOCUMENTATION_AUTHORITY.md), applicable [ADRs](../decisions/README.md) and [roadmap](../ROADMAP.md), then inspect the actual checkout and live PR/CI. Project state owns the verified application SHA and pending integration receipts; do not duplicate a separate baseline here. Historical receipts remain in the [state archive](../PROJECT_STATE_HISTORY_2026-11-23.md). Never replay merged work, rebase published history or rewrite applied migration checksums.
 

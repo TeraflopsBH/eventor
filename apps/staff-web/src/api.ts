@@ -1486,10 +1486,19 @@ export interface GuestRegistryMergePreview {
 }
 
 export interface GuestRegistryMergeHistory {
-  merges: { mergeId: string; sourceName: string; destinationName: string; mergedAt: string; restoredAt: string | null; restorationMode: "unchanged" | "reviewed_current_state" | null }[];
+  merges: { labelRestoration?:RegistryLabelRestorationEvidence; mergeId: string; sourceName: string; destinationName: string; mergedAt: string; restoredAt: string | null; restorationMode: "unchanged" | "reviewed_current_state" | null }[];
   nextOffset: number | null;
 }
 
+export interface RegistryLabelRestorationEvidence {returnedLabelIds:string[];keptLabelIds:string[];removedLabelIds:string[];}
+export interface CurrentRegistryLabelRestorationReview extends GuestRegistryRestorationReview {
+  currentLabelReview:true; missingLabelCount:number;
+  labels:(RegistryLabel & {changed:boolean;missing:boolean;assignedAt:string|null})[];
+}
+export interface CurrentRegistryLabelRestorationChoice {
+  reviewId:string;returnContactIds:string[];returnReferenceIds:string[];keepRemovedReferences:boolean;
+  returnLabelIds:string[];keepRemovedLabels:boolean;
+}
 export interface GuestRegistryRestorationReview {
   relationships:GuestRegistryRelationship[];
   labels:RegistryLabel[];
@@ -2162,6 +2171,10 @@ export const api = {
     request<Envelope<GuestRegistryMergeChange>>(`/organizations/${encodeURIComponent(organizationId)}/persons/merges/${encodeURIComponent(mergeId)}/restore`, {
       method: "POST", idempotent: true,
     }),
+  previewCurrentRegistryLabelRestoration:(organizationId:string,mergeId:string)=>
+    request<Envelope<CurrentRegistryLabelRestorationReview>>(`/organizations/${encodeURIComponent(organizationId)}/persons/merges/${encodeURIComponent(mergeId)}/restore-labels-preview`,{method:"POST"}),
+  restoreCurrentRegistryLabels:(organizationId:string,mergeId:string,body:CurrentRegistryLabelRestorationChoice,idempotencyKey:string)=>
+    request<Envelope<{mergeId:string;sourcePersonId:string;destinationPersonId:string;labelRestoration:RegistryLabelRestorationEvidence}>>(`/organizations/${encodeURIComponent(organizationId)}/persons/merges/${encodeURIComponent(mergeId)}/restore-current-labels`,{method:"POST",body,idempotent:true,idempotencyKey}),
   previewGuestRegistryMergeRestoration:(organizationId:string,mergeId:string)=>
     request<Envelope<GuestRegistryRestorationReview>>(`/organizations/${encodeURIComponent(organizationId)}/persons/merges/${encodeURIComponent(mergeId)}/restore-preview`,{method:"POST"}),
   restoreGuestRegistryMergeReviewed:(organizationId:string,mergeId:string,body:GuestRegistryRestorationChoice,idempotencyKey:string)=>
