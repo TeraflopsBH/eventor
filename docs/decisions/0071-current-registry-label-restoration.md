@@ -1,7 +1,7 @@
 # ADR0071 — Reviewed restoration with current Registry labels
 
-- Status: owner-approved current-state policy, 2026-12-14; bounded local implementation under #104, integration pending.
-- Related: ADR0009/0013/0014/0018/0019. Forward255 remains unpublished/editable; SQL1–254 is frozen.
+- Status: owner-approved current-state policy, 2026-12-14; bounded published PR321 implementation under #104, integration pending.
+- Related: ADR0009/0013/0014/0018/0019. SQL1–255 is published/frozen.
 
 ## Owner decision and complete journey
 
