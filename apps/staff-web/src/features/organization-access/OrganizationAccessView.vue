@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import OperationalRoleControls from "./OperationalRoleControls.vue";
 import StaffInvitationsView from "../staff-invitations/StaffInvitationsView.vue";
 import { generatedReferenceCode } from "../../reference-code";
 import { formatDateTime } from "../../i18n/format";
@@ -24,6 +25,9 @@ const appliedMemberQuery = ref("");
 const nextOffset = ref<number | null>(null);
 const loaded = ref(false);
 const busy = ref(false);
+const operationalBusy = ref(false);
+const operationalMember = ref<string>();
+const operationalActor = ref<string | null>(null);
 const error = ref("");
 const showRoleForm = ref(false);
 const grantMember = ref<OrganizationAccessMember | null>(null);
@@ -61,6 +65,8 @@ function showFailure(failure: unknown): void {
     loaded.value = false;
     showRoleForm.value = false;
     grantMember.value = null;
+    operationalMember.value = undefined;
+    operationalActor.value = null;
     notice.value = "";
   }
   error.value = failure instanceof ApiError ? formatApiError(failure, t) : t("organizationAccess.failed");
@@ -92,6 +98,19 @@ async function load(page: number): Promise<void> {
   } finally {
     busy.value = false;
   }
+}
+
+async function refreshOperationalDirectory(): Promise<void> {
+  try {
+    const [memberResult, roleResult] = await Promise.all([
+      api.listOrganizationAccessMembers(props.organizationId, offset.value, appliedMemberQuery.value),
+      api.listOrganizationAccessRoles(props.organizationId),
+    ]);
+    if (!active) return;
+    members.value = memberResult.data.members;
+    nextOffset.value = memberResult.data.nextOffset;
+    roles.value = roleResult.data;
+  } catch (failure) { if (active) showFailure(failure); }
 }
 
 function searchMembers(): void {
@@ -221,16 +240,19 @@ onMounted(() => { void load(0); });
     <h3 id="organization-access-heading">{{ t("organizationAccess.title") }}</h3>
     <p v-if="error" class="form-error" role="alert">{{ error }}</p>
     <p v-if="notice" role="status">{{ notice }}</p>
-    <button v-if="error" class="button button-secondary" type="button" :disabled="busy" @click="load(offset)">
+    <button v-if="error" class="button button-secondary" type="button" :disabled="busy || operationalBusy" @click="load(offset)">
       {{ t("organizationAccess.retry") }}
     </button>
     <template v-if="loaded">
-      <StaffInvitationsView :key="organizationId" :organization-id="organizationId" :disabled="busy" />
+      <StaffInvitationsView :key="organizationId" :organization-id="organizationId" :disabled="busy || operationalBusy" />
+      <OperationalRoleControls :key="`${organizationId}:${operationalMember ?? ''}`" :organization-id="organizationId"
+        :membership-id="operationalMember" :disabled="busy" @busy="operationalBusy = $event" @eligible="operationalActor = $event"
+        @changed="refreshOperationalDirectory" />
       <h4>{{ t("organizationAccess.members") }}</h4>
       <form class="access-pagination" @submit.prevent="searchMembers">
         <label for="organization-member-search">{{ t("organizationAccess.memberSearch") }}</label>
-        <input id="organization-member-search" v-model="memberQuery" type="search" maxlength="200" :disabled="busy">
-        <button class="button button-secondary" type="submit" :disabled="busy">{{ t("organizationAccess.findMembers") }}</button>
+        <input id="organization-member-search" v-model="memberQuery" type="search" maxlength="200" :disabled="busy || operationalBusy">
+        <button class="button button-secondary" type="submit" :disabled="busy || operationalBusy">{{ t("organizationAccess.findMembers") }}</button>
       </form>
       <p v-if="!members.length">{{ t("organizationAccess.noMembers") }}</p>
       <div v-else class="table-scroll" tabindex="0" :aria-label="t('organizationAccess.members')">
@@ -249,60 +271,62 @@ onMounted(() => { void load(0); });
                 <span>{{ t(`organizationAccess.statuses.${member.status}`) }}</span>
                 <small v-if="member.hostManaged" class="muted block">{{ t("organizationAccess.hostManaged") }}</small>
                 <button v-if="!member.hostManaged && ['active','suspended'].includes(member.status)" class="button button-secondary" type="button"
-                  :disabled="busy" @click="changeMemberAccess(member)">
+                  :disabled="busy || operationalBusy" @click="changeMemberAccess(member)">
                   {{ t(member.status === 'active' ? "organizationAccess.suspendMember" : "organizationAccess.restoreMember") }}
                 </button>
               </td>
               <td>
+                <button v-if="operationalActor && member.membershipId !== operationalActor" class="button button-secondary" type="button"
+                  :disabled="busy || operationalBusy" @click="operationalMember = member.membershipId">{{ t("operationalRoles.select") }}</button>
                 <span v-if="!member.grants.length">{{ t("organizationAccess.noGrants") }}</span>
                 <ul v-else>
                   <li v-for="grant in member.grants" :key="grant.grantId">
                     {{ grant.roleName }} · {{ describeScope(grant) }}
                     <small v-if="grant.expiresAt"> · {{ expiry(grant.expiresAt) }}</small>
-                    <button v-if="grant.scope === 'event'" class="button button-secondary" type="button" :disabled="busy"
+                    <button v-if="grant.scope === 'event'" class="button button-secondary" type="button" :disabled="busy || operationalBusy"
                       @click="changeGrant(member, grant)">{{ t("organizationAccess.revokeGrant") }}</button>
                   </li>
                 </ul>
                 <button v-if="member.status === 'active' && eventRoles.length" class="button button-secondary" type="button"
-                  :disabled="busy" @click="openGrant(member)">{{ t("organizationAccess.assignRole") }}</button>
+                  :disabled="busy || operationalBusy" @click="openGrant(member)">{{ t("organizationAccess.assignRole") }}</button>
               </td>
             </tr>
           </tbody>
         </table>
       </div>
       <div v-if="offset > 0 || nextOffset !== null" class="access-pagination">
-        <button class="button button-secondary" type="button" :disabled="busy || offset === 0" @click="load(offset - 50)">
+        <button class="button button-secondary" type="button" :disabled="busy || operationalBusy || offset === 0" @click="load(offset - 50)">
           {{ t("registry.previous") }}
         </button>
-        <button class="button button-secondary" type="button" :disabled="busy || nextOffset === null" @click="load(nextOffset ?? 0)">
+        <button class="button button-secondary" type="button" :disabled="busy || operationalBusy || nextOffset === null" @click="load(nextOffset ?? 0)">
           {{ t("registry.next") }}
         </button>
       </div>
       <form v-if="grantMember" class="event-role-form" @submit.prevent="changeGrant(grantMember)">
         <h4>{{ t("organizationAccess.assignFor", { member: grantMember.displayName }) }}</h4>
         <label for="member-event-role">{{ t("organizationAccess.roleName") }}</label>
-          <select id="member-event-role" v-model="grantDraft.roleId" required :disabled="busy">
+          <select id="member-event-role" v-model="grantDraft.roleId" required :disabled="busy || operationalBusy">
             <option value="" disabled>{{ t("organizationAccess.chooseRole") }}</option>
             <option v-for="role in eventRoles" :key="role.roleId" :value="role.roleId">{{ role.name }}</option>
           </select>
         <label for="member-event-scope">{{ t("organizationAccess.event") }}</label>
-          <select id="member-event-scope" v-model="grantDraft.eventId" required :disabled="busy">
+          <select id="member-event-scope" v-model="grantDraft.eventId" required :disabled="busy || operationalBusy">
             <option value="" disabled>{{ t("organizationAccess.chooseEvent") }}</option>
             <option v-for="event in events" :key="event.eventId" :value="event.eventId">{{ event.title }} ({{ event.eventCode }})</option>
           </select>
-        <label class="grant-limit"><input v-model="grantDraft.limited" type="checkbox" :disabled="busy" @change="error = ''"> {{ t("organizationAccess.limitGrant") }}</label>
+        <label class="grant-limit"><input v-model="grantDraft.limited" type="checkbox" :disabled="busy || operationalBusy" @change="error = ''"> {{ t("organizationAccess.limitGrant") }}</label>
         <label v-if="grantDraft.limited" for="member-grant-expiry">{{ t("organizationAccess.grantExpiry", { timezone: grantTimezone }) }}</label>
         <input v-if="grantDraft.limited" id="member-grant-expiry" v-model="grantDraft.expires" type="datetime-local" required
-          :disabled="busy" aria-describedby="member-grant-expiry-help" @input="error = ''">
+          :disabled="busy || operationalBusy" aria-describedby="member-grant-expiry-help" @input="error = ''">
         <p id="member-grant-expiry-help">{{ t(grantDraft.limited ? "organizationAccess.expiryHelp" : "organizationAccess.noExpiryHelp") }}</p>
-        <button class="button button-primary" type="submit" :disabled="busy || !grantDraft.roleId || !grantDraft.eventId">
+        <button class="button button-primary" type="submit" :disabled="busy || operationalBusy || !grantDraft.roleId || !grantDraft.eventId">
           {{ t("organizationAccess.saveGrant") }}
         </button>
-        <button class="button button-secondary" type="button" :disabled="busy" @click="grantMember = null">{{ t("common.cancel") }}</button>
+        <button class="button button-secondary" type="button" :disabled="busy || operationalBusy" @click="grantMember = null">{{ t("common.cancel") }}</button>
       </form>
       <h4>{{ t("organizationAccess.roles") }}</h4>
       <button v-if="eventPermissions.length" class="button button-secondary" type="button" :aria-expanded="showRoleForm"
-        :disabled="busy" @click="showRoleForm = !showRoleForm">{{ t("organizationAccess.createRole") }}</button>
+        :disabled="busy || operationalBusy" @click="showRoleForm = !showRoleForm">{{ t("organizationAccess.createRole") }}</button>
       <form v-if="showRoleForm" class="event-role-form" @submit.prevent="createRole">
         <label>{{ t("organizationAccess.roleCode") }}
           <input v-model="roleDraft.code" :placeholder="t('common.generatedCode')" maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,39}">
@@ -315,13 +339,13 @@ onMounted(() => { void load(0); });
           <p aria-live="polite">{{ t("organizationAccess.selectedCount", { count: roleDraft.permissionCodes.length }) }}</p>
           <div class="event-role-permissions">
             <label v-for="permission in filteredEventPermissions" :key="permission.code">
-              <input v-model="roleDraft.permissionCodes" type="checkbox" :value="permission.code" :disabled="busy">
+              <input v-model="roleDraft.permissionCodes" type="checkbox" :value="permission.code" :disabled="busy || operationalBusy">
               {{ permission.description }} · <code>{{ permission.code }}</code>
             </label>
             <p v-if="!filteredEventPermissions.length">{{ t("organizationAccess.noMatches") }}</p>
           </div>
         </fieldset>
-        <button class="button button-primary" type="submit" :disabled="busy || !roleDraft.name.trim() || !roleDraft.permissionCodes.length">
+        <button class="button button-primary" type="submit" :disabled="busy || operationalBusy || !roleDraft.name.trim() || !roleDraft.permissionCodes.length">
           {{ t("organizationAccess.saveRole") }}
         </button>
       </form>
@@ -331,7 +355,7 @@ onMounted(() => { void load(0); });
         <p v-if="role.retiredAt">{{ t("organizationAccess.retired") }}</p>
         <p v-if="role.description">{{ role.description }}</p>
         <button v-if="role.scope === 'event' && !role.systemPreset && !role.retiredAt" type="button"
-          class="button button-secondary" :disabled="busy" @click="retireRole(role)">{{ t("organizationAccess.retireRole") }}</button>
+          class="button button-secondary" :disabled="busy || operationalBusy" @click="retireRole(role)">{{ t("organizationAccess.retireRole") }}</button>
         <p v-if="!role.permissionCodes.length">{{ t("organizationAccess.noPermissions") }}</p>
         <ul v-else>
           <li v-for="code in role.permissionCodes" :key="code">

@@ -10886,6 +10886,84 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
 
+  "/organizations/{organizationId}/operational-roles":
+    get:
+      tags: [Organizations]
+      operationId: getOrganizationOperationalRoles
+      summary: Read ordinary operational definitions and selected-member history
+      description: Actual selected staff session required. Independent ordinary organization.manage permits the directory; otherwise only an unavailable capability result is returned. Managed platform authority alone never qualifies. Definitions and assignments are separately paged; existing legacy or managed roles are never adopted.
+      security: [{ StaffSession: [] }]
+      parameters:
+        - $ref: '#/components/parameters/POrganizationId'
+        - { in: query, name: membershipId, schema: { type: string, format: uuid } }
+        - { in: query, name: roleOffset, schema: { type: integer, minimum: 0, maximum: 100000, default: 0 } }
+        - { in: query, name: assignmentOffset, schema: { type: integer, minimum: 0, maximum: 100000, default: 0 } }
+      responses:
+        '200':
+          description: Authorized context or unavailable capability with no protected directory
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OperationalRoleContextEnvelope' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  "/organizations/{organizationId}/operational-roles/assignment-review":
+    post:
+      tags: [Organizations]
+      operationId: reviewOrganizationOperationalRoleAssignment
+      summary: Review a colleague, exact ordinary role and issuer-limited expiry
+      description: Read-only review. Current independent ordinary organization management plus all selected permissions required. No self-assignment. Managed grant and role references never count toward issuer authority. Review binds role, target and grant evidence; it grants nothing.
+      security: [{ StaffSession: [], StaffCsrf: [] }]
+      parameters:
+        - $ref: '#/components/parameters/POrganizationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OperationalRoleAssignmentChoice' }
+      responses:
+        '200':
+          description: Current exact assignment review
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OperationalRoleReviewEnvelope' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  "/organizations/{organizationId}/operational-roles/commands":
+    post:
+      tags: [Organizations]
+      operationId: writeOrganizationOperationalRole
+      summary: Explicitly author, assign, revoke or retire ordinary operational roles
+      description: Owner-approved ADR0069 exact three-code delegation boundary. No new permission or managed/admin authority. Current actual session and independent ordinary authority are rechecked after waits and before fresh/cached commit. Assignment expiry cannot exceed issuer management/delegated coverage; indefinite requires all coverage indefinite. Retained exact action/body/nonce receipts recover historical IDs without recreating revoked/expired access. Retirement leaves existing grants and history intact.
+      security: [{ StaffSession: [], StaffCsrf: [] }]
+      parameters:
+        - $ref: '#/components/parameters/POrganizationId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OperationalRoleCommand' }
+      responses:
+        '200':
+          description: Recorded revocation/retirement receipt, including exact replay
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OperationalRoleReceiptEnvelope' }
+        '201':
+          description: Recorded definition/assignment receipt, including exact replay
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OperationalRoleReceiptEnvelope' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
 components:
   securitySchemes:
     StaffSession:
@@ -16404,3 +16482,209 @@ components:
                 properties:
                   sourceSessionId: { type: string, format: uuid }
                   sessionId: { type: string, format: uuid }
+
+    OperationalPermissionCode:
+      type: string
+      enum: [event.manage, guest.registry.read, guest.registry.manage]
+    OperationalRoleDefinition:
+      type: object
+      additionalProperties: false
+      required: [roleId, code, name, description, permissionCodes, definitionHash, retiredAt]
+      properties:
+        roleId: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        description: { type: [string, 'null'] }
+        permissionCodes:
+          type: array
+          minItems: 1
+          maxItems: 3
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/OperationalPermissionCode' }
+        definitionHash: { type: string, pattern: '^[0-9a-f]{64}$' }
+        retiredAt: { type: [string, 'null'], format: date-time }
+    OperationalRoleMember:
+      type: object
+      additionalProperties: false
+      required: [membershipId, displayName, status]
+      properties:
+        membershipId: { type: string, format: uuid }
+        displayName: { type: string }
+        status: { type: string }
+    OperationalRoleAssignmentChoice:
+      type: object
+      additionalProperties: false
+      required: [membershipId, roleId, expiresAt]
+      properties:
+        membershipId: { type: string, format: uuid }
+        roleId: { type: string, format: uuid }
+        expiresAt: { type: [string, 'null'], format: date-time }
+    OperationalRoleContextEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [available, reasonCode]
+              properties:
+                available: { type: boolean, const: false }
+                reasonCode: { type: string, const: INDEPENDENT_TENANT_AUTHORITY_REQUIRED }
+            - type: object
+              additionalProperties: false
+              required: [available, actorMembershipId, permissions, roles, nextRoleOffset, member, assignments, nextAssignmentOffset]
+              properties:
+                available: { type: boolean, const: true }
+                actorMembershipId: { type: string, format: uuid }
+                permissions:
+                  type: array
+                  maxItems: 3
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [code, canDelegate, ceilingExpiresAt]
+                    properties:
+                      code: { $ref: '#/components/schemas/OperationalPermissionCode' }
+                      canDelegate: { type: boolean }
+                      ceilingExpiresAt: { type: [string, 'null'], format: date-time }
+                roles:
+                  type: array
+                  maxItems: 50
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [roleId, code, name, description, permissionCodes, definitionHash, retiredAt, validDefinition, canAssign, ceilingExpiresAt]
+                    properties:
+                      roleId: { type: string, format: uuid }
+                      code: { type: string }
+                      name: { type: string }
+                      description: { type: [string, 'null'] }
+                      permissionCodes:
+                        type: array
+                        minItems: 1
+                        maxItems: 3
+                        uniqueItems: true
+                        items: { $ref: '#/components/schemas/OperationalPermissionCode' }
+                      definitionHash: { type: string }
+                      retiredAt: { type: [string, 'null'], format: date-time }
+                      validDefinition: { type: boolean }
+                      canAssign: { type: boolean }
+                      ceilingExpiresAt: { type: [string, 'null'], format: date-time }
+                nextRoleOffset: { type: [integer, 'null'] }
+                member:
+                  oneOf:
+                    - { $ref: '#/components/schemas/OperationalRoleMember' }
+                    - { type: 'null' }
+                assignments:
+                  type: array
+                  maxItems: 50
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [grantId, roleId, roleName, createdAt, expiresAt, revokedAt, validDefinition, canRevoke]
+                    properties:
+                      grantId: { type: string, format: uuid }
+                      roleId: { type: string, format: uuid }
+                      roleName: { type: string }
+                      createdAt: { type: string, format: date-time }
+                      expiresAt: { type: [string, 'null'], format: date-time }
+                      revokedAt: { type: [string, 'null'], format: date-time }
+                      validDefinition: { type: boolean }
+                      canRevoke: { type: boolean }
+                nextAssignmentOffset: { type: [integer, 'null'] }
+    OperationalRoleReviewEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [role, member, expiresAt, ceilingExpiresAt, reviewFingerprint, alreadyAssigned]
+          properties:
+            role: { $ref: '#/components/schemas/OperationalRoleDefinition' }
+            member: { $ref: '#/components/schemas/OperationalRoleMember' }
+            expiresAt: { type: [string, 'null'], format: date-time }
+            ceilingExpiresAt: { type: [string, 'null'], format: date-time }
+            reviewFingerprint: { type: string, pattern: '^[0-9a-f]{64}$' }
+            alreadyAssigned: { type: boolean }
+    OperationalRoleCommand:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [action, choices]
+          properties:
+            action: { type: string, const: create }
+            choices:
+              type: object
+              additionalProperties: false
+              required: [name, description, permissionCodes, reviewed, resolution]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 120 }
+                description: { type: [string, 'null'], maxLength: 500 }
+                permissionCodes:
+                  type: array
+                  minItems: 1
+                  maxItems: 3
+                  uniqueItems: true
+                  items: { $ref: '#/components/schemas/OperationalPermissionCode' }
+                reviewed: { type: boolean, const: true }
+                resolution: { type: string, const: create_ordinary_operational_role }
+        - type: object
+          additionalProperties: false
+          required: [action, choices]
+          properties:
+            action: { type: string, const: grant }
+            choices:
+              type: object
+              additionalProperties: false
+              required: [membershipId, roleId, expiresAt, reviewFingerprint, reviewed, resolution]
+              properties:
+                membershipId: { type: string, format: uuid }
+                roleId: { type: string, format: uuid }
+                expiresAt: { type: [string, 'null'], format: date-time }
+                reviewFingerprint: { type: string, pattern: '^[0-9a-f]{64}$' }
+                reviewed: { type: boolean, const: true }
+                resolution: { type: string, const: assign_ordinary_organization_role }
+        - type: object
+          additionalProperties: false
+          required: [action, choices]
+          properties:
+            action: { type: string, const: revoke }
+            choices:
+              type: object
+              additionalProperties: false
+              required: [membershipId, grantId, reviewed, resolution]
+              properties:
+                membershipId: { type: string, format: uuid }
+                grantId: { type: string, format: uuid }
+                reviewed: { type: boolean, const: true }
+                resolution: { type: string, const: revoke_only_this_operational_assignment }
+        - type: object
+          additionalProperties: false
+          required: [action, choices]
+          properties:
+            action: { type: string, const: retire }
+            choices:
+              type: object
+              additionalProperties: false
+              required: [roleId, reviewed, resolution]
+              properties:
+                roleId: { type: string, format: uuid }
+                reviewed: { type: boolean, const: true }
+                resolution: { type: string, const: retire_operational_definition_only }
+    OperationalRoleReceiptEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [recordedAction, roleId]
+          properties:
+            recordedAction: { type: string, enum: [create, grant, revoke, retire] }
+            roleId: { type: string, format: uuid }
+            membershipId: { type: string, format: uuid }
+            grantId: { type: string, format: uuid }
+            originalExpiresAt: { type: [string, 'null'], format: date-time }
+            revokedAt: { type: string, format: date-time }
+            retiredAt: { type: string, format: date-time }

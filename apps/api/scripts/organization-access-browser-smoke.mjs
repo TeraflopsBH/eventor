@@ -142,8 +142,8 @@ for (const engine of [chromium, firefox]) {
     const roleName = `Event crew ${code}`;
     await region.getByRole("button", { name: "Create event role preset" }).click();
     await region.getByLabel("Role code").fill(code);
-    await region.getByLabel("Role name").fill(roleName);
-    await region.getByLabel("Description").fill("Synthetic browser role");
+    await region.getByLabel("Role name", {exact:true}).fill(roleName);
+    await region.getByLabel("Description", {exact:true}).fill("Synthetic browser role");
     const search = region.getByLabel("Search permissions");
     await search.fill("organization.manage");
     await region.getByText("No matching permissions.", { exact: true }).waitFor();
@@ -173,7 +173,7 @@ for (const engine of [chromium, firefox]) {
     assert.ok(selectedEvent, "The synthetic guest-isolation event must be assignable.");
     await memberRow.getByRole("button", { name: "Assign event role", exact: true }).click();
     const form = region.locator("form").filter({ has: page.getByRole("heading", { name: "Assign event role to CI Access Member" }) });
-    await form.getByLabel("Role name").selectOption(data.roleId);
+    await form.getByLabel("Role name", {exact:true}).selectOption(data.roleId);
     await form.getByLabel("Event", { exact: true }).selectOption(eventId);
     const assignment = page.waitForResponse((item) => item.request().method() === "POST" && new URL(item.url()).pathname.endsWith("/event-role-grants"));
     await form.getByRole("button", { name: "Grant event access", exact: true }).click();
@@ -244,7 +244,7 @@ for (const engine of [chromium, firefox]) {
     assert.equal(await memberPage.getByText("Synthetic private guest",{exact:true}).count(),0);
     // A chosen expiry is independently saved and never silently renews a current grant.
     await memberRow.getByRole("button", {name:"Assign event role",exact:true}).click();
-    await form.getByLabel("Role name").selectOption(data.roleId);
+    await form.getByLabel("Role name", {exact:true}).selectOption(data.roleId);
     await form.getByLabel("Event", {exact:true}).selectOption(eventId);
     await form.getByRole("checkbox", {name:"End access automatically",exact:true}).check();
     const expiryInput=form.getByLabel("Access ends (UTC)",{exact:true});
@@ -311,7 +311,7 @@ for (const engine of [chromium, firefox]) {
     assert.equal(cleanup.status(),200,await cleanup.text());
     // Known denial clears private choices; a committed late reply cannot reload an old workspace.
     await memberRow.getByRole("button",{name:"Assign event role",exact:true}).click();
-    await form.getByLabel("Role name").selectOption(data.roleId);await form.getByLabel("Event",{exact:true}).selectOption(eventId);
+    await form.getByLabel("Role name", {exact:true}).selectOption(data.roleId);await form.getByLabel("Event",{exact:true}).selectOption(eventId);
     const roleUrl='**/api/organizations/'+org+'/memberships/'+members.find(item=>item.displayName==='CI Access Member').membershipId+'/event-role-grants';
     await page.route(roleUrl,route=>route.fulfill({status:403,contentType:'application/json',body:JSON.stringify({code:'FORBIDDEN',message:'Synthetic management revoked'})}),{times:1});
     await form.getByRole('button',{name:'Grant event access',exact:true}).click();await region.getByRole('alert').waitFor();
@@ -347,8 +347,8 @@ for (const engine of [chromium, firefox]) {
     const assignAgain = memberRow.getByRole("button", { name: "Assign event role", exact: true });
     if (await assignAgain.count()) {
       await assignAgain.click();
-      await form.getByLabel("Role name").waitFor();
-      assert.equal(await form.getByLabel("Role name").getByRole("option", {name:roleName,exact:true}).count(),0);
+      await form.getByLabel("Role name", {exact:true}).waitFor();
+      assert.equal(await form.getByLabel("Role name", {exact:true}).getByRole("option", {name:roleName,exact:true}).count(),0);
       await form.getByRole("button", {name:"Cancel",exact:true}).click();
     }
     const retiredRequest = retired.request();

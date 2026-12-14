@@ -455,6 +455,27 @@ jobs:
           EVENTOR_ACCESS_BROWSER_BASE_URL: http://localhost:4173
         run: bash scripts/dev/run-browser-smoke.sh organization-access
 
+      - name: Verify ordinary organization operational role policy and rollback
+        run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/organization_operational_roles_smoke.sql
+
+      - name: Verify operational role contention and current session expiry
+        env:
+          EVENTOR_OPERATIONAL_ROLES_SYNTHETIC: '1'
+        run: node apps/api/scripts/organization-operational-roles-postgres-smoke.mjs
+
+      - name: Seed ordinary operational colleague journeys
+        run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/organization_operational_roles_browser_fixture.sql
+
+      - name: Verify invited operational colleague use and revocation in Chromium and Firefox
+        env:
+          EVENTOR_OPERATIONAL_ROLES_BROWSER_BASE_URL: http://localhost:4173
+        run: bash scripts/dev/run-browser-smoke.sh operational-roles
+
+      - name: Verify operational role real-session expiry and retained recovery
+        env:
+          EVENTOR_OPERATIONAL_ROLES_SYNTHETIC: '1'
+        run: node apps/api/scripts/organization-operational-roles-http-smoke.mjs
+
       - name: Seed scoped provider disruption browser data
         run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/provider_disruption_browser_fixture.sql
 
