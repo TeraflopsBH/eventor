@@ -56,6 +56,8 @@ for(const engine of [chromium,firefox]){
   const restored=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname.endsWith(`/merges/${first.mergeId}/restore`));page.once('dialog',d=>d.accept());await historyRow.getByRole('button',{name:'Restore source profile',exact:true}).click();assert.equal((await restored).status(),200);
   assert.equal((await get(`/persons/${source.personId}/contacts`)).contacts[0].matchingCount,1);
   await compare();const second=await commit();
+  const originalDetail=await get(`/persons/${destination.personId}`);
+  await write(`/persons/${destination.personId}`,{expectedRevision:originalDetail.revision,firstName:'Synthetic'+ 'W'.repeat(120),lastName:originalDetail.lastName,displayName:originalDetail.displayName,preferredName:'Synthetic'+ 'W'.repeat(120)},'patch');
   await openProfile('Destination');await page.getByRole('button',{name:'Contacts',exact:true}).click();
   const panel=page.getByRole('region',{name:'Contacts',exact:true});
   const firstRow=panel.getByRole('row').filter({hasText:value}).first();await firstRow.getByRole('button',{name:'Edit',exact:true}).click();
@@ -95,6 +97,8 @@ for(const engine of [chromium,firefox]){
   if(process.env.EVENTOR_REVIEW_CAPTURE_DIR)await page.screenshot({path:process.env.EVENTOR_REVIEW_CAPTURE_DIR+`/registry-matching-contacts-${engine.name()}-bs.png`,fullPage:true});
   const localeRestored=page.waitForResponse(r=>r.request().method()==='PATCH'&&new URL(r.url()).pathname.endsWith('/me/preferences')&&r.request().postDataJSON()?.locale==='en');
   await page.locator('.locale-picker select').selectOption('en');assert.equal((await localeRestored).status(),200);await page.setViewportSize({width:1280,height:720});
+  const currentDetail=await get(`/persons/${destination.personId}`);
+  await write(`/persons/${destination.personId}`,{expectedRevision:currentDetail.revision,firstName:originalDetail.firstName,lastName:originalDetail.lastName,displayName:originalDetail.displayName,preferredName:originalDetail.preferredName},'patch');
   // This is the existing reviewed current-record correction, preserving withdrawal.
   await page.goto(base);await page.getByRole('button',{name:'Guest Registry',exact:true}).click();
   await page.getByRole('button',{name:'Merge history',exact:true}).click();

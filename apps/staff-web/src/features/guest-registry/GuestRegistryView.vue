@@ -473,5 +473,6 @@ onMounted(search);
 .registry-label-filter { display: grid; gap: 0.25rem; flex: 0 1 28rem; min-width: 0; max-width: 100%; }
 .registry-label-filter select { width: 100%; min-width: 0; }
 .table-scroll { min-width: 0; max-width: 100%; overflow-x: auto; }
-.registry-form { max-width: 34rem; }
+.registry-form { max-width: 34rem; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+.registry-form > * { min-width: 0; }
 </style>
