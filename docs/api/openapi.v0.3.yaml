@@ -42,6 +42,138 @@ tags:
   - name: Jobs
   - name: Audit
 paths:
+  /organizations/{organizationId}/persons/merges/{mergeId}/restore-relationships-preview:
+    post:
+      tags:
+      - Guest Registry
+      operationId: previewCurrentRegistryRelationshipRestoration
+      summary: Review current transferred relationships and records before explicit restoration
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/POrganizationId'
+      - name: mergeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: An actor-bound current-state review without contact/reference values.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CurrentRegistryRelationshipRestorationReview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+  /organizations/{organizationId}/persons/merges/{mergeId}/restore-current-relationships:
+    post:
+      tags:
+      - Guest Registry
+      operationId: restoreCurrentRegistryRelationships
+      summary: Restore source with selected unchanged active relationships and current records
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/POrganizationId'
+      - name: mergeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - reviewId
+              - returnContactIds
+              - returnReferenceIds
+              - keepRemovedReferences
+              - returnLabelIds
+              - keepRemovedLabels
+              - returnRelationshipIds
+              - preserveEndedOrMissingRelationships
+              properties:
+                reviewId:
+                  type: string
+                  format: uuid
+                returnContactIds:
+                  type: array
+                  uniqueItems: true
+                  items:
+                    type: string
+                    format: uuid
+                returnReferenceIds:
+                  type: array
+                  uniqueItems: true
+                  items:
+                    type: string
+                    format: uuid
+                keepRemovedReferences:
+                  type: boolean
+                returnLabelIds:
+                  type: array
+                  maxItems: 100
+                  uniqueItems: true
+                  items:
+                    type: string
+                    format: uuid
+                keepRemovedLabels:
+                  type: boolean
+                returnRelationshipIds:
+                  type: array
+                  maxItems: 1000
+                  uniqueItems: true
+                  items:
+                    type: string
+                    format: uuid
+                preserveEndedOrMissingRelationships:
+                  type: boolean
+      responses:
+        '200':
+          description: The source was restored and only selected current records were returned.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CurrentRegistryRelationshipRestorationEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
   /organizations/{organizationId}/staff-enrollments:
     get:
       tags:
@@ -15205,6 +15337,213 @@ components:
             canExport: { type: boolean }
             canMerge: { type: boolean }
             nextOffset: { type: [integer, 'null'], minimum: 0 }
+    CurrentRegistryRelationshipRestorationReview:
+      type: object
+      required:
+      - reviewId
+      - source
+      - destination
+      - contacts
+      - references
+      - missingReferenceCount
+      - labels
+      - relationships
+      - currentLabelReview
+      - missingLabelCount
+      - currentRelationshipReview
+      - currentRelationships
+      - endedRelationshipCount
+      - missingRelationshipCount
+      properties:
+        currentLabelReview:
+          type: boolean
+          const: true
+        missingLabelCount:
+          type: integer
+          minimum: 0
+        relationships:
+          type: array
+          description: Empty for this mode; currentRelationships owns explicit dispositions.
+          items:
+            $ref: '#/components/schemas/GuestRegistryRelationship'
+          maxItems: 0
+        labels:
+          type: array
+          description: Current journalled classifications; only selected existing assignments return. Removed assignments stay
+            absent.
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - labelId
+            - label
+            - retired
+            - changed
+            - missing
+            - assignedAt
+            properties:
+              labelId:
+                type: string
+                format: uuid
+              label:
+                type: string
+              retired:
+                type: boolean
+              changed:
+                type: boolean
+              missing:
+                type: boolean
+              assignedAt:
+                type:
+                - string
+                - 'null'
+                format: date-time
+        reviewId:
+          type: string
+          format: uuid
+        source:
+          $ref: '#/components/schemas/GuestRegistryProfile'
+        destination:
+          $ref: '#/components/schemas/GuestRegistryProfile'
+        missingReferenceCount:
+          type: integer
+          minimum: 0
+        contacts:
+          type: array
+          items:
+            type: object
+            required:
+            - contactId
+            - revision
+            - changed
+            properties:
+              contactId:
+                type: string
+                format: uuid
+              revision:
+                type: integer
+                minimum: 1
+              changed:
+                type: boolean
+        references:
+          type: array
+          items:
+            type: object
+            required:
+            - referenceId
+            - changed
+            - missing
+            properties:
+              referenceId:
+                type: string
+                format: uuid
+              changed:
+                type: boolean
+              missing:
+                type: boolean
+        currentRelationshipReview:
+          type: boolean
+          const: true
+        endedRelationshipCount:
+          type: integer
+          minimum: 0
+        missingRelationshipCount:
+          type: integer
+          minimum: 0
+        currentRelationships:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - relationshipId
+            - state
+            - kind
+            - direction
+            - relatedPersonId
+            - relatedDisplayName
+            - createdAt
+            - endedAt
+            properties:
+              relationshipId:
+                type: string
+                format: uuid
+              state:
+                type: string
+                enum:
+                - active
+                - ended
+                - missing
+              kind:
+                type:
+                - string
+                - 'null'
+                enum:
+                - household
+                - family
+                - assistant
+                - delegate
+                - colleague
+                - partner
+                - other
+                - null
+              direction:
+                type:
+                - string
+                - 'null'
+                enum:
+                - mutual
+                - incoming
+                - outgoing
+                - null
+              relatedPersonId:
+                type:
+                - string
+                - 'null'
+                format: uuid
+              relatedDisplayName:
+                type:
+                - string
+                - 'null'
+              createdAt:
+                type:
+                - string
+                - 'null'
+                format: date-time
+              endedAt:
+                type:
+                - string
+                - 'null'
+                format: date-time
+    RegistryRelationshipRestorationEvidence:
+      type: object
+      additionalProperties: false
+      required:
+      - returnedRelationshipIds
+      - keptRelationshipIds
+      - endedRelationshipIds
+      - missingRelationshipIds
+      properties:
+        returnedRelationshipIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        keptRelationshipIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        endedRelationshipIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        missingRelationshipIds:
+          type: array
+          items:
+            type: string
+            format: uuid
     CurrentRegistryLabelRestorationReview:
       type: object
       required: [reviewId, source, destination, contacts, references, missingReferenceCount, labels, relationships, currentLabelReview, missingLabelCount]
@@ -15292,6 +15631,17 @@ components:
               referenceId: { type: string, format: uuid }
               changed: { type: boolean }
               missing: { type: boolean }
+    CurrentRegistryRelationshipRestorationEnvelope:
+      allOf:
+      - $ref: '#/components/schemas/GuestRegistryMergeChangeEnvelope'
+      - type: object
+        properties:
+          data:
+            type: object
+            required: [labelRestoration, relationshipRestoration]
+            properties:
+              labelRestoration: { $ref: '#/components/schemas/RegistryLabelRestorationEvidence' }
+              relationshipRestoration: { $ref: '#/components/schemas/RegistryRelationshipRestorationEvidence' }
     GuestRegistryMergeChangeEnvelope:
       type: object
       required: [data]
@@ -15326,6 +15676,7 @@ components:
                   destinationName: { type: string }
                   mergedAt: { type: string, format: date-time }
                   labelRestoration: { $ref: '#/components/schemas/RegistryLabelRestorationEvidence' }
+                  relationshipRestoration: { $ref: '#/components/schemas/RegistryRelationshipRestorationEvidence' }
                   restorationMode: { type: [string, 'null'], enum: [unchanged, reviewed_current_state, null] }
                   restoredAt: { type: [string, 'null'], format: date-time }
             nextOffset: { type: [integer, 'null'], minimum: 0 }

@@ -1284,6 +1284,8 @@ function databaseError(error: unknown): ApiError {
   const code = typeof error === "object" && error !== null && "code" in error
     ? String((error as { code?: unknown }).code ?? "") : "";
   switch (code) {
+    case "P2571": return new ApiError(409,"MERGE_RELATIONSHIP_RESTORATION_STALE","Current relationship or record state changed. Reload the restoration review.");
+    case "P2572": return new ApiError(409,"MERGE_RELATIONSHIP_RESTORATION_REUSED","This merge already records different relationship restoration choices.");
     case "P2551": return new ApiError(409, "MERGE_LABEL_RESTORATION_STALE", "Current label assignments changed. Reload the restoration review.");
     case "P2552": return new ApiError(409, "MERGE_LABEL_RESTORATION_REUSED", "This merge already records different restoration choices.");
     case "P2541": return new ApiError(409, "GUEST_IMPORT_CATEGORY_CHANGED", "A reviewed category changed. Prepare a new import preview.");
@@ -5405,7 +5407,7 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
       querystring: { type: "object", properties: { offset: { type: "integer", minimum: 0, maximum: 100000 } } },
     },
   }, (request, reply) => withRegistryRead(reply, registryPrincipal(request, request.params.organizationId),
-    "SELECT eogp.list_current_registry_merge_history($1::uuid,$2::uuid,$3::integer) AS result", [request.query.offset ?? 0]));
+    "SELECT eogp.list_current_registry_relationship_merge_history($1::uuid,$2::uuid,$3::integer) AS result", [request.query.offset ?? 0]));
 
   const mergeTarget = { type: "string", pattern: uuidPattern };
   server.post<{ Params: { personId: string }; Body: { destinationPersonId: string } }>("/persons/:personId/merge-preview", {
@@ -5577,6 +5579,39 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
           [...args,b.reviewId,body.returnContactIds,body.returnReferenceIds,b.keepRemovedReferences,body.returnLabelIds,b.keepRemovedLabels,request.headers["idempotency-key"]]);
         return (result.rows[0]?.result??{}) as Record<string,unknown>;
       },authorize,200,authorize);
+  });
+
+  server.post<{Params:{organizationId:string;mergeId:string}}>(`${registryPath}/merges/:mergeId/restore-relationships-preview`, {
+    schema:{params:registryMergeRestorationParams},
+  },(request,reply)=>{
+    const principal=registryPrincipal(request,request.params.organizationId),session=principal.sessionId;
+    if(!session)throw new ApiError(401,"UNAUTHENTICATED","Sign in again to review current relationships.");
+    return withRegistryRead(reply.header("cache-control","no-store, private"),principal,
+      "SELECT eogp.preview_current_registry_relationship_restoration($1::uuid,$2::uuid,$3::uuid,$4::uuid) AS result",[request.params.mergeId,session]);
+  });
+  type CurrentRelationshipRestorationBody=JsonRequestBody<"/organizations/{organizationId}/persons/merges/{mergeId}/restore-current-relationships","post">;
+  server.post<{Params:{organizationId:string;mergeId:string};Body:CurrentRelationshipRestorationBody}>(`${registryPath}/merges/:mergeId/restore-current-relationships`,{
+    preValidation:async request=>{
+      const b=request.body as Record<string,unknown>|null;
+      if(!b||typeof b!=="object"||Array.isArray(b)||Object.keys(b).some(k=>!["reviewId","returnContactIds","returnReferenceIds","keepRemovedReferences","returnLabelIds","keepRemovedLabels","returnRelationshipIds","preserveEndedOrMissingRelationships"].includes(k))
+       ||typeof b.reviewId!=="string"||typeof b.keepRemovedReferences!=="boolean"||typeof b.keepRemovedLabels!=="boolean"||typeof b.preserveEndedOrMissingRelationships!=="boolean"
+       ||[b.returnContactIds,b.returnReferenceIds,b.returnLabelIds,b.returnRelationshipIds].some(v=>!Array.isArray(v)||v.some(id=>typeof id!=="string")))
+        throw new ApiError(400,"VALIDATION_FAILED","Select exact typed current relationship restoration choices.");
+    },
+    schema:{params:registryMergeRestorationParams,headers:idempotencyHeaders,body:{...currentLabelRestorationBody,
+      required:[...currentLabelRestorationBody.required,"returnRelationshipIds","preserveEndedOrMissingRelationships"],
+      properties:{...currentLabelRestorationBody.properties,returnRelationshipIds:{type:"array",maxItems:1000,uniqueItems:true,items:mergeTarget},preserveEndedOrMissingRelationships:{type:"boolean"}}}},
+  },(request,reply)=>{
+    const principal=registryPrincipal(request,request.params.organizationId),session=principal.sessionId;
+    if(!session)throw new ApiError(401,"UNAUTHENTICATED","Sign in again to restore current relationships.");
+    const args=[principal.organizationId,principal.membershipId,request.params.mergeId,session];
+    const authorize=async(client:PoolClient)=>{await client.query("SELECT eogp.assert_current_label_restoration_authority($1::uuid,$2::uuid,$3::uuid,$4::uuid)",args);};
+    const b=request.body,body={mergeId:request.params.mergeId,...b,returnContactIds:[...b.returnContactIds].sort(),returnReferenceIds:[...b.returnReferenceIds].sort(),returnLabelIds:[...b.returnLabelIds].sort(),returnRelationshipIds:[...b.returnRelationshipIds].sort()};
+    return withCommand(request,reply.header("cache-control","no-store, private"),"guest.registry.merge.restore_current_relationships",body,async client=>{
+      const result=await client.query<ResultRow>("SELECT eogp.restore_current_registry_relationships($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid,$6::uuid[],$7::uuid[],$8::boolean,$9::uuid[],$10::boolean,$11::uuid[],$12::boolean,$13::text) AS result",
+       [...args,b.reviewId,body.returnContactIds,body.returnReferenceIds,b.keepRemovedReferences,body.returnLabelIds,b.keepRemovedLabels,body.returnRelationshipIds,b.preserveEndedOrMissingRelationships,request.headers["idempotency-key"]]);
+      return (result.rows[0]?.result??{}) as Record<string,unknown>;
+    },authorize,200,authorize);
   });
 
   server.get<{ Params: { personId: string } }>("/persons/:personId", { schema: { params: registryPersonParams } },
