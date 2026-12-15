@@ -1,3 +1,4 @@
+import { enrollmentPublicBase } from './staff-email-enrollment.js';
 import { Pool } from "pg";
 import { buildApi } from "./server.js";
 import { PostgresStaffSessionAuth } from "./session-auth.js";
@@ -92,6 +93,7 @@ const app = buildApi({
   publicInquiryFingerprintKey,
   deliveryCredentialsEncryptionKey,
   bookingCapabilityKey,
+  ...(process.env.EVENTOR_PUBLIC_APP_BASE_URL?.trim() ? { publicAppBaseUrl: enrollmentPublicBase(process.env.EVENTOR_PUBLIC_APP_BASE_URL.trim()) } : {}),
   ...(publicApiBaseUrl ? { publicApiBaseUrl } : {}),
   trustedProxyAddresses,
 });

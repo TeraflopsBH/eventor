@@ -1,3 +1,4 @@
+import { processPendingStaffEnrollmentEmails } from './staff-enrollment-email-worker.js';
 import type { Pool, PoolClient, QueryResultRow } from "pg";
 import { processPendingBookingDisruptionEmails } from "./booking-disruption-email-worker.js";
 import { decryptContactValue } from "./contact-crypto.js";
@@ -106,6 +107,11 @@ export interface NotificationWorkerTotals {
   readonly bookingOfferEmailFailed: number;
   readonly bookingOfferEmailUncertain: number;
   readonly bookingOfferEmailRetriesScheduled: number;
+  readonly staffEnrollmentEmailAttempts: number;
+  readonly staffEnrollmentEmailSubmitted: number;
+  readonly staffEnrollmentEmailFailed: number;
+  readonly staffEnrollmentEmailUncertain: number;
+  readonly staffEnrollmentEmailRetriesScheduled: number;
   readonly bookingDisruptionEmailAttempts: number;
   readonly bookingDisruptionEmailSubmitted: number;
   readonly bookingDisruptionEmailFailed: number;
@@ -148,6 +154,11 @@ function emptyTotals(): NotificationWorkerTotals {
     bookingOfferEmailFailed: 0,
     bookingOfferEmailUncertain: 0,
     bookingOfferEmailRetriesScheduled: 0,
+    staffEnrollmentEmailAttempts: 0,
+    staffEnrollmentEmailSubmitted: 0,
+    staffEnrollmentEmailFailed: 0,
+    staffEnrollmentEmailUncertain: 0,
+    staffEnrollmentEmailRetriesScheduled: 0,
     bookingDisruptionEmailAttempts: 0,
     bookingDisruptionEmailSubmitted: 0,
     bookingDisruptionEmailFailed: 0,
@@ -741,6 +752,10 @@ export async function runEventNotificationWorker(
               batchSize, maxTenantsPerPoll, options.smtpTransportFactory,
             )
           : { ...emptyTotals() };
+        const staffEnrollmentEmails = options.publicAppBaseUrl
+          ? await processPendingStaffEnrollmentEmails(pool, contactKey, deliveryKey, options.publicAppBaseUrl,
+              batchSize, maxTenantsPerPoll, options.smtpTransportFactory, () => stopping)
+          : { tenantsVisited:0, attempts:0, submitted:0, failed:0, uncertain:0, retriesScheduled:0 };
         const noticeEmails = await processPendingBookingDisruptionEmails(
           pool,contactKey,deliveryKey,batchSize,maxTenantsPerPoll,options.smtpTransportFactory,()=>stopping,
         );
@@ -752,7 +767,7 @@ export async function runEventNotificationWorker(
           : { ...emptyTotals() };
         const expiries = await processExpiredBookingOffers(pool, 100, maxTenantsPerPoll);
         const totals: NotificationWorkerTotals = {
-          tenantsVisited: previews.tenantsVisited + deliveries.tenantsVisited + expiries.tenantsVisited + noticeEmails.tenantsVisited,
+          tenantsVisited: previews.tenantsVisited + deliveries.tenantsVisited + expiries.tenantsVisited + noticeEmails.tenantsVisited + staffEnrollmentEmails.tenantsVisited,
           processed: previews.processed,
           campaignPreviewsPrepared: previews.campaignPreviewsPrepared,
           deferred: previews.deferred,
@@ -768,6 +783,11 @@ export async function runEventNotificationWorker(
           bookingOfferEmailFailed: offerEmails.bookingOfferEmailFailed,
           bookingOfferEmailUncertain: offerEmails.bookingOfferEmailUncertain,
           bookingOfferEmailRetriesScheduled: offerEmails.bookingOfferEmailRetriesScheduled,
+          staffEnrollmentEmailAttempts: staffEnrollmentEmails.attempts,
+          staffEnrollmentEmailSubmitted: staffEnrollmentEmails.submitted,
+          staffEnrollmentEmailFailed: staffEnrollmentEmails.failed,
+          staffEnrollmentEmailUncertain: staffEnrollmentEmails.uncertain,
+          staffEnrollmentEmailRetriesScheduled: staffEnrollmentEmails.retriesScheduled,
           bookingDisruptionEmailAttempts: noticeEmails.attempts,
           bookingDisruptionEmailSubmitted: noticeEmails.submitted,
           bookingDisruptionEmailFailed: noticeEmails.failed,
@@ -779,8 +799,8 @@ export async function runEventNotificationWorker(
           guestInvitationEmailUncertain: guestInvitationEmails.guestInvitationEmailUncertain,
           guestInvitationEmailRetriesScheduled: guestInvitationEmails.guestInvitationEmailRetriesScheduled,
         };
-        if (totals.processed > 0 || totals.emailAttempts > 0 || totals.bookingOffersExpired > 0 || totals.bookingOfferEmailAttempts > 0 || totals.guestInvitationEmailAttempts > 0 || totals.bookingDisruptionEmailAttempts > 0) options.onBatch?.(totals);
-        if (totals.processed === 0 && totals.emailAttempts === 0 && totals.bookingOffersExpired === 0 && totals.bookingOfferEmailAttempts === 0 && totals.guestInvitationEmailAttempts === 0 && totals.bookingDisruptionEmailAttempts === 0) await waitBeforeNextPoll(idlePollMs);
+        if (totals.processed > 0 || totals.emailAttempts > 0 || totals.bookingOffersExpired > 0 || totals.bookingOfferEmailAttempts > 0 || totals.guestInvitationEmailAttempts > 0 || totals.bookingDisruptionEmailAttempts > 0 || totals.staffEnrollmentEmailAttempts > 0) options.onBatch?.(totals);
+        if (totals.processed === 0 && totals.emailAttempts === 0 && totals.bookingOffersExpired === 0 && totals.bookingOfferEmailAttempts === 0 && totals.guestInvitationEmailAttempts === 0 && totals.bookingDisruptionEmailAttempts === 0 && totals.staffEnrollmentEmailAttempts === 0) await waitBeforeNextPoll(idlePollMs);
       } catch (error) {
         options.onError?.(error);
         await waitBeforeNextPoll(errorPollMs);

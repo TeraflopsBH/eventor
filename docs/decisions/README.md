@@ -118,3 +118,5 @@ Read both decisions. ADR 0025 is accepted and supersedes only the blanket manage
 | [0070 — reviewed guest import categories](0070-reviewed-guest-import-categories.md) | Bounded implementation direction under #104 | Complete local category mapping → exact preview → atomic commit → export; legacy imports/identities preserved, integration pending. |
 
 | [0071 — current Registry label restoration](0071-current-registry-label-restoration.md) | Owner-approved current-state policy; local implementation, integration pending | Explicit selected current-label ownership, removed acknowledgement, preserved attribution/history and exact recovery; strict paths unchanged. |
+
+| [0072 — email-proven staff enrollment](0072-email-proven-staff-enrollment.md) | Owner-approved proof policy; complete local workflow, integration pending | Complete new-recipient enrollment with email-control proof and independent roles; host fallback and legacy identities preserved. |

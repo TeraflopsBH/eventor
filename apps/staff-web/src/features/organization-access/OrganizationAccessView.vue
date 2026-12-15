@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StaffEnrollmentsView from "../staff-invitations/StaffEnrollmentsView.vue";
 import OperationalRoleControls from "./OperationalRoleControls.vue";
 import StaffInvitationsView from "../staff-invitations/StaffInvitationsView.vue";
 import { generatedReferenceCode } from "../../reference-code";
@@ -244,6 +245,7 @@ onMounted(() => { void load(0); });
       {{ t("organizationAccess.retry") }}
     </button>
     <template v-if="loaded">
+      <StaffEnrollmentsView :key="organizationId" :organization-id="organizationId" :disabled="busy || operationalBusy" />
       <StaffInvitationsView :key="organizationId" :organization-id="organizationId" :disabled="busy || operationalBusy" />
       <OperationalRoleControls :key="`${organizationId}:${operationalMember ?? ''}`" :organization-id="organizationId"
         :membership-id="operationalMember" :disabled="busy" @busy="operationalBusy = $event" @eligible="operationalActor = $event"

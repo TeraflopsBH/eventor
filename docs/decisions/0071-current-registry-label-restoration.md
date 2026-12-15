@@ -1,6 +1,6 @@
 # ADR0071 — Reviewed restoration with current Registry labels
 
-- Status: owner-approved current-state policy, 2026-12-14; bounded published PR321 implementation under #104, integration pending.
+- Status: owner-approved current-state policy, 2026-12-14; bounded PR321 implementation verified with all five exact-head and actual post-merge checks.
 - Related: ADR0009/0013/0014/0018/0019. SQL1–255 is published/frozen.
 
 ## Owner decision and complete journey

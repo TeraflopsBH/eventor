@@ -329,3 +329,15 @@ The donor must contain only CI tenants and its complete migration ledger must ma
 Owned clones are removed on success/failure, while private logs remain under `.eventor-dev/logs/amendment-isolated-*`. Failure output contains only the suite/location/SQLSTATE; inspect the private log for full diagnostics. A donor with an active connection is refused without terminating it. Mismatched URLs, stale ledgers and absent explicit opt-in are rejected before cloning. Help requires no connection. The runner does not build distributions, start services, publish a preview or grant acceptance.
 
 Local receipt: all three checks pass using both a donor-selected and `postgres`-selected admin URL. All owned clones are removed after successful checks and controlled suite/setup failures; the selected donor's1,313 data/ledger/routine/effective-security comparison lines remain identical. Missing opt-in, mismatched URL and help paths pass; retained directories/files use0700/0600. An independently held donor connection remains alive when cloning is refused.
+
+### Isolated email-proven staff enrollment acceptance
+
+After building API and staff web, with the selected synthetic donor idle and `ADMIN_URL`, `MIGRATOR_URL`, `AUTH_URL`, `WORKER_URL` and `DATABASE_URL_RUNTIME` (or `RUNTIME_URL`) configured:
+
+```bash
+bash scripts/dev/check-email-enrollment.sh --synthetic-only --browser
+```
+
+The command creates its own random disposable clone and migrates that clone; it never migrates/writes the donor or disconnects donor sessions. It uses temporary loopback ports18180(API),4173(staff preview),18181(test-only synthetic capture control) and an ephemeral TLS SMTP listener with a generated trusted test certificate. Keep those ports idle and do not rebuild web or overlap previews while it runs. The pinned browser runner is optional without `--browser`; its absence grants no browser credit. Actual invitation proofs stay in synthetic process memory and test-only capture, never issuer product responses or Git. Temporary API/preview/capture services, certificate and clone are removed afterward. Owner preview stays off; do not point this command at private or production data.
+
+After the 2026-12-15 interruption, the retained synthetic251 database was recovered from the unchanged verified private dump plus owner-ACL sidecar into persistent ignored storage. `.eventor-dev/retained-postgres251.json` records its actual data directory, short socket alias and full recovery receipt. Source `activate-native.sh` then `event-copy-native-connect.sh`; the latter can recreate its short alias after reboot and deliberately does not start PostgreSQL automatically. Check `pg_isready`/the recorded data directory before starting that exact cluster. Do not initialize over it, migrate the donor or overwrite the private recovery package. Historical `/tmp` cluster paths in the account handover describe the former instance; the descriptor and current connection script own the recovered environment. Owner preview remains off.

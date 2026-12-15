@@ -232,6 +232,7 @@ BEGIN
        'booking_offer_capability_lookup',
        'collaboration_partner_introduction_lookup',
        'staff_invitation_token_lookup',
+       'staff_enrollment_email_tenant_queue',
        'booking_offer_email_delivery_tenant_queue',
        'booking_disruption_email_tenant_queue',
        'booking_offer_expiry_tenant_queue',
@@ -259,6 +260,17 @@ BEGIN
     RAISE EXCEPTION 'staff invitation routing or attempt index contains unexpected fields';
   END IF;
 
+  -- ADR0072's worker wake-up directory and pseudonymous abuse windows are
+  -- private control-plane indexes, not recipient or identity projections.
+  IF (SELECT array_agg(attname::text ORDER BY attname) FROM pg_attribute
+       WHERE attrelid='eogp.staff_enrollment_email_tenant_queue'::regclass AND attnum>0 AND NOT attisdropped)
+       IS DISTINCT FROM ARRAY['available_at','organization_id','updated_at']::text[]
+     OR (SELECT array_agg(attname::text ORDER BY attname) FROM pg_attribute
+       WHERE attrelid='eogp.staff_enrollment_attempt_windows'::regclass AND attnum>0 AND NOT attisdropped)
+       IS DISTINCT FROM ARRAY['attempts','fingerprint','window_started_at']::text[] THEN
+    RAISE EXCEPTION 'staff enrollment control-plane index contains unexpected fields';
+  END IF;
+
   -- Global routing, platform control-plane and worker-queue indexes intentionally bypass tenant RLS,
   -- so they must remain inaccessible except for the worker's tenant-key-only
   -- SELECT on the four queue directories.
@@ -276,6 +288,8 @@ BEGIN
          'collaboration_partner_introduction_lookup',
          'staff_invitation_token_lookup',
          'staff_invitation_attempt_windows',
+         'staff_enrollment_email_tenant_queue',
+         'staff_enrollment_attempt_windows',
          'booking_offer_email_delivery_tenant_queue',
        'booking_disruption_email_tenant_queue',
          'booking_offer_expiry_tenant_queue',
