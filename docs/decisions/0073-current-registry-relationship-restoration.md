@@ -1,6 +1,6 @@
 # ADR0073 — Reviewed restoration with current Registry relationships
 
-- Status: owner-approved preservation policy, 2026-12-14; complete bounded workflow implemented and locally verified under #104; exact-head and post-merge integration pending.
+- Status: owner-approved preservation policy, 2026-12-14; complete bounded PR323 workflow verified under #104, including all five exact-head and actual post-merge checks.
 - Related: ADR0009/0013/0018/0019/0067/0071. Published SQL1–256 is frozen.
 
 ## Approved policy and usable workflow

@@ -95,7 +95,7 @@ onBeforeUnmount(() => { active = false; context.value = null; discard(); draft.c
 
 <template>
   <section class="operational-roles" aria-labelledby="operational-roles-heading" :aria-busy="busy">
-    <h4 id="operational-roles-heading">{{ t("operationalRoles.title") }}</h4>
+    <h4 id="operational-roles-heading" tabindex="-1">{{ t("operationalRoles.title") }}</h4>
     <p v-if="error" class="form-error" role="alert">{{ error }}</p>
     <p v-if="notice" role="status">{{ notice }}</p>
     <div v-if="pending" role="status">

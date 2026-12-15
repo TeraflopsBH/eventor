@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import StaffEnrollmentsView from "../staff-invitations/StaffEnrollmentsView.vue";
+import MemberAccessInspection from "./MemberAccessInspection.vue";
 import OperationalRoleControls from "./OperationalRoleControls.vue";
 import StaffInvitationsView from "../staff-invitations/StaffInvitationsView.vue";
 import { generatedReferenceCode } from "../../reference-code";
 import { formatDateTime } from "../../i18n/format";
 import { unambiguousZonedLocalDateTimeToIso } from "../../local-date-time";
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import {
   api, ApiError, type OrganizationAccessGrant, type OrganizationAccessMember,
-  type OrganizationAccessRole, type OrganizationPermission,
+  type OrganizationAccessRole, type OrganizationPermission, type TenantAccessInspection,
 } from "../../api";
 import { formatApiError } from "../../i18n/api-errors";
 
@@ -27,6 +28,8 @@ const nextOffset = ref<number | null>(null);
 const loaded = ref(false);
 const busy = ref(false);
 const operationalBusy = ref(false);
+const inspectionMember=ref<string|null>(null),inspectionEpoch=ref(0);
+const inspectedMember=computed(()=>members.value.find(member=>member.membershipId===inspectionMember.value));
 const operationalMember = ref<string>();
 const operationalActor = ref<string | null>(null);
 const error = ref("");
@@ -66,6 +69,7 @@ function showFailure(failure: unknown): void {
     loaded.value = false;
     showRoleForm.value = false;
     grantMember.value = null;
+    inspectionMember.value=null;
     operationalMember.value = undefined;
     operationalActor.value = null;
     notice.value = "";
@@ -75,6 +79,7 @@ function showFailure(failure: unknown): void {
 
 async function load(page: number): Promise<void> {
   if (busy.value) return;
+  inspectionMember.value=null;
   busy.value = true;
   error.value = "";
   try {
@@ -108,6 +113,7 @@ async function refreshOperationalDirectory(): Promise<void> {
       api.listOrganizationAccessRoles(props.organizationId),
     ]);
     if (!active) return;
+    inspectionEpoch.value++;
     members.value = memberResult.data.members;
     nextOffset.value = memberResult.data.nextOffset;
     roles.value = roleResult.data;
@@ -115,6 +121,7 @@ async function refreshOperationalDirectory(): Promise<void> {
 }
 
 function searchMembers(): void {
+  inspectionMember.value=null;
   appliedMemberQuery.value = memberQuery.value.trim();
   grantMember.value = null;
   void load(0);
@@ -150,6 +157,7 @@ async function retireRole(role: OrganizationAccessRole): Promise<void> {
   try {
     await api.retireOrganizationEventRole(props.organizationId, role.roleId);
     roles.value = (await api.listOrganizationAccessRoles(props.organizationId)).data;
+    inspectionEpoch.value++;
     notice.value = t("organizationAccess.roleRetired");
   } catch (failure) {
     showFailure(failure);
@@ -172,6 +180,7 @@ async function changeMemberAccess(member: OrganizationAccessMember): Promise<voi
     members.value = data.members;
     nextOffset.value = data.nextOffset;
     grantMember.value = null;
+    inspectionEpoch.value++;
     notice.value = t(status === "suspended" ? "organizationAccess.memberSuspended" : "organizationAccess.memberRestored");
   } catch (failure) {
     showFailure(failure);
@@ -190,6 +199,7 @@ async function openGrant(member: OrganizationAccessMember): Promise<void> {
     events.value = (await api.listOrganizationAccessEvents(props.organizationId)).data;
     Object.assign(grantDraft, { roleId: "", eventId: "", limited: false, expires: "" });
     grantMember.value = member;
+    await nextTick();document.getElementById("event-role-assignment-heading")?.focus();
   } catch (failure) {
     showFailure(failure);
   } finally {
@@ -225,12 +235,31 @@ async function changeGrant(member: OrganizationAccessMember, grant?: Organizatio
     members.value = data.members;
     nextOffset.value = data.nextOffset;
     grantMember.value = null;
+    inspectionEpoch.value++;
     notice.value = t(grant ? "organizationAccess.grantRevoked" : "organizationAccess.grantSaved");
   } catch (failure) {
     if (active) showFailure(failure);
   } finally {
     busy.value = false;
   }
+}
+
+async function inspectMember(member:OrganizationAccessMember):Promise<void>{
+  inspectionMember.value=member.membershipId;
+  await nextTick();document.getElementById("member-access-inspection-heading")?.focus();
+}
+async function inspectOperational():Promise<void>{
+  if(!inspectedMember.value)return;
+  operationalMember.value=inspectedMember.value.membershipId;
+  await nextTick();document.getElementById("operational-roles-heading")?.focus();
+}
+function revokeInspectedEvent(source:TenantAccessInspection["sources"][number]):void {
+  const member=inspectedMember.value;
+  if(!member||source.scope!=="event"||source.state!=="active")return;
+  // The inspector may have a newer source than the paged directory. The owning
+  // command still rechecks the exact target/grant and current actor authority.
+  void changeGrant(member,{grantId:source.grantId,roleId:source.roleId,roleName:source.roleName,
+    scope:"event",scopeId:source.scopeId,scopeName:source.eventTitle,eventId:source.eventId,expiresAt:source.expiresAt});
 }
 
 onMounted(() => { void load(0); });
@@ -250,6 +279,11 @@ onMounted(() => { void load(0); });
       <OperationalRoleControls :key="`${organizationId}:${operationalMember ?? ''}`" :organization-id="organizationId"
         :membership-id="operationalMember" :disabled="busy" @busy="operationalBusy = $event" @eligible="operationalActor = $event"
         @changed="refreshOperationalDirectory" />
+      <MemberAccessInspection v-if="inspectionMember && inspectedMember" :key="`${organizationId}:${inspectionMember}:${inspectionEpoch}`"
+        :organization-id="organizationId" :membership-id="inspectionMember" :disabled="busy || operationalBusy"
+        :can-manage-operational="!!operationalActor && inspectionMember!==operationalActor"
+        :can-assign-event-role="inspectedMember.status==='active' && eventRoles.length>0"
+        @close="inspectionMember=null" @denied="showFailure" @operational="inspectOperational" @assign-event="openGrant(inspectedMember)" @revoke-event="revokeInspectedEvent" />
       <h4>{{ t("organizationAccess.members") }}</h4>
       <form class="access-pagination" @submit.prevent="searchMembers">
         <label for="organization-member-search">{{ t("organizationAccess.memberSearch") }}</label>
@@ -278,6 +312,7 @@ onMounted(() => { void load(0); });
                 </button>
               </td>
               <td>
+                <button type="button" class="button button-secondary" :disabled="busy || operationalBusy" @click="inspectMember(member)">{{ t("accessInspection.open") }}</button>
                 <button v-if="operationalActor && member.membershipId !== operationalActor" class="button button-secondary" type="button"
                   :disabled="busy || operationalBusy" @click="operationalMember = member.membershipId">{{ t("operationalRoles.select") }}</button>
                 <span v-if="!member.grants.length">{{ t("organizationAccess.noGrants") }}</span>
@@ -305,7 +340,7 @@ onMounted(() => { void load(0); });
         </button>
       </div>
       <form v-if="grantMember" class="event-role-form" @submit.prevent="changeGrant(grantMember)">
-        <h4>{{ t("organizationAccess.assignFor", { member: grantMember.displayName }) }}</h4>
+        <h4 id="event-role-assignment-heading" tabindex="-1">{{ t("organizationAccess.assignFor", { member: grantMember.displayName }) }}</h4>
         <label for="member-event-role">{{ t("organizationAccess.roleName") }}</label>
           <select id="member-event-role" v-model="grantDraft.roleId" required :disabled="busy || operationalBusy">
             <option value="" disabled>{{ t("organizationAccess.chooseRole") }}</option>

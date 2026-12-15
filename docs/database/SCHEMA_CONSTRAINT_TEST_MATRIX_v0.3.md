@@ -367,3 +367,8 @@ API tests check strict non-coerced choices, scope-before-connection, actual trus
 ## Current Registry relationship restoration (forward257)
 
 Candidate coverage: `current_registry_relationship_restoration_smoke.sql` checks combined record choices, independent field authority, original attribution/journals, ended/missing/new-ID preservation, strict compatibility, cross-zone review/commit, final-audit rollback, exact recovery after later edits and optional authorized history. `current-relationship-restoration-postgres-smoke.mjs` observes owning locks, natural session/grant expiry, final-audit expiry rollback and concurrent one-effect recovery. Real HTTP/browser probes cover the usable review-to-restoration/history journey; see PROJECT_STATE for actual results and remaining acceptance.
+
+
+## Tenant member access inspection (forward258)
+
+`tenant_member_access_inspection_smoke.sql` verifies independent organization/exact-event sources, summaries across history pages, expired/revoked/retired/tracked-managed sources, blocked target usability, private helper ACLs, scope/session/current reader authority and atomic safe read audit. `tenant-access-inspection-postgres-smoke.mjs` observes caller session/grant expiry behind target locks, target-source expiry after account contention, final-audit/projection expiry rollback and serialized source revocation. Actual HTTP/both-browser probes connect inspection to existing reviewed correction, ordinary colleague operations, independent access and retained history. No universal command simulation or new grant authority follows; PROJECT_STATE records actual results and limits.

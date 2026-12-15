@@ -1713,6 +1713,46 @@ export default {
         "guest_registry_manage": "Upravljanje osnovnim profilima Registra gostiju"
     }
 },
+  accessInspection: {
+    inspectEvent: "Pregled ovog opsega događaja",
+    currentDefinition: "Trenutna definicija uloge",
+    "open": "Pregled trenutnih ovlasti",
+    "title": "Pregled pristupa člana",
+    "reload": "Ponovo učitaj pregled pristupa",
+    "checkedAt": "Provjereno {time}. Ponovo učitajte nakon promjene pristupa.",
+    "help": "Ovo su trenutni izvori ovlasti za ovu organizaciju i odabrani događaj. Radnje i dalje provjeravaju prava za pojedina polja, stanje postupka i odobrenja. Kontrole dodjele zasebno provjeravaju ovlaštenje.",
+    "unavailable": "Ovo članstvo trenutno ne može koristiti dodijeljene ovlasti.",
+    "selectedScope": "Opseg pregleda",
+    "organizationScope": "Cijela organizacija",
+    "organizationPermissions": "Trenutne ovlasti u cijeloj organizaciji",
+    "eventPermissions": "Trenutne ovlasti za odabrani događaj",
+    "sourceCount": "Trenutni izvori: {count}",
+    "noCurrentPermissions": "Nema trenutnih ovlasti u ovom opsegu.",
+    "manageOperational": "Upravljanje operativnim dodjelama",
+    "sources": "Izvori ovlasti i historija",
+    "sourcesHelp": "Zabilježeni izvori uključuju istekle i opozvane dodjele. Sažeci za organizaciju i odabrani događaj uključuju svaki trenutni izvor, čak i kada je njegova historija na drugoj stranici. Ostali zabilježeni opsezi zadržavaju vlastite provjere radnji.",
+    "noSources": "Nema zabilježenih dodjela uloga.",
+    "currentForSelection": "Trenutni izvor ovlasti za ovaj odabir",
+    "notCurrentForSelection": "Nije trenutni izvor ovlasti za ovaj odabir",
+    "issuer": "Dodijelio",
+    "unknownIssuer": "Nije zabilježeno",
+    "createdAt": "Dodijeljeno",
+    "noExpiry": "Istek nije zabilježen",
+    "revokedAt": "Opozvano",
+    "retiredRole": "Povučena uloga. Postojeće dodjele zadržavaju vlastiti opoziv i istek.",
+    "historyPages": "Stranice historije izvora ovlasti",
+    "failed": "Nije moguće učitati trenutni pregled pristupa.",
+    "state": {
+      "active": "Aktivna dodjela",
+      "expired": "Istekla dodjela",
+      "revoked": "Opozvana dodjela"
+    },
+    "provenance": {
+      "ordinary": "Redovna dodjela",
+      "managed_grant": "Upravljana dodjela",
+      "managed_role": "Koristi upravljanu ulogu"
+    }
+  },
   organizationAccess: {
     limitGrant: "Automatski završi pristup",
     grantExpiry: "Pristup završava ({timezone})",

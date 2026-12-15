@@ -42,6 +42,60 @@ tags:
   - name: Jobs
   - name: Audit
 paths:
+  /organizations/{organizationId}/memberships/{membershipId}/access-inspection:
+    get:
+      tags:
+      - Authorization
+      operationId: inspectTenantMemberAccess
+      summary: Inspect selected-tenant member role sources and current organization or exact-event role permissions
+      description: ADR0074. Current organization.manage and actual session required. Source history and current summaries
+        are separate. Owning actions retain field, lifecycle, approval and delegation checks; this view does not simulate
+        another actor or change grants. No-store.
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/POrganizationId'
+      - name: membershipId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          default: 0
+      responses:
+        '200':
+          description: Current selected-tenant role provenance and complete summaries independent of the source-history
+            page.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store, private
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TenantMemberAccessInspectionEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
   /organizations/{organizationId}/persons/merges/{mergeId}/restore-relationships-preview:
     post:
       tags:
@@ -15337,6 +15391,221 @@ components:
             canExport: { type: boolean }
             canMerge: { type: boolean }
             nextOffset: { type: [integer, 'null'], minimum: 0 }
+    TenantAccessPermission:
+      type: object
+      additionalProperties: false
+      required:
+      - code
+      - description
+      - scope
+      - sensitive
+      - sourceCount
+      properties:
+        code:
+          type: string
+        description:
+          type: string
+        scope:
+          type: string
+          enum:
+          - organization
+          - venue
+          - space
+          - booking
+          - event
+          - task
+        sensitive:
+          type: boolean
+        sourceCount:
+          type: integer
+          minimum: 1
+    TenantAccessPermissionSource:
+      type: object
+      additionalProperties: false
+      required:
+      - grantId
+      - roleId
+      - roleName
+      - roleRetiredAt
+      - scope
+      - scopeId
+      - eventId
+      - eventTitle
+      - issuer
+      - createdAt
+      - expiresAt
+      - revokedAt
+      - state
+      - provenance
+      - currentForSelection
+      - permissionCodes
+      properties:
+        grantId:
+          type: string
+          format: uuid
+        roleId:
+          type: string
+          format: uuid
+        roleName:
+          type: string
+        roleRetiredAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        scope:
+          type: string
+          enum:
+          - organization
+          - venue
+          - space
+          - booking
+          - event
+          - task
+        scopeId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        eventId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        eventTitle:
+          type:
+          - string
+          - 'null'
+        issuer:
+          type:
+          - object
+          - 'null'
+          additionalProperties: false
+          required:
+          - membershipId
+          - displayName
+          properties:
+            membershipId:
+              type: string
+              format: uuid
+            displayName:
+              type: string
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        revokedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        state:
+          type: string
+          enum:
+          - active
+          - expired
+          - revoked
+        provenance:
+          type: string
+          enum:
+          - ordinary
+          - managed_grant
+          - managed_role
+        currentForSelection:
+          type: boolean
+        permissionCodes:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+    TenantMemberAccessInspection:
+      type: object
+      additionalProperties: false
+      required:
+      - checkedAt
+      - member
+      - selectedEvent
+      - organizationPermissions
+      - eventPermissions
+      - sources
+      - nextOffset
+      properties:
+        checkedAt:
+          type: string
+          format: date-time
+        member:
+          type: object
+          additionalProperties: false
+          required:
+          - membershipId
+          - displayName
+          - status
+          - hostManaged
+          - usable
+          properties:
+            membershipId:
+              type: string
+              format: uuid
+            displayName:
+              type: string
+            status:
+              type: string
+              enum:
+              - invited
+              - active
+              - suspended
+              - revoked
+            hostManaged:
+              type: boolean
+            usable:
+              type: boolean
+        selectedEvent:
+          type:
+          - object
+          - 'null'
+          additionalProperties: false
+          required:
+          - eventId
+          - eventCode
+          - title
+          properties:
+            eventId:
+              type: string
+              format: uuid
+            eventCode:
+              type: string
+            title:
+              type: string
+        organizationPermissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/TenantAccessPermission'
+        eventPermissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/TenantAccessPermission'
+        sources:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/TenantAccessPermissionSource'
+        nextOffset:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+    TenantMemberAccessInspectionEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+      - data
+      properties:
+        data:
+          $ref: '#/components/schemas/TenantMemberAccessInspection'
     CurrentRegistryRelationshipRestorationReview:
       type: object
       required:

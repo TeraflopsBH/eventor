@@ -194,6 +194,19 @@ export interface OrganizationAccessMember {
   grants: OrganizationAccessGrant[];
 }
 
+export interface TenantAccessInspection {
+  checkedAt:string;
+  member:{membershipId:string;displayName:string;status:OrganizationAccessMember["status"];hostManaged:boolean;usable:boolean};
+  selectedEvent:{eventId:string;eventCode:string;title:string}|null;
+  organizationPermissions:(OrganizationPermission & {sourceCount:number})[];
+  eventPermissions:(OrganizationPermission & {sourceCount:number})[];
+  sources:{grantId:string;roleId:string;roleName:string;roleRetiredAt:string|null;scope:OrganizationAccessScope;
+    scopeId:string|null;eventId:string|null;eventTitle:string|null;issuer:{membershipId:string;displayName:string}|null;
+    createdAt:string;expiresAt:string|null;revokedAt:string|null;state:"active"|"expired"|"revoked";
+    provenance:"ordinary"|"managed_grant"|"managed_role";currentForSelection:boolean;permissionCodes:string[]}[];
+  nextOffset:number|null;
+}
+
 export interface StaffEnrollment extends StaffMembershipInvitation {
  locale: "en" | "bs-BA";
  deliveryStatus: "queued" | "sending" | "submitted" | "failed" | "uncertain" | "cancelled";
@@ -2399,6 +2412,8 @@ export const api = {
   listOrganizationAccessEvents: (organizationId: string) =>
     request<Envelope<{ eventId: string; eventCode: string; title: string }[]>>(
       `/organizations/${encodeURIComponent(organizationId)}/access-events`),
+  inspectTenantMemberAccess:(organizationId:string,membershipId:string,eventId?:string,offset=0)=>
+    request<Envelope<TenantAccessInspection>>(`/organizations/${encodeURIComponent(organizationId)}/memberships/${encodeURIComponent(membershipId)}/access-inspection?offset=${offset}${eventId?`&eventId=${encodeURIComponent(eventId)}`:""}`),
   grantMemberEventRole: (organizationId: string, membershipId: string, roleId: string, eventId: string, expiresAt?: string | null) =>
     request<Envelope<{ grantId: string; revokedAt: null; expiresAt: string | null }>>(
       `/organizations/${encodeURIComponent(organizationId)}/memberships/${encodeURIComponent(membershipId)}/event-role-grants`,

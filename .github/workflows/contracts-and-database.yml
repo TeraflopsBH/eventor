@@ -570,6 +570,40 @@ jobs:
           EVENTOR_CURRENT_RELATIONSHIP_SYNTHETIC: '1'
         run: node apps/api/scripts/current-relationship-restoration-fixture.mjs --cleanup
 
+      - name: Verify tenant member access inspection and source history
+        run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/tenant_member_access_inspection_smoke.sql
+
+      - name: Verify access inspection contention and natural expiry
+        env:
+          EVENTOR_TENANT_ACCESS_SYNTHETIC: '1'
+        run: node apps/api/scripts/tenant-access-inspection-postgres-smoke.mjs
+
+      - name: Seed separate ordinary access inspection colleagues
+        id: tenant_access_fixture
+        env:
+          EVENTOR_TENANT_ACCESS_SYNTHETIC: '1'
+        run: |
+          export EVENTOR_TENANT_ACCESS_FIXTURE_FILE="$RUNNER_TEMP/tenant-access-fixture.json"
+          node apps/api/scripts/tenant-access-inspection-fixture.mjs
+          echo "EVENTOR_TENANT_ACCESS_FIXTURE=$(cat "$EVENTOR_TENANT_ACCESS_FIXTURE_FILE")" >> "$GITHUB_ENV"
+
+      - name: Verify current access inspection and actual colleague operations over HTTP
+        env:
+          EVENTOR_TENANT_ACCESS_SYNTHETIC: '1'
+          EVENTOR_TENANT_ACCESS_BASE_URL: http://localhost:4173
+        run: node apps/api/scripts/tenant-access-inspection-http-smoke.mjs
+
+      - name: Verify complete member inspection and correction in Chromium and Firefox
+        env:
+          EVENTOR_TENANT_ACCESS_BASE_URL: http://localhost:4173
+        run: bash scripts/dev/run-browser-smoke.sh tenant-access-inspection
+
+      - name: Revoke only the synthetic access inspection fixture authority
+        if: ${{ always() && steps.tenant_access_fixture.outcome == 'success' }}
+        env:
+          EVENTOR_TENANT_ACCESS_SYNTHETIC: '1'
+        run: node apps/api/scripts/tenant-access-inspection-fixture.mjs --cleanup
+
       - name: Seed scoped provider disruption browser data
         run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/provider_disruption_browser_fixture.sql
 
