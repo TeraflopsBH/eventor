@@ -1713,6 +1713,46 @@ export default {
         "guest_registry_manage": "Manage core Guest Registry profiles"
     }
 },
+  accessInspection: {
+    inspectEvent: "Inspect this event scope",
+    currentDefinition: "Current role definition",
+    "open": "Inspect current access",
+    "title": "Member access inspection",
+    "reload": "Reload access inspection",
+    "checkedAt": "Checked {time}. Reload after access changes.",
+    "help": "These are current role sources for this tenant and the selected event. Actions still check their own field permissions, workflow state and approvals. Assignment controls perform their own authority review.",
+    "unavailable": "This membership cannot currently use its assigned permissions.",
+    "selectedScope": "Scope to inspect",
+    "organizationScope": "Organization-wide",
+    "organizationPermissions": "Current organization-wide role permissions",
+    "eventPermissions": "Current role permissions for the selected event",
+    "sourceCount": "Current sources: {count}",
+    "noCurrentPermissions": "No current role permissions in this scope.",
+    "manageOperational": "Manage operational assignments",
+    "sources": "Role sources and history",
+    "sourcesHelp": "Recorded sources include expired and revoked assignments. Organization and selected-event summaries include every current source, even when its history is on another page. Other recorded scopes retain their own action checks.",
+    "noSources": "No role assignments recorded.",
+    "currentForSelection": "Current role source for this selection",
+    "notCurrentForSelection": "Not a current source for this selection",
+    "issuer": "Assigned by",
+    "unknownIssuer": "Not recorded",
+    "createdAt": "Assigned",
+    "noExpiry": "No recorded expiry",
+    "revokedAt": "Revoked",
+    "retiredRole": "Retired role. Existing assignments use their own revocation and expiry.",
+    "historyPages": "Role source history pages",
+    "failed": "Could not load the current access inspection.",
+    "state": {
+      "active": "Active assignment",
+      "expired": "Expired assignment",
+      "revoked": "Revoked assignment"
+    },
+    "provenance": {
+      "ordinary": "Ordinary assignment",
+      "managed_grant": "Managed assignment",
+      "managed_role": "Uses a managed role"
+    }
+  },
   organizationAccess: {
     limitGrant: "End access automatically",
     grantExpiry: "Access ends ({timezone})",

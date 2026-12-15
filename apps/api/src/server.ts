@@ -4033,6 +4033,22 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
       organizationId: { type: "string", pattern: uuidPattern }, membershipId: { type: "string", pattern: uuidPattern },
     },
   };
+  server.get<{Params:MemberEventRoleParams;Querystring:{eventId?:string;offset?:number}}>(`${organizationAccessPath}/memberships/:membershipId/access-inspection`,{
+    preValidation:async request=>{
+      if(Object.keys(request.query).some(key=>!["eventId","offset"].includes(key)))
+        throw new ApiError(400,"INVALID_REQUEST","Select an exact event scope and source-history page.");
+    },
+    schema:{params:memberEventRoleParams,querystring:{type:"object",additionalProperties:false,properties:{
+      eventId:{type:"string",pattern:uuidPattern},offset:{type:"integer",minimum:0,maximum:100000},
+    }}},
+  },(request,reply)=>{
+    reply.header("cache-control","no-store, private");
+    const principal=registryPrincipal(request,request.params.organizationId),session=principal.sessionId;
+    if(!session||!isUuid(session))throw new ApiError(401,"UNAUTHENTICATED","Sign in again to inspect current member access.");
+    return withRegistryRead(reply,principal,
+      "SELECT eogp.read_tenant_member_access_inspection($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid,$6::integer) AS result",
+      [session,request.params.membershipId,request.query.eventId??null,request.query.offset??0]);
+  });
   const memberEventRolePath = `${organizationAccessPath}/memberships/:membershipId/event-role-grants`;
   function withMemberEventRole(
     request: FastifyRequest, reply: FastifyReply, params: MemberEventRoleParams,
