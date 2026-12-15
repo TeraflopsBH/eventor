@@ -1501,11 +1501,23 @@ export interface GuestRegistryMergePreview {
 }
 
 export interface GuestRegistryMergeHistory {
-  merges: { labelRestoration?:RegistryLabelRestorationEvidence; mergeId: string; sourceName: string; destinationName: string; mergedAt: string; restoredAt: string | null; restorationMode: "unchanged" | "reviewed_current_state" | null }[];
+  merges: { relationshipRestoration?:RegistryRelationshipRestorationEvidence; labelRestoration?:RegistryLabelRestorationEvidence; mergeId: string; sourceName: string; destinationName: string; mergedAt: string; restoredAt: string | null; restorationMode: "unchanged" | "reviewed_current_state" | null }[];
   nextOffset: number | null;
 }
 
 export interface RegistryLabelRestorationEvidence {returnedLabelIds:string[];keptLabelIds:string[];removedLabelIds:string[];}
+export interface RegistryRelationshipRestorationEvidence {
+  returnedRelationshipIds:string[];keptRelationshipIds:string[];endedRelationshipIds:string[];missingRelationshipIds:string[];
+}
+export interface CurrentRegistryRelationshipRestorationReview extends CurrentRegistryLabelRestorationReview {
+  currentRelationshipReview:true;endedRelationshipCount:number;missingRelationshipCount:number;
+  currentRelationships:{relationshipId:string;state:"active"|"ended"|"missing";kind:GuestRegistryRelationship["kind"]|null;
+    direction:GuestRegistryRelationship["direction"]|null;relatedPersonId:string|null;relatedDisplayName:string|null;
+    createdAt:string|null;endedAt:string|null}[];
+}
+export interface CurrentRegistryRelationshipRestorationChoice extends CurrentRegistryLabelRestorationChoice {
+  returnRelationshipIds:string[];preserveEndedOrMissingRelationships:boolean;
+}
 export interface CurrentRegistryLabelRestorationReview extends GuestRegistryRestorationReview {
   currentLabelReview:true; missingLabelCount:number;
   labels:(RegistryLabel & {changed:boolean;missing:boolean;assignedAt:string|null})[];
@@ -2193,6 +2205,10 @@ export const api = {
     }),
   previewCurrentRegistryLabelRestoration:(organizationId:string,mergeId:string)=>
     request<Envelope<CurrentRegistryLabelRestorationReview>>(`/organizations/${encodeURIComponent(organizationId)}/persons/merges/${encodeURIComponent(mergeId)}/restore-labels-preview`,{method:"POST"}),
+  previewCurrentRegistryRelationshipRestoration:(organizationId:string,mergeId:string)=>
+    request<Envelope<CurrentRegistryRelationshipRestorationReview>>(`/organizations/${encodeURIComponent(organizationId)}/persons/merges/${encodeURIComponent(mergeId)}/restore-relationships-preview`,{method:"POST"}),
+  restoreCurrentRegistryRelationships:(organizationId:string,mergeId:string,body:CurrentRegistryRelationshipRestorationChoice,idempotencyKey:string)=>
+    request<Envelope<{mergeId:string;sourcePersonId:string;destinationPersonId:string;labelRestoration:RegistryLabelRestorationEvidence;relationshipRestoration:RegistryRelationshipRestorationEvidence}>>(`/organizations/${encodeURIComponent(organizationId)}/persons/merges/${encodeURIComponent(mergeId)}/restore-current-relationships`,{method:"POST",body,idempotent:true,idempotencyKey}),
   restoreCurrentRegistryLabels:(organizationId:string,mergeId:string,body:CurrentRegistryLabelRestorationChoice,idempotencyKey:string)=>
     request<Envelope<{mergeId:string;sourcePersonId:string;destinationPersonId:string;labelRestoration:RegistryLabelRestorationEvidence}>>(`/organizations/${encodeURIComponent(organizationId)}/persons/merges/${encodeURIComponent(mergeId)}/restore-current-labels`,{method:"POST",body,idempotent:true,idempotencyKey}),
   previewGuestRegistryMergeRestoration:(organizationId:string,mergeId:string)=>

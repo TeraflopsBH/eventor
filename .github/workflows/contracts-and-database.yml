@@ -536,6 +536,40 @@ jobs:
           EVENTOR_CURRENT_LABEL_SYNTHETIC: '1'
         run: node apps/api/scripts/current-label-restoration-fixture.mjs --cleanup
 
+      - name: Verify reviewed current-relationship restoration and strict compatibility
+        run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/current_registry_relationship_restoration_smoke.sql
+
+      - name: Verify current-relationship restoration contention and expiry rollback
+        env:
+          EVENTOR_CURRENT_RELATIONSHIP_SYNTHETIC: '1'
+        run: node apps/api/scripts/current-relationship-restoration-postgres-smoke.mjs
+
+      - name: Seed a separate ordinary current-relationship operator
+        id: current_relationship_fixture
+        env:
+          EVENTOR_CURRENT_RELATIONSHIP_SYNTHETIC: '1'
+        run: |
+          export EVENTOR_CURRENT_RELATIONSHIP_FIXTURE_FILE="$RUNNER_TEMP/current-relationship-fixture.json"
+          node apps/api/scripts/current-relationship-restoration-fixture.mjs
+          echo "EVENTOR_CURRENT_RELATIONSHIP_FIXTURE=$(cat "$EVENTOR_CURRENT_RELATIONSHIP_FIXTURE_FILE")" >> "$GITHUB_ENV"
+
+      - name: Verify current-relationship retained recovery and live HTTP authority
+        env:
+          EVENTOR_CURRENT_RELATIONSHIP_SYNTHETIC: '1'
+          EVENTOR_CURRENT_RELATIONSHIP_BASE_URL: http://localhost:4173
+        run: node apps/api/scripts/current-relationship-restoration-http-smoke.mjs
+
+      - name: Verify complete current-relationship correction in Chromium and Firefox
+        env:
+          EVENTOR_CURRENT_RELATIONSHIP_BASE_URL: http://localhost:4173
+        run: bash scripts/dev/run-browser-smoke.sh current-relationship-restoration
+
+      - name: Revoke only the synthetic current-relationship fixture authority
+        if: ${{ always() && steps.current_relationship_fixture.outcome == 'success' }}
+        env:
+          EVENTOR_CURRENT_RELATIONSHIP_SYNTHETIC: '1'
+        run: node apps/api/scripts/current-relationship-restoration-fixture.mjs --cleanup
+
       - name: Seed scoped provider disruption browser data
         run: psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -f tests/database/provider_disruption_browser_fixture.sql
 
