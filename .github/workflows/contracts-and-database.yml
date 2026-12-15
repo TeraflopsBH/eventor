@@ -745,6 +745,9 @@ jobs:
           EVENTOR_COMPLETION_BROWSER_BASE_URL: http://localhost:4173
         run: bash scripts/dev/run-browser-smoke.sh disruption-completion
 
+      - name: Verify public offer recorded and unknown space labels in Chromium and Firefox
+        run: bash scripts/dev/run-browser-smoke.sh booking-offer-labels
+
       - name: Stop the staff web preview
         if: always()
         run: |
@@ -863,9 +866,6 @@ jobs:
 
       - name: Verify current offer review, approval decisions and retained receipts
         run: node apps/api/scripts/booking-offer-approval-authority-smoke.mjs
-
-      - name: Verify public offer recorded and unknown space labels in Chromium and Firefox
-        run: bash scripts/dev/run-browser-smoke.sh booking-offer-labels
 
       - name: Verify immutable priced space labels and current authority after catalogue waits
         run: node apps/api/scripts/booking-offer-space-label-smoke.mjs
