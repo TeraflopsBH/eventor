@@ -315,7 +315,7 @@ onMounted(() => run(() => load(0)));
     <p v-if="error && mergeRequests.size">{{ t("matchingContacts.retryHelp") }}</p>
     <p v-if="correctionReviewNotice" role="status">{{ correctionReviewNotice }}</p>
     <template v-if="source">
-      <label><input v-model="includeOngoing" type="checkbox" :disabled="busy" @change="resetOngoingMode"> {{ t("ongoingRegistryMerge.include") }}</label>
+      <label class="checkbox-label"><input v-model="includeOngoing" type="checkbox" :disabled="busy" @change="resetOngoingMode"> {{ t("ongoingRegistryMerge.include") }}</label>
       <p class="muted">{{ t("ongoingRegistryMerge.help") }}</p>
       <form @submit.prevent="search">
         <label>{{ t("registry.merge.destinationSearch") }} <input v-model="query" maxlength="200" :disabled="busy"></label>
@@ -476,7 +476,7 @@ onMounted(() => run(() => load(0)));
           <template v-if="ongoingPreview">
             <h4>{{ t("ongoingRegistryMerge.events",{count:ongoingPreview.ongoingEventCount}) }}</h4>
             <ul><li v-for="event in ongoingPreview.ongoingEvents" :key="event.eventId">{{ event.title }} ({{ event.eventCode }}) · {{ t(`events.status.${event.status}`) }}</li></ul>
-            <label><input v-model="preserveOngoingRecords" type="checkbox" :disabled="busy"> {{ t("ongoingRegistryMerge.acknowledge") }}</label>
+            <label class="checkbox-label"><input v-model="preserveOngoingRecords" type="checkbox" :disabled="busy"> {{ t("ongoingRegistryMerge.acknowledge") }}</label>
           </template>
           <template v-if="preview.historicalCount">
             <h4>{{ t(ongoingPreview?"ongoingRegistryMerge.sourceEvents":"registry.merge.historicalEvents") }}</h4>
