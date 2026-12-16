@@ -1,4 +1,15 @@
 export default {
+  ongoingRegistryMerge: {
+  "include": "Include ongoing event records",
+  "help": "Use this option when either profile has ongoing event records. You must manage the guest lists of every affected ongoing event. Overlapping records still need separate correction.",
+  "events": "Affected ongoing events ({count})",
+  "acknowledge": "Keep each event’s recorded guest information and existing guest links. This merge sends no messages; changed delivery plans need separate review.",
+  "sourceEvents": "Source event records to preserve",
+  "preservation": "Names, categories, responses and other event facts remain on their original guest records. Future linking and imports recognize the current Registry identity.",
+  "moreEvents": "Showing {shown} of {total} source event records.",
+  "history": "Original event records preserved",
+  "deliveryChanged": "Recipient details changed. This attempt was not submitted."
+},
   staffEnrollment: {
   "title": "Email a staff invitation",
   "help": "Invite a colleague to create their own account or sign in with an existing account. They must receive and use the private email proof. Acceptance grants no operational roles.",
@@ -2805,6 +2816,8 @@ export default {
     "revision": "REVISION",
   },
   "apiErrors": {
+    "mergeOngoingReviewStale": "Ongoing event records changed. Review the current profiles and events again.",
+    "mergeOngoingRequestReused": "This review already records different ongoing merge choices.",
     "eventCopyOutlineUnsupported": "A selected session outline needs separate correction before it can be copied.",
     "operationalRoleReviewChanged": "The assignment changed. Review its current choices again.",
     "operationalRoleRequestReused": "This request key already records different operational role choices.",

@@ -391,6 +391,12 @@ jobs:
           npm ci --no-audit --no-fund
           npm run build
 
+      - name: Preserve populated schema258 through the ongoing Registry migration
+        run: node apps/api/scripts/ongoing-registry-merge-preservation.mjs --synthetic-only --fresh-predecessor
+
+      - name: Verify the complete ongoing Registry workflow in an owned isolated database
+        run: node apps/api/scripts/ongoing-registry-merge-isolated.mjs --synthetic-only --fresh-database --browser
+
       - name: Start the built staff web preview for guest browser acceptance
         working-directory: apps/staff-web
         run: |

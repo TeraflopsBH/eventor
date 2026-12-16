@@ -1284,6 +1284,8 @@ function databaseError(error: unknown): ApiError {
   const code = typeof error === "object" && error !== null && "code" in error
     ? String((error as { code?: unknown }).code ?? "") : "";
   switch (code) {
+    case "P2591": return new ApiError(409,"MERGE_ONGOING_REVIEW_STALE","Ongoing event references changed. Review the current profiles and events again.");
+    case "P2592": return new ApiError(409,"MERGE_ONGOING_REQUEST_REUSED","This review already records different ongoing merge choices.");
     case "P2571": return new ApiError(409,"MERGE_RELATIONSHIP_RESTORATION_STALE","Current relationship or record state changed. Reload the restoration review.");
     case "P2572": return new ApiError(409,"MERGE_RELATIONSHIP_RESTORATION_REUSED","This merge already records different relationship restoration choices.");
     case "P2551": return new ApiError(409, "MERGE_LABEL_RESTORATION_STALE", "Current label assignments changed. Reload the restoration review.");
@@ -5486,8 +5488,59 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
     registryLabelCommand(request,reply,registryPrincipal(request,request.params.organizationId),"guest.registry.label.retire",{labelId:request.params.labelId},
       "SELECT eogp.write_registry_label($1::uuid,$2::uuid,$3::uuid,NULL) AS result",[request.params.labelId]));
 
+  function assertRegistryMergeFields(request:FastifyRequest,allowed:readonly string[]):void {
+    if(Object.keys(request.query??{}).length || request.body&&typeof request.body==="object"&&Object.keys(request.body).some(key=>!allowed.includes(key))) {
+      throw new ApiError(400,"VALIDATION_FAILED","Unsupported Registry merge fields.");
+    }
+  }
+  function ongoingRegistrySession(principal: StaffPrincipal): string {
+    if (!principal.sessionId || !isUuid(principal.sessionId)) {
+      throw new ApiError(401,"UNAUTHENTICATED","Sign in again to review ongoing event records.");
+    }
+    return principal.sessionId;
+  }
+  type OngoingRegistryPreviewBody=JsonRequestBody<"/persons/{personId}/ongoing-merge-preview","post">;
+  server.post<{Params:{personId:string};Body:OngoingRegistryPreviewBody}>("/persons/:personId/ongoing-merge-preview",{
+    preValidation:async request=>assertRegistryMergeFields(request,["destinationPersonId"]),
+    schema:{params:registryPersonParams,querystring:{type:"object",additionalProperties:false,properties:{}},
+      body:{type:"object",additionalProperties:false,required:["destinationPersonId"],properties:{destinationPersonId:mergeTarget}}},
+  },(request,reply)=>{
+    reply.header("cache-control","no-store, private");
+    const principal=registryPrincipal(request),session=ongoingRegistrySession(principal);
+    return withRegistryRead(reply,principal,"SELECT eogp.preview_ongoing_registry_merge($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid) AS result",
+      [session,request.params.personId,request.body.destinationPersonId]);
+  });
+  type OngoingRegistryMergeBody=JsonRequestBody<"/persons/{personId}/ongoing-merge","post">;
+  server.post<{Params:{personId:string};Body:OngoingRegistryMergeBody}>("/persons/:personId/ongoing-merge",{
+    preValidation:async request=>assertRegistryMergeFields(request,["reviewId","destinationPersonId","sourceRevision","destinationRevision","reason","contactResolution","referenceResolution","labelResolution","relationshipResolution","ongoingResolution"]),
+    schema:{params:registryPersonParams,headers:idempotencyHeaders,querystring:{type:"object",additionalProperties:false,properties:{}},
+      body:{type:"object",additionalProperties:false,
+        required:["reviewId","destinationPersonId","sourceRevision","destinationRevision","reason","ongoingResolution"],
+        properties:{reviewId:mergeTarget,destinationPersonId:mergeTarget,sourceRevision:personRevision,destinationRevision:personRevision,
+          reason:{type:"string",const:"duplicate_profile"},ongoingResolution:{type:"string",const:"preserve_ongoing_event_records"},
+          contactResolution:{type:"string",enum:["move_to_destination","retain_matching_contacts"]},
+          referenceResolution:{type:"string",const:"move_to_destination"},labelResolution:{type:"string",const:"move_to_destination"},
+          relationshipResolution:{type:"string",const:"move_to_destination"}}}},
+  },(request,reply)=>{
+    reply.header("cache-control","no-store, private");
+    const principal=registryPrincipal(request),body=request.body,session=ongoingRegistrySession(principal);
+    const args=[principal.organizationId,principal.membershipId,session,request.params.personId,body.destinationPersonId,
+      body.sourceRevision,body.destinationRevision,body.reason,body.reviewId,body.contactResolution??null,
+      body.referenceResolution??null,body.labelResolution??null,body.relationshipResolution??null,body.ongoingResolution];
+    const parameters="($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid,$6::integer,$7::integer,$8::text,$9::uuid,$10::text,$11::text,$12::text,$13::text,$14::text) AS result";
+    const recover=async(client:PoolClient)=>{await client.query("SELECT eogp.recover_ongoing_registry_merge"+parameters,args);};
+    return withCommand(request,reply,"guest.registry.ongoing_merge",{personId:request.params.personId,...body},async client=>{
+      const result=await client.query<ResultRow>("SELECT eogp.commit_ongoing_registry_merge"+parameters,args);
+      return (result.rows[0]?.result??{}) as Record<string,unknown>;
+    },recover,201,async client=>{
+      await client.query("SET CONSTRAINTS ALL IMMEDIATE");
+      await recover(client);
+    });
+  });
+
   type RegistryMergeBody = JsonRequestBody<"/persons/{personId}/merge", "post">;
   server.post<{ Params: { personId: string }; Body: RegistryMergeBody }>("/persons/:personId/merge", {
+    preValidation:async request=>assertRegistryMergeFields(request,["reviewId","destinationPersonId","sourceRevision","destinationRevision","reason","contactResolution","referenceResolution","labelResolution","relationshipResolution"]),
     schema: {
       params: registryPersonParams, headers: idempotencyHeaders,
       body: {
@@ -7781,6 +7834,8 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
       if (!contactKey || contactKey.length !== 32) {
         throw new ApiError(503, "CONTACT_ENCRYPTION_UNAVAILABLE", "Guest invitation capability encryption is not configured.");
       }
+      const sessionId=principal.sessionId;
+      if (!sessionId || !isUuid(sessionId)) throw new ApiError(401,"UNAUTHENTICATED","Sign in again to issue guest invitations.");
       const snapshotJson = JSON.stringify(request.body.presentationSnapshot);
       if (Buffer.byteLength(snapshotJson, "utf8") > 32768) {
         throw new ApiError(422, "INVITATION_PRESENTATION_TOO_LARGE", "The invitation presentation snapshot exceeds 32 KiB.");
@@ -7796,13 +7851,17 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
         { organizationId: principal.organizationId, contactKind: "other" },
       );
       const snapshotCiphertext = encryptPrivateText(snapshotJson, dependencies.privateFieldEncryptionKey);
+      const authorizeIssue=async(client:PoolClient)=>{
+        await client.query("SELECT eogp.assert_guest_invitation_issue_authority($1::uuid,$2::uuid,$3::uuid,$4::uuid)",
+          [principal.organizationId,principal.membershipId,sessionId,request.params.eventId]);
+      };
       return withCommand(
-        request, reply,
+        request, reply.header("cache-control","no-store, private"),
         request.body.invitationId ? "reissueGuestInvitation" : "issueGuestInvitation",
         { eventId: request.params.eventId, participationId: request.params.participationId, body: request.body },
         async (client) => {
           const result = await client.query<ResultRow>(
-            "SELECT eogp.issue_guest_invitation($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid,$6::uuid,$7::uuid,$8::text,$9::bytea,$10::text,$11::bytea,$12::timestamptz,$13::text) AS result",
+            "SELECT eogp.issue_guest_invitation($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid,$6::uuid,$7::uuid,$8::text,$9::bytea,$10::text,$11::bytea,$12::timestamptz,$13::text,$14::uuid) AS result",
             [
               principal.organizationId, request.params.eventId, request.params.participationId,
               request.body.invitationId ?? null, principal.membershipId,
@@ -7810,15 +7869,14 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
               request.body.locale ?? "bs-BA", snapshotCiphertext, capability.tokenSha256,
               capabilityCiphertext, expiresAt,
               guestInvitationIssuanceIdempotencyDigest(principal.membershipId, request.params.eventId, request.params.participationId, request.body.invitationId ?? null, idempotencyKey),
+              sessionId,
             ],
           );
           return result.rows[0]?.result as Record<string, unknown>;
         },
-        async (client) => {
-          await client.query<ResultRow>(
-            "SELECT eogp.list_guest_invitation_participations($1::uuid,$2::uuid,$3::uuid) AS result",
-            [principal.organizationId, request.params.eventId, principal.membershipId],
-          );
+        authorizeIssue,201,async(client)=>{
+          await client.query("SET CONSTRAINTS ALL IMMEDIATE");
+          await authorizeIssue(client);
         },
       );
     },

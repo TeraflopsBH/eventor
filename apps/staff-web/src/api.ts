@@ -1513,8 +1513,15 @@ export interface GuestRegistryMergePreview {
   }[];
 }
 
+export interface OngoingGuestRegistryMergePreview extends Omit<GuestRegistryMergePreview,"historicalEvents"> {
+  ongoingReferenceReview: true;
+  ongoingEventCount: number;
+  ongoingEvents: { eventId:string;eventCode:string;title:string;status:OrganizerEvent["status"] }[];
+  historicalEvents: (Omit<GuestRegistryMergePreview["historicalEvents"][number],"eventStatus"> & {eventStatus:OrganizerEvent["status"]})[];
+}
+
 export interface GuestRegistryMergeHistory {
-  merges: { relationshipRestoration?:RegistryRelationshipRestorationEvidence; labelRestoration?:RegistryLabelRestorationEvidence; mergeId: string; sourceName: string; destinationName: string; mergedAt: string; restoredAt: string | null; restorationMode: "unchanged" | "reviewed_current_state" | null }[];
+  merges: { ongoingReferencesPreserved?:true;relationshipRestoration?:RegistryRelationshipRestorationEvidence; labelRestoration?:RegistryLabelRestorationEvidence; mergeId: string; sourceName: string; destinationName: string; mergedAt: string; restoredAt: string | null; restorationMode: "unchanged" | "reviewed_current_state" | null }[];
   nextOffset: number | null;
 }
 
@@ -2198,6 +2205,21 @@ export const api = {
   previewGuestRegistryMerge: (personId: string, destinationPersonId: string) =>
     request<Envelope<GuestRegistryMergePreview>>(`/persons/${encodeURIComponent(personId)}/merge-preview`, {
       method: "POST", body: { destinationPersonId },
+    }),
+  previewOngoingGuestRegistryMerge: (personId:string,destinationPersonId:string) =>
+    request<Envelope<OngoingGuestRegistryMergePreview>>(`/persons/${encodeURIComponent(personId)}/ongoing-merge-preview`,{
+      method:"POST",body:{destinationPersonId},
+    }),
+  commitOngoingGuestRegistryMerge: (preview:OngoingGuestRegistryMergePreview,transferContacts=false,transferReferences=false,transferLabels=false,transferRelationships=false,requestKey?:string) =>
+    request<Envelope<GuestRegistryMergeChange & {ongoingReferencesPreserved:true}>>(`/persons/${encodeURIComponent(preview.source.personId)}/ongoing-merge`,{
+      method:"POST",idempotent:true,idempotencyKey:requestKey,
+      body:{reviewId:preview.reviewId,destinationPersonId:preview.destination.personId,sourceRevision:preview.source.revision,
+        destinationRevision:preview.destination.revision,reason:"duplicate_profile",ongoingResolution:"preserve_ongoing_event_records",
+        ...(transferContacts?{contactResolution:preview.matchingContactsPresent?"retain_matching_contacts":"move_to_destination"}:{}),
+        ...(transferReferences?{referenceResolution:"move_to_destination"}:{}),
+        ...(transferLabels?{labelResolution:"move_to_destination"}:{}),
+        ...(transferRelationships?{relationshipResolution:"move_to_destination"}:{}),
+      },
     }),
   commitGuestRegistryMerge: (preview: GuestRegistryMergePreview, transferContacts = false, transferReferences = false, transferLabels = false, transferRelationships = false, requestKey?: string) =>
     request<Envelope<GuestRegistryMergeChange>>(`/persons/${encodeURIComponent(preview.source.personId)}/merge`, {
