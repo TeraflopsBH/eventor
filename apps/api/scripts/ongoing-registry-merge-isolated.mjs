@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
 import {spawn} from 'node:child_process';
-import {mkdtemp,rm,chmod} from 'node:fs/promises';
+import {mkdtemp,mkdir,rm,chmod} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import pg from 'pg';
 assert.ok(process.argv.includes('--synthetic-only'),'Use --synthetic-only with an idle synthetic donor');
@@ -34,6 +34,7 @@ try{
  // fixture has three; add two ordinary tenant rows without granting any authority.
  if(fresh)await run('psql',[env.MIGRATOR_URL,'-X','-v','ON_ERROR_STOP=1','-c',`SET ROLE eventor_owner; DO $fixture$ DECLARE tenant uuid; BEGIN FOR n IN 1..2 LOOP tenant:=gen_random_uuid(); PERFORM set_config('app.organization_id',tenant::text,true); INSERT INTO eogp.organizations(id,slug,name) VALUES(tenant,'ci-ongoing-auth-'||tenant::text,'Synthetic auth visibility tenant'); END LOOP; END; $fixture$;`]);
  await run('psql',[env.AUTH_URL,'-X','-v','ON_ERROR_STOP=1','-f','tests/database/auth_role_smoke.sql']);
+ await mkdir(resolve('.eventor-dev'),{recursive:true,mode:0o700});
  certDir=await mkdtemp(resolve('.eventor-dev/ongoing-registry-tls.'));
  await run('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-keyout',certDir+'/key.pem','-out',certDir+'/cert.pem','-days','1','-subj','/CN=localhost','-addext','subjectAltName=DNS:localhost,IP:127.0.0.1'],{stdio:'ignore'});
  await chmod(certDir+'/key.pem',0o600);
