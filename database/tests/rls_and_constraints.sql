@@ -2391,7 +2391,9 @@ DECLARE
   v_review uuid;
   v_result jsonb;
 BEGIN
-  SELECT id INTO STRICT v_event FROM eogp.events WHERE organization_id = v_org AND event_code = 'CI-LINK-A';
+  v_event := (eogp.create_organizer_event(v_org,v_actor,'CI-LEGACY-MERGE-BOUNDARY','Synthetic legacy merge boundary',NULL,
+    '2031-01-18 09:00:00+00','2031-01-18 12:00:00+00','Europe/Sarajevo','{}','{}')->>'eventId')::uuid;
+  PERFORM eogp.enable_event_guest_registry(v_org,v_event,v_actor);
   v_source := (eogp.write_guest_registry_person(v_org,v_actor,NULL,NULL,'create',
     '{"firstName":"Duplicate","lastName":"Merge Fixture","displayName":"Source Fixture"}')->>'personId')::uuid;
   v_destination := (eogp.write_guest_registry_person(v_org,v_actor,NULL,NULL,'create',
@@ -2406,9 +2408,22 @@ BEGIN
   INSERT INTO eogp.role_permissions (organization_id, role_id, permission_code)
   SELECT v_org, id, 'guest.registry.merge' FROM eogp.roles WHERE organization_id = v_org AND code = 'CI-REGISTRY';
   IF eogp.preview_guest_registry_merge(v_org,v_actor,v_destination,v_source)->>'blocker' IS DISTINCT FROM 'source_has_linked_records'
-     OR eogp.preview_guest_registry_merge(v_org,v_actor,v_source,v_destination)->'blocker' IS DISTINCT FROM 'null'::jsonb
      OR eogp.read_guest_registry(v_org,v_actor,NULL,'',false,0)->>'canMerge' IS DISTINCT FROM 'true' THEN
     RAISE EXCEPTION 'merge review did not account for source dependencies or capability';
+  END IF;
+  -- This fixture is also used to populate frozen predecessor schemas. Assert
+  -- each version's contract explicitly; current259 must require the new mode.
+  IF EXISTS(SELECT 1 FROM eogp.schema_migrations WHERE version='000259') THEN
+    IF eogp.preview_guest_registry_merge(v_org,v_actor,v_source,v_destination)->>'blocker' IS DISTINCT FROM 'ongoing_event_review_required' THEN
+      RAISE EXCEPTION 'legacy merge offered an ongoing destination without explicit review';
+    END IF;
+    v_review := (eogp.preview_guest_registry_merge(v_org,v_actor,v_source,v_destination)->>'reviewId')::uuid;
+    BEGIN
+      PERFORM eogp.commit_guest_registry_merge(v_org,v_actor,v_source,v_destination,1,1,'duplicate_profile',v_review);
+      RAISE EXCEPTION 'legacy merge implicitly acknowledged ongoing destination records';
+    EXCEPTION WHEN object_not_in_prerequisite_state THEN NULL;END;
+  ELSIF eogp.preview_guest_registry_merge(v_org,v_actor,v_source,v_destination)->'blocker' IS DISTINCT FROM 'null'::jsonb THEN
+    RAISE EXCEPTION 'frozen predecessor destination merge contract changed';
   END IF;
   v_review := (eogp.preview_guest_registry_merge(v_org,v_actor,v_destination,v_source)->>'reviewId')::uuid;
   BEGIN
@@ -2417,6 +2432,9 @@ BEGIN
   EXCEPTION WHEN object_not_in_prerequisite_state THEN NULL;
   END;
 
+  -- Continue the original legacy revision/history/restoration assertions on
+  -- this fixture's own closed event, preserving ongoing CI-LINK-A for other tests.
+  UPDATE eogp.events SET status='completed' WHERE organization_id=v_org AND id=v_event;
   BEGIN
     PERFORM eogp.commit_guest_registry_merge(v_org,v_actor,v_source,v_destination,1,1,'duplicate_profile',gen_random_uuid());
     RAISE EXCEPTION 'merge unexpectedly committed without a valid recorded review';
@@ -2448,6 +2466,10 @@ BEGIN
         AND action='guest.registry.merge_restored' AND safe_metadata @> jsonb_build_object('mergeId',v_merge)) THEN
     RAISE EXCEPTION 'restoring the profile lost the original record or audit';
   END IF;
+  -- Later relationship fixtures use this independent ongoing roster. Link only
+  -- after closed-history merge/restoration; no ongoing merge is implied here.
+  SELECT id INTO STRICT v_event FROM eogp.events WHERE organization_id=v_org AND event_code='CI-LINK-A';
+  PERFORM eogp.link_registry_person_to_event(v_org,v_event,v_actor,v_destination,'eligible');
 END;
 $test$;
 

@@ -247,6 +247,7 @@ async function sendClaimedEmail(
   deliveryKey: Buffer,
   factory: SmtpTransportFactory,
   providerMessageReference: string | null,
+  authorizeRecipient: () => Promise<boolean>,
 ): Promise<{ outcome: "sent" | "failed" | "uncertain"; failureCode: string | null; messageReference: string | null }> {
   try {
     const credentials = job.credentials_ciphertext
@@ -271,6 +272,9 @@ async function sendClaimedEmail(
     };
     const subject = renderNotificationTemplate(job.subject_template, values);
     const text = renderNotificationTemplate(job.body_template, values);
+    if (!await authorizeRecipient()) {
+      return { outcome: "failed", failureCode: "RECIPIENT_CONTEXT_CHANGED", messageReference: providerMessageReference };
+    }
     const transport = factory(job.smtp_settings, credentials);
     try {
       const result = await transport.sendMail({
@@ -341,6 +345,13 @@ export async function processPendingEmailDeliveries(
       });
       if (!job) break;
 
+      const authorizeRecipient = () => inTenantTransaction(pool, tenant.organization_id, async (client) => {
+        const authorized = await client.query<{ authorized: boolean }>(
+          "SELECT eogp.authorize_notification_email_submission($1::uuid,$2::uuid) AS authorized",
+          [tenant.organization_id, job.attempt_id],
+        );
+        return authorized.rows[0]?.authorized === true;
+      });
       let result: {
         outcome: "sent" | "failed" | "uncertain";
         failureCode: string | null;
@@ -371,6 +382,7 @@ export async function processPendingEmailDeliveries(
             deliveryCredentialsEncryptionKey,
             factory,
             providerReference,
+            authorizeRecipient,
           );
         } catch {
           // The message has not been submitted yet. Record a safe, permanent
@@ -385,6 +397,7 @@ export async function processPendingEmailDeliveries(
           deliveryCredentialsEncryptionKey,
           factory,
           null,
+          authorizeRecipient,
         );
       }
       await inTenantTransaction(pool, tenant.organization_id, async (client) => {

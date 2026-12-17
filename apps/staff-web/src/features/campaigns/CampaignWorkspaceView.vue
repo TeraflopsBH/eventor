@@ -153,7 +153,7 @@ const {
                 </div>
                 <div class="delivery-meta">
                   <span>{{ $t("campaignWorkspace.provider") }}: {{ attempt.provider ?? "—" }}</span>
-                  <span>{{ $t("campaignWorkspace.failure") }}: {{ attempt.failureCode ?? "—" }}</span>
+                  <span>{{ $t("campaignWorkspace.failure") }}: {{ attempt.failureCode === "RECIPIENT_CONTEXT_CHANGED" ? $t("ongoingRegistryMerge.deliveryChanged") : attempt.failureCode ?? "—" }}</span>
                   <span>{{ $t("campaignWorkspace.retryScheduled") }}: {{ attempt.retryScheduled ? $t("campaignWorkspace.yes") : $t("campaignWorkspace.no") }}</span>
                   <span>{{ $t("campaignWorkspace.completed") }}: {{ attempt.completedAt ? formatDate(attempt.completedAt) : "—" }}</span>
                 </div>

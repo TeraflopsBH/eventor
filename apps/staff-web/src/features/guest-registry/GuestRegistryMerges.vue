@@ -2,7 +2,7 @@
 import { formatDateTime } from "../../i18n/format";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { api, ApiError, type GuestRegistryMergeHistory, type GuestRegistryMergePreview, type GuestRegistryProfile, type GuestRegistryRelationship, type RegistryContact, type GuestRegistryReference, type RegistryLabel } from "../../api";
+import { api, ApiError, type GuestRegistryMergeHistory, type GuestRegistryMergePreview, type OngoingGuestRegistryMergePreview, type GuestRegistryProfile, type GuestRegistryRelationship, type RegistryContact, type GuestRegistryReference, type RegistryLabel } from "../../api";
 import GuestRegistryRestoration from "./GuestRegistryRestoration.vue";
 import { formatApiError } from "../../i18n/api-errors";
 
@@ -14,7 +14,13 @@ const sourceName = props.source ? fullName(props.source) : "";
 const query = ref(Array.from(sourceName).length <= 200 ? sourceName : props.source?.lastName ?? "");
 const appliedQuery = ref(query.value);
 const candidates = ref<GuestRegistryProfile[] | null>(null);
-const preview = ref<GuestRegistryMergePreview | null>(null);
+type RegistryMergeReview=GuestRegistryMergePreview|OngoingGuestRegistryMergePreview;
+const preview=ref<RegistryMergeReview|null>(null);
+const includeOngoing=ref(false),preserveOngoingRecords=ref(false);
+function isOngoingReview(review:RegistryMergeReview):review is OngoingGuestRegistryMergePreview {
+  return "ongoingReferenceReview" in review && review.ongoingReferenceReview===true;
+}
+const ongoingPreview=computed(()=>preview.value&&isOngoingReview(preview.value)?preview.value:null);
 const history = ref<GuestRegistryMergeHistory | null>(null);
 const correctionLabels=ref(false),correctionRelationships=ref(false);
 const correctionMergeId=ref<string|null>(null);
@@ -70,7 +76,8 @@ const labelConflictRows = computed<MergeLabelRow[]>(() => {
 });
 const reviewHeading = ref<HTMLElement | null>(null);
 let active = true;
-onBeforeUnmount(() => { active = false; mergeRequests.clear(); });
+let reviewGeneration=0,runGeneration=0;
+onBeforeUnmount(() => { active = false;runGeneration+=1;clearMergeReview(); });
 const offset = ref(0);
 const nextOffset = ref<number | null>(null);
 const busy = ref(false);
@@ -78,14 +85,15 @@ const error = ref("");
 const nameFields = ["firstName", "lastName", "displayName", "preferredName"] as const;
 
 async function run(operation: () => Promise<void>): Promise<void> {
+  const generation=++runGeneration;
   busy.value = true;
   error.value = "";
   try {
     await operation();
   } catch (failure) {
-    if (!active) return;
+    if (!active || generation!==runGeneration) return;
     if (failure instanceof ApiError && [401, 403].includes(failure.status)) {
-      mergeRequests.clear();
+      clearMergeReview();
       candidates.value = null;
       preview.value = null;
       history.value = null;
@@ -103,33 +111,28 @@ async function run(operation: () => Promise<void>): Promise<void> {
     }
     error.value = failure instanceof ApiError ? formatApiError(failure, t) : t("registry.merge.failed");
   } finally {
-    busy.value = false;
+    if(active&&generation===runGeneration)busy.value = false;
   }
 }
 
 async function load(pageOffset: number): Promise<void> {
+  const generation=runGeneration;
   if (props.source) {
     const { data } = await api.searchGuestRegistry(props.organizationId, { query: appliedQuery.value, archived: false, offset: pageOffset });
+    if(!active||generation!==runGeneration)return;
     candidates.value = data.people.filter(({ personId }) => personId !== props.source?.personId);
     nextOffset.value = data.nextOffset;
   } else {
     const { data } = await api.getGuestRegistryMerges(props.organizationId, pageOffset);
+    if(!active||generation!==runGeneration)return;
     history.value = data;
     nextOffset.value = data.nextOffset;
   }
   offset.value = pageOffset;
 }
 
-function search(): void {
-  appliedQuery.value = query.value.trim();
-  preview.value = null;
-  mergeRequests.clear();
-  void run(() => load(0));
-}
-
-async function loadReview(destination: GuestRegistryProfile): Promise<void> {
-  const source = props.source;
-  if (!active || !source) return;
+function clearMergeReview():number {
+  reviewGeneration+=1;
   mergeRequests.clear();
   preview.value = null;
   transferContacts.value = false;
@@ -141,13 +144,29 @@ async function loadReview(destination: GuestRegistryProfile): Promise<void> {
   destinationReferences.value = [];
   sourceContacts.value = [];
   destinationContacts.value = [];
-  const reviewed = (await api.previewGuestRegistryMerge(source.personId,destination.personId)).data;
-  if (!active) return;
+  preserveOngoingRecords.value=false;
+  return reviewGeneration;
+}
+function resetOngoingMode():void { clearMergeReview();error.value=""; }
+function search(): void {
+  appliedQuery.value = query.value.trim();
+  clearMergeReview();
+  void run(() => load(0));
+}
+
+async function loadReview(destination: GuestRegistryProfile): Promise<void> {
+  const source = props.source;
+  if (!active || !source) return;
+  const generation=clearMergeReview(),viewRun=runGeneration,ongoing=includeOngoing.value;
+  const current=()=>active&&reviewGeneration===generation&&runGeneration===viewRun&&props.source?.personId===source.personId;
+  try {
+  const reviewed = (await (ongoing?api.previewOngoingGuestRegistryMerge(source.personId,destination.personId):api.previewGuestRegistryMerge(source.personId,destination.personId))).data;
+  if (!current()) return;
   if ((!reviewed.blocker && reviewed.contactCount>0) || reviewed.blocker === "contact_conflict") {
     const [from,to] = await Promise.all([
       api.getGuestRegistryContacts(source.personId),api.getGuestRegistryContacts(destination.personId),
     ]);
-    if (!active) return;
+    if (!current()) return;
     if (!from.data.canManage || !to.data.canManage) throw new ApiError("Contact access changed",403,"FORBIDDEN");
     sourceContacts.value = from.data.contacts;
     destinationContacts.value = to.data.contacts;
@@ -156,12 +175,14 @@ async function loadReview(destination: GuestRegistryProfile): Promise<void> {
     const [from,to] = await Promise.all([
       api.getGuestRegistryReferences(source.personId),api.getGuestRegistryReferences(destination.personId),
     ]);
-    if (!active) return;
+    if (!current()) return;
     if (!from.data.canManage || !to.data.canManage) throw new ApiError("Reference access changed",403,"FORBIDDEN");
     sourceReferences.value = from.data.references;
     destinationReferences.value = to.data.references;
   }
   preview.value = reviewed;
+  await nextTick();if(current())reviewHeading.value?.focus();
+  } catch(failure) { if(current())throw failure; }
 }
 
 function review(destination: GuestRegistryProfile): void {
@@ -247,13 +268,14 @@ function removeConflictingLabel(label: MergeLabelRow): void {
 
 function merge(): void {
   const resolution = preview.value;
-  if (!active || busy.value || !resolution || resolution.blocker || (resolution.matchingContactsPresent && !retainMatchingContacts.value) || (resolution.contactCount>0 && !transferContacts.value) || (resolution.referenceCount>0 && !transferReferences.value) || (resolution.labelCount>0 && !transferLabels.value) || (resolution.relationshipCount>0 && !transferRelationships.value) ||
+  if (!active || busy.value || !resolution || resolution.blocker || (isOngoingReview(resolution)&&!preserveOngoingRecords.value) || (resolution.matchingContactsPresent && !retainMatchingContacts.value) || (resolution.contactCount>0 && !transferContacts.value) || (resolution.referenceCount>0 && !transferReferences.value) || (resolution.labelCount>0 && !transferLabels.value) || (resolution.relationshipCount>0 && !transferRelationships.value) ||
       !window.confirm(t("registry.merge.confirm", { source: fullName(resolution.source), destination: fullName(resolution.destination) }))) return;
   void run(async () => {
-    const meaning = JSON.stringify([resolution.reviewId, resolution.matchingContactsPresent, transferContacts.value, transferReferences.value, transferLabels.value, transferRelationships.value]);
+    const meaning = JSON.stringify([isOngoingReview(resolution),preserveOngoingRecords.value,resolution.reviewId, resolution.matchingContactsPresent, transferContacts.value, transferReferences.value, transferLabels.value, transferRelationships.value]);
     const key = mergeRequests.get(meaning) ?? crypto.randomUUID();
     mergeRequests.set(meaning, key);
-    await api.commitGuestRegistryMerge(resolution,transferContacts.value,transferReferences.value,transferLabels.value,transferRelationships.value,key);
+    if(isOngoingReview(resolution))await api.commitOngoingGuestRegistryMerge(resolution,transferContacts.value,transferReferences.value,transferLabels.value,transferRelationships.value,key);
+    else await api.commitGuestRegistryMerge(resolution,transferContacts.value,transferReferences.value,transferLabels.value,transferRelationships.value,key);
     if (!active) return;
     mergeRequests.clear();
     emit("changed");
@@ -293,6 +315,8 @@ onMounted(() => run(() => load(0)));
     <p v-if="error && mergeRequests.size">{{ t("matchingContacts.retryHelp") }}</p>
     <p v-if="correctionReviewNotice" role="status">{{ correctionReviewNotice }}</p>
     <template v-if="source">
+      <label class="checkbox-label"><input v-model="includeOngoing" type="checkbox" :disabled="busy" @change="resetOngoingMode"> {{ t("ongoingRegistryMerge.include") }}</label>
+      <p class="muted">{{ t("ongoingRegistryMerge.help") }}</p>
       <form @submit.prevent="search">
         <label>{{ t("registry.merge.destinationSearch") }} <input v-model="query" maxlength="200" :disabled="busy"></label>
         <button class="button button-secondary" type="submit" :disabled="busy">{{ t("registry.search") }}</button>
@@ -449,9 +473,14 @@ onMounted(() => run(() => load(0)));
             <label><input v-model="transferLabels" type="checkbox" :disabled="busy"> {{ t("registry.merge.transferLabels") }}</label>
             <p>{{ t("registry.merge.labelCorrection") }}</p>
           </template>
+          <template v-if="ongoingPreview">
+            <h4>{{ t("ongoingRegistryMerge.events",{count:ongoingPreview.ongoingEventCount}) }}</h4>
+            <ul><li v-for="event in ongoingPreview.ongoingEvents" :key="event.eventId">{{ event.title }} ({{ event.eventCode }}) · {{ t(`events.status.${event.status}`) }}</li></ul>
+            <label class="checkbox-label"><input v-model="preserveOngoingRecords" type="checkbox" :disabled="busy"> {{ t("ongoingRegistryMerge.acknowledge") }}</label>
+          </template>
           <template v-if="preview.historicalCount">
-            <h4>{{ t("registry.merge.historicalEvents") }}</h4>
-            <p>{{ t("registry.merge.historicalImpact") }}</p>
+            <h4>{{ t(ongoingPreview?"ongoingRegistryMerge.sourceEvents":"registry.merge.historicalEvents") }}</h4>
+            <p>{{ t(ongoingPreview?"ongoingRegistryMerge.preservation":"registry.merge.historicalImpact") }}</p>
             <ul>
               <li v-for="item in preview.historicalEvents" :key="item.eventId">
                 {{ item.eventTitle }} ({{ item.eventCode }})
@@ -460,10 +489,10 @@ onMounted(() => run(() => load(0)));
               </li>
             </ul>
             <p v-if="preview.historicalCount > preview.historicalEvents.length">
-              {{ t("registry.merge.moreHistoricalEvents", { shown: preview.historicalEvents.length, total: preview.historicalCount }) }}
+              {{ t(ongoingPreview?"ongoingRegistryMerge.moreEvents":"registry.merge.moreHistoricalEvents", { shown: preview.historicalEvents.length, total: preview.historicalCount }) }}
             </p>
           </template>
-          <button class="button button-primary" type="button" :disabled="busy || (preview.matchingContactsPresent && !retainMatchingContacts) || (preview.contactCount>0 && !transferContacts) || (preview.referenceCount>0 && !transferReferences) || (preview.labelCount>0 && !transferLabels) || (preview.relationshipCount>0 && !transferRelationships)" @click="merge">{{ t("registry.merge.commit") }}</button>
+          <button class="button button-primary" type="button" :disabled="busy || (!!ongoingPreview && !preserveOngoingRecords) || (preview.matchingContactsPresent && !retainMatchingContacts) || (preview.contactCount>0 && !transferContacts) || (preview.referenceCount>0 && !transferReferences) || (preview.labelCount>0 && !transferLabels) || (preview.relationshipCount>0 && !transferRelationships)" @click="merge">{{ t("registry.merge.commit") }}</button>
         </template>
       </div>
     </template>
@@ -482,6 +511,7 @@ onMounted(() => run(() => load(0)));
             <td>{{ entry.destinationName }}</td>
             <td>{{ formatTime(entry.mergedAt) }}</td>
             <td>
+              <small v-if="entry.ongoingReferencesPreserved">{{ t("ongoingRegistryMerge.history") }}</small>
               <span v-if="entry.restoredAt">{{ t("registry.merge.restored", { time: formatTime(entry.restoredAt) }) }}</span>
               <small v-if="entry.relationshipRestoration">{{ t("registry.restoration.relationshipEvidence",{returned:entry.relationshipRestoration.returnedRelationshipIds.length,kept:entry.relationshipRestoration.keptRelationshipIds.length,ended:entry.relationshipRestoration.endedRelationshipIds.length,missing:entry.relationshipRestoration.missingRelationshipIds.length}) }}</small>
               <small v-if="entry.labelRestoration">{{ t("registry.restoration.labelEvidence",{returned:entry.labelRestoration.returnedLabelIds.length,kept:entry.labelRestoration.keptLabelIds.length,removed:entry.labelRestoration.removedLabelIds.length}) }}</small>

@@ -1,7 +1,7 @@
 # ADR0074 — Tenant member access inspection and correction
 
-- Status: implementation direction from approved OAC-09 under #104; complete bounded workflow implemented and locally verified; exact-head and post-merge integration pending.
-- Related: ADR0010/0015/0017/0020/0025/0069; OAC-09/19/20. SQL1–257 is published/frozen.
+- Status: bounded implementation of approved OAC-09 under #104; verified PR324 exact-head and actual post-merge integration.
+- Related: ADR0010/0015/0017/0020/0025/0069; OAC-09/19/20. SQL1–258 is published/frozen.
 
 ## Complete usable workflow
 

@@ -10047,6 +10047,320 @@ paths:
         '422': { $ref: '#/components/responses/UnprocessableEntity' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '500': { $ref: '#/components/responses/InternalServerError' }
+  /persons/{personId}/ongoing-merge-preview:
+    post:
+      tags:
+      - Guest Registry
+      operationId: previewOngoingGuestRegistryMerge
+      summary: Review duplicate profiles while preserving non-overlapping ongoing event records
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/PPersonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - destinationPersonId
+              properties:
+                destinationPersonId:
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          description: The compared profiles, revisions and eligibility.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    required:
+                    - reviewId
+                    - source
+                    - destination
+                    - blocker
+                    - historicalEvents
+                    - historicalCount
+                    - contactCount
+                    - matchingContactsPresent
+                    - referenceCount
+                    - labelCount
+                    - sourceLabels
+                    - destinationLabels
+                    - relationshipCount
+                    - sourceRelationships
+                    - destinationRelationships
+                    - ongoingReferenceReview
+                    - ongoingEvents
+                    - ongoingEventCount
+                    properties:
+                      reviewId:
+                        type: string
+                        format: uuid
+                      source:
+                        $ref: '#/components/schemas/GuestRegistryProfile'
+                      destination:
+                        $ref: '#/components/schemas/GuestRegistryProfile'
+                      blocker:
+                        type:
+                        - string
+                        - 'null'
+                        enum:
+                        - inactive_profile
+                        - source_has_linked_records
+                        - ongoing_event_review_required
+                        - event_history_access_required
+                        - event_history_overlap
+                        - contact_access_required
+                        - contact_conflict
+                        - reference_access_required
+                        - label_conflict
+                        - label_limit
+                        - relationship_access_required
+                        - relationship_self_link
+                        - relationship_conflict
+                        - null
+                      contactCount:
+                        type: integer
+                        minimum: 0
+                      matchingContactsPresent:
+                        type: boolean
+                        description: Equal-consent matching contacts require explicit retention of both original records.
+                      referenceCount:
+                        type: integer
+                        minimum: 0
+                      relationshipCount:
+                        type: integer
+                        minimum: 0
+                      sourceRelationships:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/GuestRegistryRelationship'
+                      destinationRelationships:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/GuestRegistryRelationship'
+                      labelCount:
+                        type: integer
+                        minimum: 0
+                      sourceLabels:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/RegistryLabel'
+                      destinationLabels:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/RegistryLabel'
+                      historicalCount:
+                        type: integer
+                        minimum: 0
+                      historicalEvents:
+                        type: array
+                        maxItems: 50
+                        description: Up to 50 original source event references, including ongoing events. Original
+                          participation IDs, identity snapshots and operational facts are preserved.
+                        items:
+                          type: object
+                          required:
+                          - eventId
+                          - eventCode
+                          - eventTitle
+                          - eventStatus
+                          - status
+                          properties:
+                            eventId:
+                              type: string
+                              format: uuid
+                            eventCode:
+                              type: string
+                            eventTitle:
+                              type: string
+                            eventStatus:
+                              type: string
+                              enum:
+                              - draft
+                              - planned
+                              - ready_for_approval
+                              - approved
+                              - scheduled
+                              - active
+                              - completed
+                              - cancelled
+                              - postponed
+                              - archived
+                            status:
+                              type: string
+                              enum:
+                              - eligible
+                              - waitlisted
+                              - withdrawn
+                              - cancelled
+                              - ineligible
+                      ongoingReferenceReview:
+                        type: boolean
+                        const: true
+                      ongoingEventCount:
+                        type: integer
+                        minimum: 0
+                      ongoingEvents:
+                        type: array
+                        description: Every affected ongoing event; current guest-list management is required for all,
+                          independently of source-history display pagination.
+                        items:
+                          type: object
+                          required:
+                          - eventId
+                          - eventCode
+                          - title
+                          - status
+                          properties:
+                            eventId:
+                              type: string
+                              format: uuid
+                            eventCode:
+                              type: string
+                            title:
+                              type: string
+                            status:
+                              type: string
+                              enum:
+                              - draft
+                              - planned
+                              - ready_for_approval
+                              - approved
+                              - scheduled
+                              - active
+                              - postponed
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store, private
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+      description: Requires the actual staff session, Registry management/merge and guest-list management on every
+        affected ongoing event. Transfer permissions remain independent. Existing strict historical merge routes are
+        unchanged. No invitation is reissued and no message is sent by this review or merge.
+  /persons/{personId}/ongoing-merge:
+    post:
+      tags:
+      - Guest Registry
+      operationId: commitOngoingGuestRegistryMerge
+      summary: Explicitly merge a reviewed duplicate while preserving ongoing event records
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/PPersonId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - reviewId
+              - destinationPersonId
+              - sourceRevision
+              - destinationRevision
+              - reason
+              - ongoingResolution
+              properties:
+                reviewId:
+                  type: string
+                  format: uuid
+                destinationPersonId:
+                  type: string
+                  format: uuid
+                sourceRevision:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483647
+                destinationRevision:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483647
+                reason:
+                  type: string
+                  const: duplicate_profile
+                contactResolution:
+                  type: string
+                  enum:
+                  - move_to_destination
+                  - retain_matching_contacts
+                  description: Required for contact transfer. Matching values with equal consent require retain_matching_contacts;
+                    all original IDs and facts remain. Requires contact management permission.
+                referenceResolution:
+                  type: string
+                  const: move_to_destination
+                  description: Required when the reviewed source has source-system references. Requires reference
+                    management permission.
+                relationshipResolution:
+                  type: string
+                  const: move_to_destination
+                  description: Explicitly reviewed reassignment of non-conflicting active source relationships, preserving
+                    attribution and direction. Requires Registry relationship management.
+                labelResolution:
+                  type: string
+                  const: move_to_destination
+                  description: Required when the reviewed source has non-overlapping Registry labels. Preserves the
+                    original assignment metadata, including retired classifications.
+                ongoingResolution:
+                  type: string
+                  const: preserve_ongoing_event_records
+      responses:
+        '201':
+          description: The merge was recorded and the source was marked merged.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OngoingGuestRegistryMergeChangeEnvelope'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store, private
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+      description: Actual-session and current affected-event management checks apply to new commits and cached/retained
+        recovery. Exact retries recover the original result after cache expiry or later restoration, without reapplying
+        identity changes. Old strict merge reviews cannot authorize this command. Separate transfer grants and explicit
+        choices remain required.
   "/persons/{personId}/merge-preview":
     post:
       tags: ["Guest Registry"]
@@ -10083,7 +10397,7 @@ paths:
                       destination: { $ref: '#/components/schemas/GuestRegistryProfile' }
                       blocker:
                         type: [string, 'null']
-                        enum: [inactive_profile, source_has_linked_records, event_history_access_required, event_history_overlap, contact_access_required, contact_conflict, reference_access_required, label_conflict, label_limit, relationship_access_required, relationship_self_link, relationship_conflict, null]
+                        enum: [inactive_profile, source_has_linked_records, ongoing_event_review_required, event_history_access_required, event_history_overlap, contact_access_required, contact_conflict, reference_access_required, label_conflict, label_limit, relationship_access_required, relationship_self_link, relationship_conflict, null]
                       contactCount: { type: integer, minimum: 0 }
                       matchingContactsPresent: { type: boolean, description: "Equal-consent matching contacts require explicit retention of both original records." }
                       referenceCount: { type: integer, minimum: 0 }
@@ -15911,6 +16225,21 @@ components:
             properties:
               labelRestoration: { $ref: '#/components/schemas/RegistryLabelRestorationEvidence' }
               relationshipRestoration: { $ref: '#/components/schemas/RegistryRelationshipRestorationEvidence' }
+    OngoingGuestRegistryMergeChangeEnvelope:
+      allOf:
+      - $ref: '#/components/schemas/GuestRegistryMergeChangeEnvelope'
+      - type: object
+        required:
+        - data
+        properties:
+          data:
+            type: object
+            required:
+            - ongoingReferencesPreserved
+            properties:
+              ongoingReferencesPreserved:
+                type: boolean
+                const: true
     GuestRegistryMergeChangeEnvelope:
       type: object
       required: [data]
@@ -15946,6 +16275,7 @@ components:
                   mergedAt: { type: string, format: date-time }
                   labelRestoration: { $ref: '#/components/schemas/RegistryLabelRestorationEvidence' }
                   relationshipRestoration: { $ref: '#/components/schemas/RegistryRelationshipRestorationEvidence' }
+                  ongoingReferencesPreserved: { type: boolean, const: true, description: 'Original event records were preserved by an explicitly reviewed ongoing merge.' }
                   restorationMode: { type: [string, 'null'], enum: [unchanged, reviewed_current_state, null] }
                   restoredAt: { type: [string, 'null'], format: date-time }
             nextOffset: { type: [integer, 'null'], minimum: 0 }

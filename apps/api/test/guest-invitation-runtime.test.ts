@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createCipheriv, createHash, createHmac, randomBytes } from "node:crypto";
 import test from "node:test";
 import type { Pool } from "pg";
-import { buildApi } from "../src/server.js";
+import { buildApi,type StaffPrincipal } from "../src/server.js";
 
 const organizationId = "22222222-2222-4222-8222-222222222222";
 const invitationId = "33333333-3333-4333-8333-333333333333";
@@ -98,10 +98,11 @@ const staffPrincipal = {
   userId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
   organizationId,
   membershipId: "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb",
+  sessionId: "75000000-0000-4000-8000-000000000099",
 };
 
 function makeStaffInvitationApi(
-  authenticateStaff: () => Promise<typeof staffPrincipal | null> = async () => staffPrincipal,
+  authenticateStaff: () => Promise<StaffPrincipal | null> = async () => staffPrincipal,
   historyError?: Error,
 ) {
   const calls: Array<{ sql: string; values: unknown[] }> = [];
@@ -109,7 +110,7 @@ function makeStaffInvitationApi(
     async query(sql: string, values: unknown[] = []) {
       const normalized = sql.replace(/\\s+/g, " ").trim();
       calls.push({ sql: normalized, values });
-      if (["BEGIN", "COMMIT", "ROLLBACK"].includes(normalized)
+      if (["BEGIN", "COMMIT", "ROLLBACK", "SET CONSTRAINTS ALL IMMEDIATE"].includes(normalized)
           || normalized.startsWith("SELECT set_config")
           || normalized.startsWith("DELETE FROM eogp.idempotency_records")
           || normalized.startsWith("UPDATE eogp.idempotency_records")) {
@@ -120,6 +121,10 @@ function makeStaffInvitationApi(
       }
       if (normalized.startsWith("INSERT INTO eogp.idempotency_records")) {
         return { rows: [{ id: "77777777-7777-4777-8777-777777777777" }], rowCount: 1 };
+      }
+      if(normalized.includes("eogp.assert_guest_invitation_issue_authority(")) {
+        assert.deepEqual(values,[organizationId,staffPrincipal.membershipId,staffPrincipal.sessionId,"55555555-5555-4555-8555-555555555555"]);
+        return {rows:[],rowCount:1};
       }
       if (normalized.includes("eogp.issue_guest_invitation(")) {
         return {
@@ -302,6 +307,8 @@ test("staff invitation issuance encrypts the bearer capability and queues delive
   assert.match(String(issue.values[9]), /^[0-9a-f]{64}$/);
   assert.equal((issue.values[10] as Buffer).subarray(0, 4).toString("ascii"), "ECP1");
   assert.equal((issue.values[8] as Buffer).subarray(0, 3).toString("ascii"), "EV1");
+  assert.equal(issue.values[13],staffPrincipal.sessionId);
+  assert.equal(mock.calls.filter(call=>call.sql.includes("eogp.assert_guest_invitation_issue_authority(")).length,1);
   assert.equal(JSON.stringify(data).includes(token), false);
 });
 
@@ -424,4 +431,17 @@ test("staff delivery attempt history maps database permission denials to HTTP 40
   assert.equal(response.json<{ code: string }>().code, "FORBIDDEN");
   assert.ok(mock.calls.some((call) => call.sql.includes("eogp.list_guest_invitation_delivery_attempts(")));
   assert.ok(mock.calls.some((call) => call.sql === "ROLLBACK"));
+});
+
+
+test("guest invitation issuance refuses a staff principal without an actual session",async(t)=>{
+  const mock=makeStaffInvitationApi(async()=>({userId:staffPrincipal.userId,organizationId:staffPrincipal.organizationId,membershipId:staffPrincipal.membershipId}));
+  t.after(async()=>mock.app.close());
+  const response=await mock.app.inject({method:"POST",
+    url:"/events/55555555-5555-4555-8555-555555555555/participations/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/invitation",
+    headers:{"idempotency-key":"guest-issue-no-session"},payload:{
+      scheduleRevisionId:"11111111-1111-4111-8111-111111111112",rsvpPolicyRevisionId:"11111111-1111-4111-8111-111111111113",
+      locale:"en",expiresAt:new Date(Date.now()+86400000).toISOString(),presentationSnapshot:{greeting:"Synthetic invitation"},
+    }});
+  assert.equal(response.statusCode,401,response.body);assert.equal(mock.calls.length,0);
 });

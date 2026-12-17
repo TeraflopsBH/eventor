@@ -554,6 +554,11 @@ test("email delivery worker decrypts tenant-bound contact and SMTP secrets only 
             claimed = true;
             return { rows: [job], rowCount: 1 };
           }
+          if (normalized.includes("eogp.authorize_notification_email_submission(")) {
+            assert.equal(values[0], organizationId);
+            assert.equal(values[1], job.attempt_id);
+            return { rows: [{ authorized: true }], rowCount: 1 };
+          }
           if (normalized.startsWith("SELECT eogp.complete_email_delivery_attempt")) {
             completionCalls += 1;
             assert.equal(values[2], "sent");
@@ -636,6 +641,11 @@ test("email delivery worker records retryable SMTP connection failures without l
             if (claimed) return { rows: [], rowCount: 0 };
             claimed = true;
             return { rows: [job], rowCount: 1 };
+          }
+          if (normalized.includes("eogp.authorize_notification_email_submission(")) {
+            assert.equal(values[0], organizationId);
+            assert.equal(values[1], job.attempt_id);
+            return { rows: [{ authorized: true }], rowCount: 1 };
           }
           if (normalized.startsWith("SELECT eogp.complete_email_delivery_attempt")) {
             completedWith = values;
@@ -722,6 +732,11 @@ test("Resend delivery prepares a stable Message-ID before SMTP and keeps it when
             assert.equal(values[0], organizationId);
             assert.equal(values[1], attemptId);
             return { rows: [{ reference: stableReference }], rowCount: 1 };
+          }
+          if (normalized.includes("eogp.authorize_notification_email_submission(")) {
+            assert.equal(values[0], organizationId);
+            assert.equal(values[1], job.attempt_id);
+            return { rows: [{ authorized: true }], rowCount: 1 };
           }
           if (normalized.includes("eogp.complete_email_delivery_attempt(")) {
             completionValues = values;
@@ -813,6 +828,11 @@ test("uncertain Resend DATA outcome retains the pre-submission Message-ID for ca
             preparedCount += 1;
             return { rows: [{ reference: stableReference }], rowCount: 1 };
           }
+          if (normalized.includes("eogp.authorize_notification_email_submission(")) {
+            assert.equal(values[0], organizationId);
+            assert.equal(values[1], job.attempt_id);
+            return { rows: [{ authorized: true }], rowCount: 1 };
+          }
           if (normalized.includes("eogp.complete_email_delivery_attempt(")) {
             completionValues = values;
             return { rows: [{ result: {
@@ -845,3 +865,55 @@ test("uncertain Resend DATA outcome retains the pre-submission Message-ID for ca
   assert.equal(completionValues[2], "uncertain");
   assert.equal(completionValues[4], stableReference);
 });
+
+for (const host of ["smtp.example.test", "smtp.resend.com"]) {
+  test(`changed recipient context prevents SMTP submission through ${host}`, async () => {
+    const organizationId = "22222222-2222-4222-8222-222222222222";
+    const contactKey = Buffer.alloc(32, 0x71), deliveryKey = Buffer.alloc(32, 0x72);
+    const attemptId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const job = {
+      attempt_id: attemptId, campaign_id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      recipient_id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      destination_ciphertext: encryptContactValue("synthetic@example.invalid", contactKey, { organizationId, contactKind: "email" }),
+      credentials_ciphertext: null,
+      smtp_settings: { host, port: 465, transportSecurity: "implicit_tls", authMode: "none",
+        senderEmail: "events@example.invalid", senderName: "Eventor", connectionTimeoutMs: 15000 },
+      sender_email: "events@example.invalid", sender_name: "Eventor", reply_to: null,
+      subject_template: "Synthetic notice", body_template: "Synthetic text",
+      event_title: "Synthetic event", event_code: "CI-CONTEXT", event_status: "cancelled",
+      decision_kind: "cancelled", campaign_purpose: "event_cancellation", starts_at: null, ends_at: null,
+      timezone_name: "Europe/Sarajevo",
+    };
+    let claimed = false, checks = 0, transports = 0;
+    let completion: unknown[] = [];
+    const pool = {
+      async query() { return { rows: [{ organization_id: organizationId }], rowCount: 1 }; },
+      async connect() { return {
+        async query(sql: string, values: unknown[] = []) {
+          if (sql.includes("eogp.claim_next_email_delivery(")) {
+            if (claimed) return { rows: [], rowCount: 0 };
+            claimed = true; return { rows: [job], rowCount: 1 };
+          }
+          if (sql.includes("eogp.prepare_resend_delivery_submission(")) {
+            return { rows: [{ reference: "<synthetic-context@example.invalid>" }], rowCount: 1 };
+          }
+          if (sql.includes("eogp.authorize_notification_email_submission(")) {
+            checks += 1; assert.deepEqual(values, [organizationId, attemptId]);
+            return { rows: [{ authorized: false }], rowCount: 1 };
+          }
+          if (sql.includes("eogp.complete_email_delivery_attempt(")) {
+            completion = values;
+            return { rows: [{ result: { retryScheduled: false } }], rowCount: 1 };
+          }
+          return { rows: [], rowCount: 0 };
+        }, release() {},
+      } as unknown as PoolClient; },
+    } as unknown as Pool;
+    const totals = await processPendingEmailDeliveries(pool, contactKey, deliveryKey, 2, 1, () => {
+      transports += 1; throw new Error("A changed recipient must not create a transport.");
+    });
+    assert.equal(checks, 1); assert.equal(transports, 0);
+    assert.equal(completion[2], "failed"); assert.equal(completion[3], "RECIPIENT_CONTEXT_CHANGED");
+    assert.equal(totals.emailFailed, 1); assert.equal(totals.emailUncertain, 0); assert.equal(totals.emailRetriesScheduled, 0);
+  });
+}

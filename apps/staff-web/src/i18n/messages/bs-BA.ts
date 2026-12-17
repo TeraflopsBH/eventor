@@ -1,4 +1,15 @@
 export default {
+  ongoingRegistryMerge: {
+  "include": "Uključi evidencije događaja u toku",
+  "help": "Koristite ovu opciju kada neki od profila ima evidencije događaja u toku. Morate imati pravo upravljanja listama gostiju svih obuhvaćenih događaja u toku. Preklapanja i dalje zahtijevaju zasebnu ispravku.",
+  "events": "Obuhvaćeni događaji u toku ({count})",
+  "acknowledge": "Sačuvaj podatke o gostu zabilježene za svaki događaj i postojeće poveznice za goste. Spajanje ne šalje poruke; izmijenjeni planovi slanja zahtijevaju zaseban pregled.",
+  "sourceEvents": "Evidencije izvornog profila koje se čuvaju",
+  "preservation": "Imena, kategorije, odgovori i ostali podaci događaja ostaju na izvornim evidencijama gostiju. Buduća povezivanja i uvozi prepoznaju trenutni identitet u Registru.",
+  "moreEvents": "Prikazano {shown} od {total} evidencija izvornog profila.",
+  "history": "Izvorne evidencije događaja sačuvane",
+  "deliveryChanged": "Podaci primaoca su izmijenjeni. Ovaj pokušaj nije predan na slanje."
+},
   staffEnrollment: {
   "title": "Pošaljite poziv osoblju",
   "help": "Pozovite kolegu da kreira vlastiti račun ili se prijavi postojećim. Primatelj mora primiti i upotrijebiti privatni dokaz iz emaila. Prihvatanje ne dodjeljuje radne ovlasti.",
@@ -777,6 +788,7 @@ export default {
         contact_conflict: "Kontakti sadrže duplu vrijednost ili konkurentne primarne kontakte. Riješite konflikt kontakata prije spajanja.",
 
         inactive_profile: "Oba profila moraju biti aktivna.",
+        ongoing_event_review_required: "Za pregled ovog spajanja uključite opciju „Uključi evidencije događaja u toku“. Potrebno je pravo upravljanja listama gostiju svakog obuhvaćenog događaja u toku.",
         source_has_linked_records: "Izvorni profil ima zapise koji zahtijevaju zaseban pregled prije spajanja, poput oznaka registra, otvorenih događaja, nepodržanih kontakata/identifikatora ili aktivnih odnosa.",
         event_history_access_required: "Za pregled ovog spajanja potreban je pristup popisima gostiju događaja izvornog profila.",
         event_history_overlap: "Profili imaju zapise o učešću na istom događaju. Pregledajte zapise događaja prije spajanja.",
@@ -2806,6 +2818,8 @@ export default {
     "revision": "VERZIJA",
   },
   "apiErrors": {
+    "mergeOngoingReviewStale": "Evidencije događaja u toku su izmijenjene. Ponovo pregledajte trenutne profile i događaje.",
+    "mergeOngoingRequestReused": "Ovaj pregled već sadrži drugačije izbore spajanja za događaje u toku.",
     "eventCopyOutlineUnsupported": "Odabrani okvir sesije zahtijeva zasebnu ispravku prije kopiranja.",
     "operationalRoleReviewChanged": "Dodjela je izmijenjena. Ponovo pregledajte trenutne izbore.",
     "operationalRoleRequestReused": "Ovaj ključ zahtjeva već bilježi drugačije izbore operativne uloge.",
