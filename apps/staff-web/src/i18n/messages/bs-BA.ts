@@ -1677,6 +1677,16 @@ export default {
     failed: "Obavijesti o smetnjama nije moguće učitati ili evidentirati.",
   },
   organizationSettings: {
+    contacts: "Kontakt podaci organizacije",
+    contactHelp: "Neobavezni poslovni podaci dostupni prijavljenim članovima ove organizacije.",
+    email: "Kontakt email",
+    phone: "Kontakt telefon",
+    website: "Web stranica",
+    address: "Poštanska adresa",
+    reload: "Ponovo učitaj trenutni profil",
+    retryHelp: "Ako je odgovor prekinut, ponovite neizmijenjeni obrazac za oporavak sačuvanog zahtjeva unutar 24 sata. Ponovo učitajte profil za kasnije izmjene.",
+    contactsUnavailable: "Kontakt podaci nisu dostupni. Ponovo učitajte profil.",
+
     title: "Postavke organizacije",
     name: "Naziv organizacije",
     operatingProfile: "Profil poslovanja",

@@ -32,6 +32,11 @@ async function toggleDelivery(): Promise<void> {
   }
 }
 
+function profileSaved():void {
+  props.pageNotice.value=props.translate("organizationSettings.saved");
+  void props.onProfileChanged();
+}
+
 async function load(): Promise<void> {
   loading.value = true;
   try {
@@ -84,7 +89,7 @@ onMounted(() => { void load(); });
         {{ $t("localeSettings.saveOrganization") }}
       </button>
     </div>
-    <OrganizationProfileView :key="organizationId" :organization-id="organizationId" @saved="onProfileChanged" />
+    <OrganizationProfileView :key="organizationId" :organization-id="organizationId" @saved="profileSaved" />
     <button v-if="canManage" type="button" class="button button-secondary" :aria-expanded="showAccess" @click="showAccess = !showAccess">
       {{ $t("organizationAccess.title") }}
     </button>

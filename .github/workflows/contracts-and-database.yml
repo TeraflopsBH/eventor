@@ -397,6 +397,12 @@ jobs:
       - name: Verify the complete ongoing Registry workflow in an owned isolated database
         run: node apps/api/scripts/ongoing-registry-merge-isolated.mjs --synthetic-only --fresh-database --browser
 
+      - name: Preserve populated schema259 through organization contact profiles
+        run: node apps/api/scripts/organization-contact-profile-preservation.mjs --synthetic-only --fresh-predecessor
+
+      - name: Verify complete organization contact profiles in an owned isolated database
+        run: node apps/api/scripts/organization-contact-profile-isolated.mjs --synthetic-only --fresh-database --browser
+
       - name: Start the built staff web preview for guest browser acceptance
         working-directory: apps/staff-web
         run: |

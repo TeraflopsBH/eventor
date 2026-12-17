@@ -1805,8 +1805,8 @@ paths:
     patch:
       tags: ["Authorization"]
       operationId: updateOrganizationProfile
-      summary: "Update organization name, operating profile and default time zone"
-      description: "Requires organization.manage and the current settings revision. New events use the default time zone."
+      summary: "Update organization profile and optional contact details"
+      description: "Requires the actual active staff session, current organization.manage and the settings revision. New events use the default time zone. Optional contactDetails fields are general business information visible to active organization members. Omitted fields preserve values; null or blank clears a field. Saving sends no messages. Exact retry uses the ordinary 24-hour command receipt window."
       security: [{ StaffSession: [], StaffCsrf: [] }]
       parameters:
         - $ref: '#/components/parameters/POrganizationId'
@@ -1824,6 +1824,7 @@ paths:
                 operatingProfile: { type: string, enum: [venue_provider, event_organizer, hybrid] }
                 defaultTimezone: { type: string, minLength: 1, maxLength: 100 }
                 expectedRevision: { type: integer, minimum: 1, maximum: 2147483647 }
+                contactDetails: { $ref: '#/components/schemas/OrganizationContactPatch' }
       responses:
         '200':
           description: "The current organization profile."
@@ -13697,19 +13698,33 @@ components:
             grantId: { type: string, format: uuid }
             revokedAt: { type: [string, 'null'], format: date-time }
             expiresAt: { type: [string, 'null'], format: date-time }
+    OrganizationContactPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        email: { type: [string, 'null'], maxLength: 254 }
+        phone: { type: [string, 'null'], maxLength: 100 }
+        website: { type: [string, 'null'], maxLength: 1000 }
+        address: { type: [string, 'null'], maxLength: 2000 }
+    OrganizationContactDetails:
+      allOf:
+        - $ref: '#/components/schemas/OrganizationContactPatch'
+        - type: object
+          required: [email, phone, website, address]
     OrganizationProfileEnvelope:
       type: object
       required: [data]
       properties:
         data:
           type: object
-          required: [name, operatingProfile, defaultTimezone, revision, canManage]
+          required: [name, operatingProfile, defaultTimezone, revision, canManage, contactDetails]
           properties:
             name: { type: string }
             operatingProfile: { type: string, enum: [venue_provider, event_organizer, hybrid] }
             defaultTimezone: { type: string }
             revision: { type: integer, minimum: 1 }
             canManage: { type: boolean }
+            contactDetails: { $ref: '#/components/schemas/OrganizationContactDetails' }
     BookingDisruptionNoticesEnvelope:
       type: object
       required: [data]
