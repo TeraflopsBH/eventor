@@ -106,7 +106,8 @@ $function$
 ;
 
 -- Private supported-transfer pipeline, specialized from verified258 owning bodies.
--- Strict public commands and their private impact/transfer helpers remain unchanged.
+-- Strict public commands keep their own pipeline; the final legacy destination gate
+-- below requires the new explicit mode when a retained profile has ongoing records.
 CREATE FUNCTION eogp.ongoing_registry_merge_base_impact(p_org uuid, p_actor uuid, p_source eogp.persons, p_destination eogp.persons)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -3823,3 +3824,131 @@ BEGIN
 END;
 $function$
 ;
+
+-- Retain the old transfer pipeline, with an explicit destination/alias ongoing gate.
+CREATE OR REPLACE FUNCTION eogp.guest_registry_merge_impact_without_labels(
+  p_org uuid, p_actor uuid, p_source eogp.persons, p_destination eogp.persons
+) RETURNS jsonb LANGUAGE plpgsql SET search_path = pg_catalog, eogp
+AS $function$
+DECLARE
+  v_link record;
+  v_events jsonb := '[]'::jsonb;
+  v_count integer := 0;
+  v_reference text;
+  v_contact_count integer := 0;
+  v_contact_reference text;
+  v_reference_count integer:=0;
+  v_reference_state text;
+BEGIN
+  IF p_source.status <> 'active' OR p_destination.status <> 'active' THEN
+    RETURN jsonb_build_object('blocker', 'inactive_profile');
+  END IF;
+  -- The legacy command cannot bypass the separately reviewed ongoing mode by
+  -- selecting an unlinked source and an ongoing destination (including aliases).
+  IF EXISTS (
+    SELECT 1 FROM eogp.event_participations participation
+    JOIN eogp.persons identity ON identity.organization_id=participation.organization_id AND identity.id=participation.person_id
+    JOIN eogp.events event ON event.organization_id=participation.organization_id AND event.id=participation.event_id
+    WHERE participation.organization_id=p_org AND event.status NOT IN('completed','cancelled','archived')
+      AND (identity.id=p_destination.id OR identity.merged_into_person_id=p_destination.id)
+  ) THEN
+    RETURN jsonb_build_object('blocker','ongoing_event_review_required');
+  END IF;
+  IF EXISTS (SELECT 1 FROM eogp.persons WHERE organization_id = p_org AND merged_into_person_id = p_source.id) THEN
+    RETURN jsonb_build_object('blocker', 'source_has_linked_records');
+  END IF;
+
+
+  SELECT count(*) INTO v_reference_count FROM eogp.person_identifiers WHERE organization_id=p_org AND person_id=p_source.id;
+  IF v_reference_count>0 THEN
+    BEGIN
+      PERFORM eogp.assert_guest_reference_permission(p_org,p_actor,true);
+    EXCEPTION WHEN insufficient_privilege THEN
+      RETURN jsonb_build_object('blocker','reference_access_required');
+    END;
+    IF EXISTS (SELECT 1 FROM eogp.person_identifiers WHERE organization_id=p_org AND person_id=p_source.id
+      AND identifier_kind !~ '^external-ref-v1:[A-Z0-9][A-Z0-9_-]{0,39}$') THEN
+      RETURN jsonb_build_object('blocker','source_has_linked_records');
+    END IF;
+    SELECT encode(sha256(convert_to(string_agg(eogp.guest_registry_reference_state_hash_v1(identifier),',' ORDER BY identifier.id),'UTF8')),'hex')
+      INTO v_reference_state FROM eogp.person_identifiers identifier
+      WHERE identifier.organization_id=p_org AND identifier.person_id IN(p_source.id,p_destination.id)
+        AND identifier.identifier_kind ~ '^external-ref-v1:[A-Z0-9][A-Z0-9_-]{0,39}$';
+  END IF;
+  SELECT count(*) INTO v_contact_count FROM eogp.person_contact_points
+  WHERE organization_id=p_org AND person_id=p_source.id;
+  IF v_contact_count>0 THEN
+    BEGIN
+      PERFORM eogp.assert_guest_contact_permission(p_org,p_actor,true);
+    EXCEPTION WHEN insufficient_privilege THEN
+      RETURN jsonb_build_object('blocker','contact_access_required');
+    END;
+    IF EXISTS (SELECT 1 FROM eogp.person_contact_points WHERE organization_id=p_org AND person_id=p_source.id
+      AND contact_kind NOT IN ('email','phone')) THEN
+      RETURN jsonb_build_object('blocker','source_has_linked_records');
+    END IF;
+    IF EXISTS (SELECT 1 FROM eogp.person_contact_points WHERE organization_id=p_org AND person_id=p_source.id
+        GROUP BY contact_kind,normalized_value_hash HAVING count(*)>1)
+      OR EXISTS (SELECT 1 FROM eogp.person_contact_points WHERE organization_id=p_org AND person_id=p_source.id
+        GROUP BY contact_kind HAVING count(*) FILTER(WHERE is_primary)>1) THEN
+      RETURN jsonb_build_object('blocker','contact_conflict');
+    END IF;
+    IF EXISTS (
+      SELECT 1 FROM eogp.person_contact_points source
+      JOIN eogp.person_contact_points destination ON destination.organization_id=source.organization_id
+        AND destination.person_id=p_destination.id AND destination.contact_kind=source.contact_kind
+      WHERE source.organization_id=p_org AND source.person_id=p_source.id
+        AND ((destination.normalized_value_hash=source.normalized_value_hash AND destination.contact_consent IS DISTINCT FROM source.contact_consent) OR (source.is_primary AND destination.is_primary))
+    ) THEN
+      RETURN jsonb_build_object('blocker','contact_conflict');
+    END IF;
+    -- Contact commands lock their parent profile. Commit locks both parents before recomputing this fingerprint.
+    SELECT encode(sha256(convert_to(string_agg(id::text||':'||revision::text||':'||person_id::text,',' ORDER BY id),'UTF8')),'hex')
+      INTO v_contact_reference FROM eogp.person_contact_points
+      WHERE organization_id=p_org AND person_id IN (p_source.id,p_destination.id);
+  END IF;
+
+  FOR v_link IN
+    SELECT participation.id, event.id AS event_id, event.event_code, event.title, event.status,
+      participation.status AS participation_status
+    FROM eogp.event_participations participation
+    JOIN eogp.events event ON event.organization_id = participation.organization_id AND event.id = participation.event_id
+    WHERE participation.organization_id = p_org AND participation.person_id = p_source.id
+    ORDER BY participation.id
+  LOOP
+    BEGIN
+      PERFORM eogp.assert_event_guest_list_access(p_org, v_link.event_id, p_actor);
+    EXCEPTION WHEN insufficient_privilege THEN
+      RETURN jsonb_build_object('blocker', 'event_history_access_required');
+    END;
+    IF v_link.status NOT IN ('completed', 'cancelled', 'archived') THEN
+      RETURN jsonb_build_object('blocker', 'source_has_linked_records');
+    END IF;
+    IF EXISTS (
+      SELECT 1 FROM eogp.event_participations other
+      JOIN eogp.persons person ON person.organization_id = other.organization_id AND person.id = other.person_id
+      WHERE other.organization_id = p_org AND other.event_id = v_link.event_id
+        AND (other.person_id = p_destination.id OR person.merged_into_person_id = p_destination.id)
+    ) THEN
+      RETURN jsonb_build_object('blocker', 'event_history_overlap');
+    END IF;
+    v_count := v_count + 1;
+    -- Bind the review to the exact preserved participation references without storing them in audit metadata.
+    v_reference := encode(sha256(convert_to(coalesce(v_reference, '') || v_link.id::text, 'UTF8')), 'hex');
+    IF v_count <= 50 THEN
+      v_events := v_events || jsonb_build_array(jsonb_build_object(
+        'eventId', v_link.event_id, 'eventCode', v_link.event_code, 'eventTitle', v_link.title,
+        'eventStatus', v_link.status, 'status', v_link.participation_status
+      ));
+    END IF;
+  END LOOP;
+  RETURN jsonb_build_object('historicalEvents', v_events, 'historicalCount', v_count, 'historicalReference', v_reference,
+    'contactCount',v_contact_count,'contactReference',v_contact_reference,
+    'matchingContactsPresent',EXISTS(SELECT 1 FROM eogp.person_contact_points source
+      JOIN eogp.person_contact_points destination ON destination.organization_id=source.organization_id
+       AND destination.person_id=p_destination.id AND destination.contact_kind=source.contact_kind
+       AND destination.normalized_value_hash=source.normalized_value_hash
+      WHERE source.organization_id=p_org AND source.person_id=p_source.id),
+    'referenceCount',v_reference_count,'referenceState',v_reference_state);
+END;
+$function$;

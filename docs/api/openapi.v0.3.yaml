@@ -10117,6 +10117,7 @@ paths:
                         enum:
                         - inactive_profile
                         - source_has_linked_records
+                        - ongoing_event_review_required
                         - event_history_access_required
                         - event_history_overlap
                         - contact_access_required
@@ -10396,7 +10397,7 @@ paths:
                       destination: { $ref: '#/components/schemas/GuestRegistryProfile' }
                       blocker:
                         type: [string, 'null']
-                        enum: [inactive_profile, source_has_linked_records, event_history_access_required, event_history_overlap, contact_access_required, contact_conflict, reference_access_required, label_conflict, label_limit, relationship_access_required, relationship_self_link, relationship_conflict, null]
+                        enum: [inactive_profile, source_has_linked_records, ongoing_event_review_required, event_history_access_required, event_history_overlap, contact_access_required, contact_conflict, reference_access_required, label_conflict, label_limit, relationship_access_required, relationship_self_link, relationship_conflict, null]
                       contactCount: { type: integer, minimum: 0 }
                       matchingContactsPresent: { type: boolean, description: "Equal-consent matching contacts require explicit retention of both original records." }
                       referenceCount: { type: integer, minimum: 0 }

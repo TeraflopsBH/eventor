@@ -20,6 +20,9 @@ for(const engine of [chromium,firefox]){
   const panel=page.locator('section.registry-merge');
   await panel.getByLabel('Search for the profile to keep').fill(s.tag);
   await panel.getByRole('button',{name:'Search',exact:true}).click();
+  await panel.getByRole('button',{name:`Compare with ${s.destination.displayName}`,exact:true}).click();
+  await panel.getByText('Use “Include ongoing event records” to review this merge. You must manage every affected ongoing event.',{exact:true}).waitFor();
+  assert.equal(await panel.getByRole('button',{name:'Merge as duplicate',exact:true}).count(),0,'legacy mode offered an ongoing merge');
   await panel.getByRole('checkbox',{name:'Include ongoing event records',exact:true}).check();
   await panel.getByRole('button',{name:`Compare with ${s.destination.displayName}`,exact:true}).click();
   await panel.getByRole('heading',{name:'Affected ongoing events (3)',exact:true}).waitFor();

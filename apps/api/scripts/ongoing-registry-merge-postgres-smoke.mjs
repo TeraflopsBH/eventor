@@ -12,12 +12,12 @@ async function begin(c){await c.query('BEGIN');if(c===owner)await c.query('SET L
 async function tx(c,fn){await begin(c);try{const r=await fn();await c.query('SET CONSTRAINTS ALL IMMEDIATE');await c.query('COMMIT');return r;}catch(e){await c.query('ROLLBACK');throw e;}}
 async function blocked(c){for(let n=0;n<150;n++){if((await owner.query('SELECT $2::integer=ANY(pg_blocking_pids($1::integer)) blocked',[c.processID,owner.processID])).rows[0].blocked)return;await sleep(20);}throw Error('Expected owning blocker was not observed');}
 const commit=(c,p)=>c.query("SELECT eogp.commit_ongoing_registry_merge($1,$2,$3,$4,$5,1,1,'duplicate_profile',$6,NULL,NULL,NULL,NULL,'preserve_ongoing_event_records') result",[org,actor,sid,p.src,p.dst,p.review]);
-async function seed(reverse=false){return tx(owner,async()=>{
+async function seed(reverse=false,skipParticipation=false){return tx(owner,async()=>{
  const ids=[];for(const name of ['Original','Canonical'])ids.push((await owner.query("SELECT eogp.write_guest_registry_person($1,$2,NULL,NULL,'create',$3) result",[org,actor,{firstName:'Synthetic',lastName:name+randomUUID()}])).rows[0].result.personId);
  ids.sort();const [src,dst]=reverse?ids.reverse():ids,event=randomUUID();
  await owner.query("INSERT INTO eogp.events(id,organization_id,event_code,title,created_by_membership_id) VALUES($1,$2,$3,'Synthetic merge contention',$4)",[event,org,'CI-ONGOING-'+event,actor]);
  await owner.query("INSERT INTO eogp.event_capability_overrides(organization_id,event_id,capability_code,enabled,changed_by_membership_id) VALUES($1,$2,'guest_registry',true,$3)",[org,event,actor]);
- const part=(await owner.query("SELECT eogp.link_registry_person_to_event($1,$2,$3,$4,'eligible') result",[org,event,actor,src])).rows[0].result.participationId;
+ const part=skipParticipation?null:(await owner.query("SELECT eogp.link_registry_person_to_event($1,$2,$3,$4,'eligible') result",[org,event,actor,src])).rows[0].result.participationId;
  const review=(await owner.query('SELECT eogp.preview_ongoing_registry_merge($1,$2,$3,$4,$5) result',[org,actor,sid,src,dst])).rows[0].result.reviewId;
  return {src,dst,event,part,review};
 });}
@@ -38,6 +38,15 @@ try{
  await owner.query("INSERT INTO eogp.user_role_grants(organization_id,membership_id,role_id,scope_kind,granted_by_membership_id) VALUES($1,$2,$3,'organization',$2)",[org,actor,role]);
  });
  for(const reverse of [false,true]){
+  // A once-valid legacy review must fail after waiting for a new ongoing destination link.
+  const legacy=await seed(reverse,true);
+  const legacyReview=await tx(owner,async()=>(await owner.query('SELECT eogp.preview_guest_registry_merge($1,$2,$3,$4) result',[org,actor,legacy.src,legacy.dst])).rows[0].result);
+  assert.equal(legacyReview.blocker,null);
+  await begin(owner);await owner.query("SELECT eogp.link_registry_person_to_event($1,$2,$3,$4,'eligible')",[org,legacy.event,actor,legacy.dst]);
+  await begin(runtime);const oldCommand=runtime.query("SELECT eogp.commit_guest_registry_merge($1,$2,$3,$4,1,1,'duplicate_profile',$5,NULL,NULL,NULL,NULL) result",[org,actor,legacy.src,legacy.dst,legacyReview.reviewId]).then(r=>({r}),e=>({e}));
+  try{await blocked(runtime);}finally{await owner.query('COMMIT');}
+  assert.equal((await oldCommand).e?.code,'55000');await runtime.query('ROLLBACK');
+  const legacyState=await snapshot(legacy);assert.equal(legacyState.merges.length,0);assert.equal(legacyState.people.find(row=>row.data.id===legacy.src).data.status,'active');assert.equal(legacyState.parts.length,1);
   // The real status writer owns the event lock; a waiting merge must reject its old review.
   const p=await seed(reverse);await begin(owner);
   await owner.query("SELECT eogp.update_guest_participation_status($1,$2,$3,$4,1,'waitlisted')",[org,p.event,actor,p.part]);
@@ -92,7 +101,7 @@ try{
  await begin(owner);await owner.query('SELECT pg_advisory_xact_lock(259075259)');await begin(runtime);const pending=commit(runtime,late).then(r=>({r}),e=>({e}));
  try{await blocked(runtime);await sleep(Math.max(0,Date.parse(end)-Date.now())+70);}finally{await owner.query('COMMIT');}
  assert.equal((await pending).e?.code,'42501');await runtime.query('ROLLBACK');await future();assert.deepEqual(await snapshot(late),before);
- console.log('PASS observed event-status drift, both profile UUID orders, concurrent exact recovery and canonical duplicate linking, concurrent restoration/recovery and staged import reuse, natural session/grant expiry after waits, final-audit atomic rollback');
+ console.log('PASS observed legacy destination-link drift rejection, event-status drift, both profile UUID orders, concurrent exact recovery and canonical duplicate linking, concurrent restoration/recovery and staged import reuse, natural session/grant expiry after waits, final-audit atomic rollback');
 }finally{
  for(const c of [owner,runtime,second])await c.query('ROLLBACK').catch(()=>{});
  if(trigger)await tx(owner,async()=>{await owner.query('DROP TRIGGER IF EXISTS ci_ongoing_merge_barrier ON eogp.audit_events');await owner.query('DROP FUNCTION IF EXISTS eogp.ci_ongoing_merge_barrier()');});

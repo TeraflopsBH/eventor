@@ -788,6 +788,7 @@ export default {
         contact_conflict: "Kontakti sadrže duplu vrijednost ili konkurentne primarne kontakte. Riješite konflikt kontakata prije spajanja.",
 
         inactive_profile: "Oba profila moraju biti aktivna.",
+        ongoing_event_review_required: "Za pregled ovog spajanja uključite opciju „Uključi evidencije događaja u toku“. Potrebno je pravo upravljanja listama gostiju svakog obuhvaćenog događaja u toku.",
         source_has_linked_records: "Izvorni profil ima zapise koji zahtijevaju zaseban pregled prije spajanja, poput oznaka registra, otvorenih događaja, nepodržanih kontakata/identifikatora ili aktivnih odnosa.",
         event_history_access_required: "Za pregled ovog spajanja potreban je pristup popisima gostiju događaja izvornog profila.",
         event_history_overlap: "Profili imaju zapise o učešću na istom događaju. Pregledajte zapise događaja prije spajanja.",

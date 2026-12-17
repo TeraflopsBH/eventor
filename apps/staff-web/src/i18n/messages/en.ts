@@ -788,6 +788,7 @@ export default {
         contact_conflict: "These contacts contain a duplicate value or competing primary contacts. Resolve the contact conflict before merging.",
 
         inactive_profile: "Both profiles must be active.",
+        ongoing_event_review_required: "Use “Include ongoing event records” to review this merge. You must manage every affected ongoing event.",
         source_has_linked_records: "The source has records requiring separate review before merging, such as Registry labels, open events, unsupported contacts/identifiers or active relationships.",
         event_history_access_required: "You need guest access to the source profile’s events to review this merge.",
         event_history_overlap: "The profiles have participation records in the same event. Review the event records separately before merging.",

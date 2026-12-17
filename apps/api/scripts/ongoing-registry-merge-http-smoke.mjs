@@ -112,6 +112,16 @@ try{
  }
  const scenario=await createScenario('http');
  const {source,destination,events,p1,p2,pd,contact}=scenario;
+ // Destination-only ongoing references also require the explicit reviewed mode.
+ const independent=await api(manager,`/organizations/${org}/persons`,'POST',{firstName:'Synthetic',lastName:'Destination-only '+scenario.tag,displayName:'Synthetic destination-only source',preferredName:null});
+ const legacy=await api(manager,`/persons/${independent.personId}/merge-preview`,'POST',{destinationPersonId:destination.personId});assert.equal(legacy.blocker,'ongoing_event_review_required');
+ const legacyBody={destinationPersonId:destination.personId,sourceRevision:legacy.source.revision,destinationRevision:legacy.destination.revision,reviewId:legacy.reviewId,reason:'duplicate_profile'};
+ assert.equal((await manager.request(`/persons/${independent.personId}/merge`,'POST',legacyBody,randomUUID())).status,409);
+ await query('UPDATE eogp.user_role_grants SET revoked_at=clock_timestamp() WHERE organization_id=$1 AND membership_id=$2 AND scope_event_id=$3 AND revoked_at IS NULL',[org,actor,events[2].eventId]);
+ try{assert.equal((await manager.request(`/persons/${independent.personId}/ongoing-merge-preview`,'POST',{destinationPersonId:destination.personId})).status,403);}finally{await query('UPDATE eogp.user_role_grants SET revoked_at=NULL WHERE organization_id=$1 AND membership_id=$2 AND scope_event_id=$3',[org,actor,events[2].eventId]);}
+ const destinationReview=await api(manager,`/persons/${independent.personId}/ongoing-merge-preview`,'POST',{destinationPersonId:destination.personId});assert.equal(destinationReview.blocker,null);assert.equal(destinationReview.ongoingEventCount,1);
+ const destinationMerge=await api(manager,`/persons/${independent.personId}/ongoing-merge`,'POST',{destinationPersonId:destination.personId,sourceRevision:destinationReview.source.revision,destinationRevision:destinationReview.destination.revision,reviewId:destinationReview.reviewId,reason:'duplicate_profile',ongoingResolution:'preserve_ongoing_event_records'});
+ await api(manager,`/organizations/${org}/persons/merges/${destinationMerge.mergeId}/restore`,'POST',{});assert.equal((await api(manager,`/persons/${independent.personId}`)).status,'active');
  const preview=await api(manager,`/persons/${source.personId}/ongoing-merge-preview`,'POST',{destinationPersonId:destination.personId});
  assert.equal(preview.blocker,null);assert.equal(preview.ongoingEventCount,3);assert.equal(preview.contactCount,1);assert.equal(preview.relationshipCount,1);assert.equal(preview.labelCount,1);assert.equal(preview.referenceCount,1);
  const body={destinationPersonId:destination.personId,sourceRevision:preview.source.revision,destinationRevision:preview.destination.revision,reviewId:preview.reviewId,reason:'duplicate_profile',contactResolution:'move_to_destination',referenceResolution:'move_to_destination',labelResolution:'move_to_destination',relationshipResolution:'move_to_destination',ongoingResolution:'preserve_ongoing_event_records'},nonce=randomUUID();

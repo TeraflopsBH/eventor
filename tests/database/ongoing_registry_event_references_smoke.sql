@@ -8,7 +8,7 @@ DECLARE
  org uuid:='10000000-0000-0000-0000-00000000000a';
  actor uuid:=gen_random_uuid(); account uuid:=gen_random_uuid(); role_id uuid:=gen_random_uuid();
  event_id uuid:=gen_random_uuid(); other_event uuid:=gen_random_uuid(); destination_event uuid:=gen_random_uuid(); event_role uuid:=gen_random_uuid(); current_revision integer;
- source_id uuid; destination_id uuid; unrelated_id uuid; participation uuid; original_record jsonb; audits bigint; session_id uuid:=gen_random_uuid(); new_review jsonb; result jsonb; merge_id uuid; input_rows jsonb; batch_id uuid; stale_batch uuid; import_preview jsonb; category_batch uuid; category_id uuid; commit_rows jsonb; update_choices jsonb; import_result jsonb; contact_id uuid:=gen_random_uuid(); recipient_context jsonb; next_context jsonb; second_review jsonb; second_merge uuid; source_revision integer; planned_at timestamptz:=clock_timestamp();
+ source_id uuid; destination_id uuid; unrelated_id uuid; legacy_review uuid; destination_only_source uuid; destination_only_merge uuid; participation uuid; original_record jsonb; audits bigint; session_id uuid:=gen_random_uuid(); new_review jsonb; result jsonb; merge_id uuid; input_rows jsonb; batch_id uuid; stale_batch uuid; import_preview jsonb; category_batch uuid; category_id uuid; commit_rows jsonb; update_choices jsonb; import_result jsonb; contact_id uuid:=gen_random_uuid(); recipient_context jsonb; next_context jsonb; second_review jsonb; second_merge uuid; source_revision integer; planned_at timestamptz:=clock_timestamp();
 BEGIN
  PERFORM set_config('app.organization_id',org::text,true);
  PERFORM set_config('app.actor_membership_id',actor::text,true);
@@ -55,6 +55,7 @@ BEGIN
  source_id:=(eogp.write_guest_registry_person(org,actor,NULL,NULL,'create','{"firstName":"Synthetic","lastName":"Original"}')->>'personId')::uuid;
  destination_id:=(eogp.write_guest_registry_person(org,actor,NULL,NULL,'create','{"firstName":"Synthetic","lastName":"Canonical"}')->>'personId')::uuid;
  unrelated_id:=(eogp.write_guest_registry_person(org,actor,NULL,NULL,'create','{"firstName":"Synthetic","lastName":"Independent"}')->>'personId')::uuid;
+ legacy_review:=(eogp.preview_guest_registry_merge(org,actor,unrelated_id,destination_id)->>'reviewId')::uuid;
  participation:=(eogp.link_registry_person_to_event(org,event_id,actor,source_id,'eligible')->>'participationId')::uuid;
  SELECT to_jsonb(p) INTO original_record FROM eogp.event_participations p WHERE p.id=participation;
  input_rows:=jsonb_build_array(jsonb_build_object('rowNumber',2,'firstName','Synthetic','lastName','Original',
@@ -71,12 +72,28 @@ BEGIN
  INSERT INTO eogp.role_permissions VALUES(org,event_role,'guest.manage');
  INSERT INTO eogp.user_role_grants(organization_id,membership_id,role_id,scope_kind,scope_event_id,granted_by_membership_id)
  VALUES(org,actor,event_role,'event',event_id,actor),(org,actor,event_role,'event',other_event,actor);
+ IF eogp.preview_guest_registry_merge(org,actor,unrelated_id,destination_id)->>'blocker' IS DISTINCT FROM 'ongoing_event_review_required' THEN
+  RAISE EXCEPTION 'legacy destination-only ongoing review bypassed the explicit mode';END IF;
+ BEGIN
+  PERFORM eogp.commit_guest_registry_merge(org,actor,unrelated_id,destination_id,1,1,'duplicate_profile',legacy_review,NULL,NULL,NULL,NULL);
+  RAISE EXCEPTION 'old review merged into an ongoing destination without its management permission';
+ EXCEPTION WHEN object_not_in_prerequisite_state THEN NULL;END;
  BEGIN
   PERFORM eogp.preview_ongoing_registry_merge(org,actor,session_id,source_id,destination_id);
   RAISE EXCEPTION 'destination ongoing event management was not required';
  EXCEPTION WHEN insufficient_privilege THEN NULL;END;
  INSERT INTO eogp.user_role_grants(organization_id,membership_id,role_id,scope_kind,scope_event_id,granted_by_membership_id)
  VALUES(org,actor,event_role,'event',destination_event,actor);
+ -- Even a fully authorized actor must choose the explicit ongoing mode.
+ IF eogp.preview_guest_registry_merge(org,actor,unrelated_id,destination_id)->>'blocker' IS DISTINCT FROM 'ongoing_event_review_required' THEN
+  RAISE EXCEPTION 'legacy mode implicitly acknowledged an ongoing destination';END IF;
+ destination_only_source:=(eogp.write_guest_registry_person(org,actor,NULL,NULL,'create','{"firstName":"Synthetic","lastName":"Destination-only reviewed source"}')->>'personId')::uuid;
+ new_review:=eogp.preview_ongoing_registry_merge(org,actor,session_id,destination_only_source,destination_id);
+ IF new_review->>'blocker' IS NOT NULL OR new_review->>'ongoingEventCount'<>'1' THEN RAISE EXCEPTION 'destination-only explicit review unavailable';END IF;
+ destination_only_merge:=(eogp.commit_ongoing_registry_merge(org,actor,session_id,destination_only_source,destination_id,1,1,'duplicate_profile',
+  (new_review->>'reviewId')::uuid,NULL,NULL,NULL,NULL,'preserve_ongoing_event_records')->>'mergeId')::uuid;
+ PERFORM eogp.restore_guest_registry_merge(org,actor,destination_only_merge);
+ IF (SELECT status FROM eogp.persons WHERE organization_id=org AND id=destination_only_source)<>'active' THEN RAISE EXCEPTION 'destination-only source could not be restored';END IF;
  new_review:=eogp.preview_ongoing_registry_merge(org,actor,session_id,source_id,destination_id);
  IF new_review->>'blocker' IS NOT NULL OR new_review->>'ongoingEventCount'<>'2' THEN
   RAISE EXCEPTION 'new ongoing reference review did not include the source event';END IF;
@@ -100,6 +117,14 @@ BEGIN
   (new_review->>'reviewId')::uuid,NULL,NULL,NULL,NULL,'preserve_ongoing_event_records');
  merge_id:=(result->>'mergeId')::uuid;
  IF NOT (result->>'ongoingReferencesPreserved')::boolean THEN RAISE EXCEPTION 'preservation receipt missing';END IF;
+ BEGIN
+  -- With the destination's direct event closed, only its merged alias remains ongoing.
+  UPDATE eogp.events SET status='completed' WHERE organization_id=org AND id=destination_event;
+  IF eogp.preview_guest_registry_merge(org,actor,unrelated_id,destination_id)->>'blocker' IS DISTINCT FROM 'ongoing_event_review_required' THEN
+   RAISE EXCEPTION 'legacy mode bypassed the destination alias ongoing guard';END IF;
+  RAISE EXCEPTION 'roll back synthetic alias-only control' USING ERRCODE='P2598';
+ EXCEPTION WHEN SQLSTATE 'P2598' THEN NULL;END;
+
  INSERT INTO eogp.person_contact_points(id,organization_id,person_id,contact_kind,normalized_value_hash,encrypted_value,
   is_primary,contact_consent,is_verified,verification_method,verified_at,verified_by_membership_id)
  VALUES(contact_id,org,destination_id,'email',repeat('d',64),convert_to('ECP1'||repeat('synthetic-recipient-',3),'UTF8'),

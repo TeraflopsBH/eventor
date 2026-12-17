@@ -1493,7 +1493,7 @@ export interface GuestRegistryMergePreview {
   reviewId: string;
   source: GuestRegistryProfile;
   destination: GuestRegistryProfile;
-  blocker: "inactive_profile" | "source_has_linked_records" | "event_history_access_required" | "event_history_overlap" | "contact_access_required" | "contact_conflict" | "reference_access_required" | "label_conflict" | "label_limit" | "relationship_access_required" | "relationship_self_link" | "relationship_conflict" | null;
+  blocker: "inactive_profile" | "source_has_linked_records" | "ongoing_event_review_required" | "event_history_access_required" | "event_history_overlap" | "contact_access_required" | "contact_conflict" | "reference_access_required" | "label_conflict" | "label_limit" | "relationship_access_required" | "relationship_self_link" | "relationship_conflict" | null;
   contactCount: number;
   matchingContactsPresent: boolean;
   referenceCount: number;
