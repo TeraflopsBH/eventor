@@ -126,7 +126,12 @@ export interface BookingDisruptionNotice {
   issuedAt: string;
 }
 
+export interface OrganizationContactDetails {
+  email: string | null; phone: string | null; website: string | null; address: string | null;
+}
+
 export interface OrganizationProfile {
+  contactDetails: OrganizationContactDetails;
   name: string;
   operatingProfile: "venue_provider" | "event_organizer" | "hybrid";
   defaultTimezone: string;
@@ -2453,9 +2458,9 @@ export const api = {
   getOrganizationProfile: (organizationId: string) =>
     request<Envelope<OrganizationProfile>>(`/organizations/${encodeURIComponent(organizationId)}/profile`),
   updateOrganizationProfile: (organizationId: string, body: {
-    name: string; operatingProfile: OrganizationProfile["operatingProfile"]; defaultTimezone: string; expectedRevision: number;
-  }) => request<Envelope<OrganizationProfile>>(`/organizations/${encodeURIComponent(organizationId)}/profile`,
-    { method: "PATCH", idempotent: true, body }),
+    name: string; operatingProfile: OrganizationProfile["operatingProfile"]; defaultTimezone: string; expectedRevision: number; contactDetails?: Partial<OrganizationContactDetails>;
+  }, requestKey?: string) => request<Envelope<OrganizationProfile>>(`/organizations/${encodeURIComponent(organizationId)}/profile`,
+    { method: "PATCH", idempotent: true, idempotencyKey: requestKey, body }),
   getOrganizationLocale: () => request<Envelope<{ defaultLocale: "bs-BA" | "en"; canManage: boolean }>>("/organization/locale"),
   setOrganizationLocale: (defaultLocale: "bs-BA" | "en") => request<Envelope<{ defaultLocale: "bs-BA" | "en" }>>("/organization/locale", { method: "PATCH", body: { defaultLocale } }),
   logout: () => request<void>("/auth/session", { method: "DELETE" }),

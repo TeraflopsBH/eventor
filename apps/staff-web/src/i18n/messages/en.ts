@@ -1677,6 +1677,16 @@ export default {
     failed: "Could not load or record disruption notices.",
   },
   organizationSettings: {
+    contacts: "Organization contact details",
+    contactHelp: "Optional business information shared with signed-in members of this organization.",
+    email: "Contact email",
+    phone: "Contact telephone",
+    website: "Website",
+    address: "Postal address",
+    reload: "Reload current profile",
+    retryHelp: "If the reply was interrupted, retry the unchanged form to recover the saved request within 24 hours. Reload to see later changes.",
+    contactsUnavailable: "Contact information is unavailable. Reload the profile.",
+
     title: "Organization settings",
     name: "Organization name",
     operatingProfile: "Operating profile",

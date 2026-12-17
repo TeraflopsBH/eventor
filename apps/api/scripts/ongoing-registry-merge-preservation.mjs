@@ -24,7 +24,8 @@ try{
  if(fresh)assert.equal(await new Promise((resolve,reject)=>{const child=spawn('psql',[url(process.env.MIGRATOR_URL,database),'-X','-v','ON_ERROR_STOP=1','-c','SET ROLE eventor_owner','-f','database/tests/rls_and_constraints.sql'],{stdio:'ignore'});child.on('error',reject);child.on('exit',resolve);}),0);
  const old=await routines(),oldTables=await tables(),oldColumns=await columns(),oldConstraints=await constraints(),before=await data(oldTables);
  const ledger=(await clone.query('SELECT * FROM eogp.schema_migrations ORDER BY version')).rows;assert.equal(ledger.at(-1).version,'000258');
- await migrate();const next=await routines(),byId=new Map(next.map(r=>[r.oid,r]));
+ await symlink(process.cwd()+'/database/migrations/000259_ongoing_registry_event_references.sql',folder+'/000259_ongoing_registry_event_references.sql');
+ await migrate(folder);const next=await routines(),byId=new Map(next.map(r=>[r.oid,r]));
  const sql=await readFile('database/migrations/000259_ongoing_registry_event_references.sql','utf8');
  const declared=new Set([...sql.matchAll(/CREATE (?:OR REPLACE )?FUNCTION eogp\.([a-z_0-9]+)\s*\(/gi)].map(m=>m[1]));
  const changed=[];for(const previous of old){const current=byId.get(previous.oid);assert.ok(current,'Published routine removed');assert.deepEqual({...current,body:previous.body},previous,'Published routine signature/owner/ACL changed');if(current.body!==previous.body){assert.ok(declared.has(current.proname),'Unrelated routine body changed');changed.push(current.proname);}}

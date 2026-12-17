@@ -4138,6 +4138,13 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
 
   type OrganizationProfileBody = JsonRequestBody<"/organizations/{organizationId}/profile", "patch">;
   server.patch<{ Params: OrganizationAccessParams; Body: OrganizationProfileBody }>(organizationProfilePath, {
+    preValidation: async request => {
+      const body=request.body as Record<string,unknown>;
+      if(Object.keys(request.query??{}).length || body&&typeof body==='object'&&Object.keys(body).some(key=>!['name','operatingProfile','defaultTimezone','expectedRevision','contactDetails'].includes(key)))throw new ApiError(400,'VALIDATION_FAILED','Unsupported organization profile fields.');
+      const contact=body?.contactDetails;
+      if(contact!==undefined&&(contact===null||typeof contact!=='object'||Array.isArray(contact)||Object.values(contact).some(value=>value!==null&&typeof value!=='string')))throw new ApiError(400,'VALIDATION_FAILED','Organization contacts must be text or null.');
+      if(contact&&typeof contact==='object'&&!Array.isArray(contact)&&Object.keys(contact).some(key=>!['email','phone','website','address'].includes(key)))throw new ApiError(400,'VALIDATION_FAILED','Unsupported organization contact fields.');
+    },
     schema: {
       params: organizationInquiryParams, headers: idempotencyHeaders,
       body: {
@@ -4147,25 +4154,29 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
           operatingProfile: {type:"string",enum:["venue_provider","event_organizer","hybrid"]},
           defaultTimezone: {type:"string",minLength:1,maxLength:100},
           expectedRevision: personRevision,
+          contactDetails:{type:'object',additionalProperties:false,properties:{email:{type:['string','null'],maxLength:254},phone:{type:['string','null'],maxLength:100},website:{type:['string','null'],maxLength:1000},address:{type:['string','null'],maxLength:2000}}},
         },
       },
     },
   }, (request, reply) => {
     const principal = registryPrincipal(request,request.params.organizationId);
-    const {name,operatingProfile,defaultTimezone,expectedRevision} = request.body;
+    const {name,operatingProfile,defaultTimezone,expectedRevision,contactDetails} = request.body;
+    if(!principal.sessionId||!isUuid(principal.sessionId))throw new ApiError(401,"UNAUTHENTICATED","Sign in again to update the organization profile.");
+    const session=principal.sessionId;
+    if(contactDetails?.website?.trim()){try{const website=new URL(contactDetails.website.trim());if(!["http:","https:"].includes(website.protocol)||website.username||website.password||/[\s\\]/u.test(contactDetails.website.trim()))throw Error();}catch{throw new ApiError(400,"VALIDATION_FAILED","Enter an HTTP or HTTPS website without embedded credentials.");}}
     if (!name.trim() || /[\p{Cc}\p{Cs}]/u.test(name+defaultTimezone)) {
       throw new ApiError(400,"VALIDATION_FAILED","Enter valid organization settings.");
     }
-    const scope = [principal.organizationId,principal.membershipId];
+    if(contactDetails?.email?.trim()&&!/^[^\s@]+@[^\s@]+$/u.test(contactDetails.email.trim()))throw new ApiError(400,'VALIDATION_FAILED','Enter a valid organization contact email.');
+    const scope = [principal.organizationId,principal.membershipId,session];
+    const authorize=async(client:PoolClient)=>{await client.query('SELECT eogp.assert_organization_profile_update_authority($1::uuid,$2::uuid,$3::uuid)',scope);};
     return withCommand(request,reply.header("cache-control","no-store, private"),"organization.profile.update",request.body,
       async client => {
         const result = await client.query<ResultRow>(
-          "SELECT eogp.update_organization_profile($1::uuid,$2::uuid,$3::integer,$4::text,$5::text,$6::text) AS result",
-          [...scope,expectedRevision,name.trim(),operatingProfile,defaultTimezone.trim()]);
+          "SELECT eogp.update_organization_profile($1::uuid,$2::uuid,$3::uuid,$4::integer,$5::text,$6::text,$7::text,$8::jsonb) AS result",
+          [...scope,expectedRevision,name.trim(),operatingProfile,defaultTimezone.trim(),contactDetails===undefined?null:JSON.stringify(contactDetails)]);
         return (result.rows[0]?.result ?? {}) as Record<string,unknown>;
-      }, async client => {
-        await client.query("SELECT eogp.assert_staff_event_replay_permission($1::uuid,NULL,$2::uuid,'organization.manage')",scope);
-      },200);
+      },authorize,200,async client=>{await client.query('SET CONSTRAINTS ALL IMMEDIATE');await authorize(client);});
   });
 
   server.get<{Params:OrganizationAccessParams;Querystring:{offset?:number}}>(`${organizationAccessPath}/collaboration-grants`,{

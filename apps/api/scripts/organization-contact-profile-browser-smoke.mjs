@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import {chromium,firefox} from 'playwright';
+const f=JSON.parse(process.env.EVENTOR_ORG_CONTACT_FIXTURE??'null');assert.ok(f?.email?.startsWith('ci-org-contact-'));assert.ok(f.email.endsWith('@example.invalid'));assert.equal(f.baseUrl,'http://localhost:4173');
+const base=f.baseUrl,path=`/api/organizations/${f.org}/profile`;
+for(const engine of [chromium,firefox]){
+ const browser=await engine.launch();
+ try{
+  const context=await browser.newContext(),errors=[];
+  const login=await context.request.post(base+'/api/auth/session',{headers:{origin:base},data:{email:f.email,password:f.password,organizationId:f.org}});assert.equal(login.status(),200);
+  const page=await context.newPage();page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));
+  async function open(){await page.goto(base);await page.getByRole('button',{name:'Settings',exact:true}).click();const panel=page.getByRole('region',{name:'Organization settings',exact:true});await panel.getByLabel('Contact email',{exact:true}).waitFor();return panel;}
+  let panel=await open();const save=()=>panel.getByRole('button',{name:'Save organization settings',exact:true});
+  const marker=`ci-browser-${engine.name()}@example.invalid`;
+  await panel.getByLabel('Contact email',{exact:true}).fill(marker);await panel.getByLabel('Contact telephone',{exact:true}).fill('Synthetic reception104');await panel.getByLabel('Website',{exact:true}).fill('HTTP://organization.example.invalid/browser');await panel.getByLabel('Postal address',{exact:true}).fill('Synthetic office\nSynthetic town');
+  let original,key,body,done;const committed=new Promise(resolve=>{done=resolve;});
+  const lose=async route=>{const response=await route.fetch();assert.equal(response.status(),200);original=(await response.json()).data;key=(await route.request().allHeaders())['idempotency-key'];body=route.request().postDataJSON();await route.abort();done();};
+  await page.route('**'+path,async route=>{if(route.request().method()==='PATCH')await lose(route);else await route.continue();});
+  await save().click();await committed;await panel.getByRole('alert').waitFor();await page.unroute('**'+path);
+  const recovered=page.waitForResponse(r=>new URL(r.url()).pathname===path&&r.request().method()==='PATCH');await save().click();const retry=await recovered;assert.equal(retry.status(),200);assert.equal((await retry.request().allHeaders())['idempotency-key'],key);assert.deepEqual(retry.request().postDataJSON(),body);assert.deepEqual((await retry.json()).data,original);
+  await page.getByText('Organization settings saved.',{exact:true}).first().waitFor();panel=await open();assert.equal(await panel.getByLabel('Contact email',{exact:true}).inputValue(),marker);
+  // A second actual browser client wins; the stale editor must retain its draft and refuse overwrite.
+  const csrf=(await login.json()).data.csrfToken,headers={origin:base,'x-csrf-token':csrf,'idempotency-key':crypto.randomUUID()};
+  const fresh=await context.request.get(base+path);const profile=(await fresh.json()).data;
+  const other=await context.request.patch(base+path,{headers,data:{name:profile.name,operatingProfile:profile.operatingProfile,defaultTimezone:profile.defaultTimezone,expectedRevision:profile.revision,contactDetails:{phone:'Newer browser colleague105'}}});assert.equal(other.status(),200);
+  await panel.getByLabel('Contact telephone',{exact:true}).fill('Stale browser edit');const stale=page.waitForResponse(r=>new URL(r.url()).pathname===path&&r.request().method()==='PATCH');await save().click();assert.equal((await stale).status(),412);await panel.getByRole('alert').waitFor();assert.equal(await panel.getByLabel('Contact telephone',{exact:true}).inputValue(),'Stale browser edit');
+  await panel.getByRole('button',{name:'Reload current profile',exact:true}).click();await panel.getByLabel('Contact telephone',{exact:true}).waitFor();await page.waitForFunction(()=>document.querySelector('input[type=tel]')?.value==='Newer browser colleague105');
+  await panel.getByLabel('Contact email',{exact:true}).fill('');await panel.getByLabel('Website',{exact:true}).fill('');const clear=page.waitForResponse(r=>new URL(r.url()).pathname===path&&r.request().method()==='PATCH');await save().focus();await page.keyboard.press('Enter');const cleared=await clear;assert.equal(cleared.status(),200);assert.equal((await cleared.json()).data.contactDetails.email,null);await page.getByText('Organization settings saved.',{exact:true}).first().waitFor();
+  await page.locator('.locale-picker select').selectOption('bs-BA');await page.setViewportSize({width:390,height:844});await page.getByRole('region',{name:'Postavke organizacije',exact:true}).getByLabel('Kontakt telefon',{exact:true}).waitFor();await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Bosnian contact profile overflows390px');
+  await page.locator('.locale-picker select').selectOption('en');await page.setViewportSize({width:1280,height:900});
+  // A delivered old read after leaving/reopening Settings cannot replace a newer profile.
+  let release,arrived,delivered;const held=new Promise(r=>{release=r;}),boundary=new Promise(r=>{arrived=r;}),delivery=new Promise(r=>{delivered=r;});let first=true;
+  const hold=async route=>{if(!first||route.request().method()!=='GET'){await route.continue();return;}first=false;const response=await route.fetch();arrived();await held;await route.fulfill({response});delivered();};
+  await page.route('**'+path,hold);await panel.getByRole('button',{name:'Reload current profile',exact:true}).click();await boundary;
+  await page.getByRole('button',{name:'Events',exact:true}).click();await page.getByRole('button',{name:'Settings',exact:true}).click();panel=page.getByRole('region',{name:'Organization settings',exact:true});await panel.getByLabel('Contact telephone',{exact:true}).waitFor();await panel.getByLabel('Contact telephone',{exact:true}).fill('Newer open form106');release();await delivery;await page.unroute('**'+path,hold);await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));assert.equal(await panel.getByLabel('Contact telephone',{exact:true}).inputValue(),'Newer open form106');
+  await page.route('**'+path,route=>route.fulfill({status:403,contentType:'application/json',body:JSON.stringify({code:'FORBIDDEN',message:'Synthetic current denial'})}));await panel.getByRole('button',{name:'Reload current profile',exact:true}).click();await panel.getByRole('alert').waitFor();assert.equal(await panel.getByLabel('Contact telephone',{exact:true}).count(),0);await page.unroute('**'+path);
+  const readContext=await browser.newContext();const readLogin=await readContext.request.post(base+'/api/auth/session',{headers:{origin:base},data:{email:f.readerEmail,password:f.password,organizationId:f.org}});assert.equal(readLogin.status(),200);const readPage=await readContext.newPage();await readPage.goto(base);await readPage.getByRole('button',{name:'Settings',exact:true}).click();const readonly=readPage.getByRole('region',{name:'Organization settings',exact:true});await readonly.getByLabel('Contact telephone',{exact:true}).waitFor();assert.equal(await readonly.getByLabel('Contact telephone',{exact:true}).isDisabled(),true);assert.equal(await readonly.getByRole('button',{name:'Save organization settings',exact:true}).count(),0);
+  assert.deepEqual(errors,[]);await readContext.close();await context.close();console.log(`PASS ${engine.name()} organization contacts edit/reopen/clear, uncertain response, stale edit/reload, read-only, late/denial cleanup, Bosnian390px and keyboard save`);
+ }finally{await browser.close();}
+}
