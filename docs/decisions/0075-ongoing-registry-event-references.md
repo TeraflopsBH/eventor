@@ -1,7 +1,7 @@
 # ADR0075 — Reviewed ongoing Registry event references
 
-- Status: bounded #104 implementation direction; owner approved the ongoing-event management rule on 2026-12-15. Complete workflow implementation and verification are in progress; no integration or acceptance credit.
-- Related: ADR0009/0012/0013/0018/0019/0067/0070/0071/0073, Blueprint B13-REG-01–03 and CID-13. Published SQL1–258 is frozen; forward259 is unpublished.
+- Status: accepted bounded #104 workflow, delivered in PR325 on 2026-12-17 with all five exact-head and actual post-merge checks passing. Owner approved the ongoing-event management rule on 2026-12-15; production/release acceptance remains separate.
+- Related: ADR0009/0012/0013/0018/0019/0067/0070/0071/0073, Blueprint B13-REG-01–03 and CID-13. Published SQL1–259 is frozen.
 
 ## Complete workflow and authority
 
@@ -37,4 +37,4 @@ The owned isolated runner demonstrates actual HTTP/TLS and Chromium/Firefox revi
 
 Observed PostgreSQL waits cover both profile UUID orders, event-status drift, canonical duplicate linking, staged import reuse, concurrent restoration/retained recovery, natural session/grant expiry and final-audit atomic rollback. A real HTTP response-cache UPDATE barrier confirms that expiry after the command returns still rolls back all profile/transfer/participation/audit/outbox/idempotency effects. Populated258 and separately seeded fresh258 upgrades preserve203 table digests/ACL/RLS/policies,874 prior routine identities/owners/ACL and the old ledger, with22 declared owning body replacements,27 new routines and the three nullable unbackfilled columns/explicit constraints. Fresh259 migration/legacy/RLS/auth checks pass. The retained251 donor is untouched.
 
-Owning reusable probes are `ongoing-registry-merge-{isolated,http-smoke,browser-smoke,postgres-smoke,preservation}.mjs` under apps/api/scripts and tests/database/ongoing_registry_event_references_smoke.sql. CI runs predecessor preservation and the owned complete workflow before its persistent staff preview. Exact-head and actual post-merge checks remain required; these local results do not establish integration, production SMTP/HTTPS or final release acceptance. Generic campaign replacement/replanning remains unavailable; obsolete recipient plans fail closed and require a fresh supported decision.
+Owning reusable probes are `ongoing-registry-merge-{isolated,http-smoke,browser-smoke,postgres-smoke,preservation}.mjs` under apps/api/scripts and tests/database/ongoing_registry_event_references_smoke.sql. CI runs predecessor preservation and the owned complete workflow before its persistent staff preview. All five exact-head and actual post-merge checks pass; PROJECT_STATE owns the verified commit and linked receipts. Synthetic checks do not establish production SMTP/HTTPS or final release acceptance. Generic campaign replacement/replanning remains unavailable; obsolete recipient plans fail closed and require a fresh supported decision.
