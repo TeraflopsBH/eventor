@@ -1,6 +1,6 @@
 # ADR0077 — Recoverable RSVP policy editing
 
-- Status: bounded #104 event-settings workflow in progress; no integration credit.
+- Status: bounded #104 event-settings workflow verified in PR327; all five exact-head and actual post-merge checks and full-tree/live-head gates passed.
 - Sources: ADR0016, OAC-13/14, AES-02/06/07 and the existing exact event/session time input.
 
 ## Workflow
@@ -17,6 +17,6 @@ Exercise actual HTTP and Chromium/Firefox through edit/publication, ordinary and
 
 ## Local evidence — 2026-12-18
 
-Seven state regression cases and all102 staff tests/types/build pass. Actual HTTP with Chromium/Firefox exercises the complete workflow above, including same-key/same-body recovery of revision4 after an independent revision5 remains current, and refresh after a rejected stale edit. Both engines pass Bosnian390px/24-hour preview and keyboard confirmation cancellation. Real server CSRF/permission refusals and SQL immutable policy/pinned invitation/closed-state checks pass. Quick/OpenAPI/API types and documentation integrity pass. No schema/authority change or new server expiry guarantee is claimed; exact and actual post-merge integration remain pending.
+Seven state regression cases and all102 staff tests/types/build pass. Actual HTTP with Chromium/Firefox exercises the complete workflow above, including same-key/same-body recovery of revision4 after an independent revision5 remains current, and refresh after a rejected stale edit. Both engines pass Bosnian390px/24-hour preview and keyboard confirmation cancellation. Real server CSRF/permission refusals and SQL immutable policy/pinned invitation/closed-state checks pass. Quick/OpenAPI/API types and documentation integrity pass. No schema/authority change or new server expiry guarantee is claimed; exact and actual post-merge integration passed; current PROJECT_STATE owns the verified baseline.
 
 Initial native probe receipts are retained: the stopped cluster was restarted without reinitializing its retained251 donor; the first clone lacked the existing demo workspace fixture and received401 before that unrelated-account permission case; adding the existing fixture allowed the unchanged assertion to pass. A Bosnian preview selector initially matched two occurrence options plus the preview; it now targets the preview paragraph, retaining the same date/24-hour/width assertions. No runtime defect was established by those harness failures. Temporary services were trap-stopped and owned clones removed.

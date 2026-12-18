@@ -124,4 +124,4 @@ Read both decisions. ADR 0025 is accepted and supersedes only the blanket manage
 
 | [0076 — organization contact profile](0076-organization-contact-profile.md) | Bounded #104/OAC-04 workflow verified in PR326; all five exact/actual post gates passed | Optional general business contact edit/read/clear in existing settings; actual-session authority, current revision, ordinary24-hour recovery; no PAC or public projection. |
 
-| [0077 — recoverable RSVP policy editing](0077-recoverable-rsvp-policy-editing.md) | Bounded #104 implementation in progress | Exact local deadline selection, open-form recovery and scope/denial cleanup reuse canonical immutable RSVP publication; no server authority or schema change. |
+| [0077 — recoverable RSVP policy editing](0077-recoverable-rsvp-policy-editing.md) | Bounded #104 workflow verified in PR327; all five exact/actual post gates passed | Exact local deadline selection, open-form recovery and scope/denial cleanup reuse canonical immutable RSVP publication; no server authority or schema change. |
