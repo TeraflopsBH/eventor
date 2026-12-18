@@ -403,6 +403,12 @@ jobs:
       - name: Verify complete organization contact profiles in an owned isolated database
         run: node apps/api/scripts/organization-contact-profile-isolated.mjs --synthetic-only --fresh-database --browser
 
+      - name: Preserve populated schema260 through bulk guest fields
+        run: node apps/api/scripts/bulk-guest-fields-preservation.mjs --synthetic-only --fresh-predecessor
+
+      - name: Verify atomic bulk fields with observed contention and both browsers
+        run: node apps/api/scripts/bulk-guest-fields-isolated.mjs --synthetic-only --fresh-database --browser
+
       - name: Start the built staff web preview for guest browser acceptance
         working-directory: apps/staff-web
         run: |

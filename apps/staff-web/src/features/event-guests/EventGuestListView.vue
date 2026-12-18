@@ -8,6 +8,7 @@ import EventGuestOptions from "./EventGuestOptions.vue";
 import EventGuestRelationships from "./EventGuestRelationships.vue";
 import EventGuestRestrictedTags from "./EventGuestRestrictedTags.vue";
 import EventGuestCustomFields from "./EventGuestCustomFields.vue";
+import EventGuestBulkFields from "./EventGuestBulkFields.vue";
 import EventGuestSavedViews from "./EventGuestSavedViews.vue";
 import { api, ApiError, guestGroupRoles, type GuestGroupRole, type EventGuestCategory, type EventGuestGroup, type EventGuestList, type EventGuestRow, type EventGuestTag, type EventGuestViewFilters, type EventGuestWorkspace, type ManagedParticipationStatus } from "../../api";
 import { formatApiError } from "../../i18n/api-errors";
@@ -75,7 +76,8 @@ const rosterNameChanged = computed(() => {
   const edit = rosterNameEdit.value;
   return !!edit && (edit.value.trim() || null) !== edit.row.displayNameOverride;
 });
-const rowEditing = computed(() => !!(editing.value || categoryEdit.value || membershipEdit.value || rosterNameEdit.value));
+const bulkFieldBusy = ref(false), showBulkFields = ref(false);
+const rowEditing = computed(() => bulkFieldBusy.value || !!(editing.value || categoryEdit.value || membershipEdit.value || rosterNameEdit.value));
 const selectedGuests = ref<string[]>([]);
 const bulkCategory = ref<string | null>(null);
 const bulkStatus = ref<ManagedParticipationStatus | "">("");
@@ -134,6 +136,7 @@ async function run(operation: () => Promise<void>): Promise<void> {
 
 async function loadPage(pageOffset: number): Promise<void> {
   selectedGuests.value = [];
+  showBulkFields.value = false;
   bulkCategory.value = null;
   bulkStatus.value = "";
   bulkTagId.value = "";
@@ -165,6 +168,7 @@ async function loadGroups(): Promise<void> {
 
 function chooseEvent(): void {
   selectedGuests.value = [];
+  showBulkFields.value = false;
   bulkCategory.value = null;
   bulkStatus.value = "";
   bulkTagId.value = "";
@@ -224,6 +228,12 @@ function selectedGuestRevisions() {
   return selectableGuests.value.filter((row) => selected.has(row.participationId))
     .map((row) => ({ participationId: row.participationId, expectedRevision: row.revision }));
 }
+
+function bulkFieldsCompleted(result:{processedCount:number;updatedCount:number}):void {
+ bulkResult.value=result;
+ void run(()=>loadPage(offset.value));
+}
+function bulkFieldsDenied(failure:unknown):void { void run(async()=>{throw failure;}); }
 
 function saveBulkCategory(): void {
   const category = bulkCategory.value;
@@ -560,6 +570,11 @@ onMounted(() => run(async () => {
       :event-id="eventId" :guest="relationshipGuest" :can-manage="roster.canManage" @close="relationshipGuest = null" />
     <template v-if="roster?.canManage && selectedGuests.length">
       <p>{{ t("eventGuests.bulk.selected", { count: selectedGuests.length }) }}</p>
+      <template v-if="roster.canViewCustomFields">
+        <button class="button button-secondary" type="button" :disabled="busy||rowEditing" :aria-expanded="showBulkFields" @click="showBulkFields=!showBulkFields">{{t('eventGuests.bulkFields.title')}}</button>
+        <EventGuestBulkFields v-if="showBulkFields" :key="eventId" :event-id="eventId" :guests="selectedGuestRevisions()" :disabled="busy||rowEditing"
+          @busy="bulkFieldBusy=$event" @completed="bulkFieldsCompleted" @denied="bulkFieldsDenied" @close="showBulkFields=false" @refresh="run(()=>loadPage(offset))" />
+      </template>
       <div class="guest-list-controls">
         <button class="button button-secondary" type="button" :disabled="busy || rowEditing" @click="resetBulkRosterNames">{{ t("eventGuests.bulk.resetNames") }}</button>
         <p class="muted">{{ t("eventGuests.bulk.resetNamesHelp") }}</p>
@@ -621,7 +636,7 @@ onMounted(() => run(async () => {
     </template>
     <p v-if="bulkResult" role="status">{{ t("eventGuests.bulk.result", { updated: bulkResult.updatedCount, count: bulkResult.processedCount }) }}</p>
     <p v-if="roster && !roster.people.length" class="muted">{{ t("eventGuests.noGuests") }}</p>
-    <div v-else-if="roster" class="table-scroll">
+    <div v-else-if="roster" class="table-scroll" tabindex="0" role="region" :aria-label="t('eventGuests.title')">
       <table class="data-table">
         <thead><tr>
           <th v-if="roster.canManage" scope="col">
@@ -764,7 +779,9 @@ onMounted(() => run(async () => {
 </template>
 
 <style scoped>
-.guest-list { display: grid; gap: 1rem; }
+.guest-list { display: grid; grid-template-columns: minmax(0,1fr); min-width: 0; gap: 1rem; }
+.table-scroll { min-width: 0; max-width: 100%; overflow-x: auto; }
+.table-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .guest-list-controls { display: flex; gap: 0.75rem; align-items: end; flex-wrap: wrap; }
 .roster-memberships { display: grid; gap: 0.25rem; }
 .roster-membership-list { margin: 0; padding-inline-start: 1rem; }

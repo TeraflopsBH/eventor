@@ -1804,6 +1804,8 @@ export interface EventGuestSavedView extends EventGuestViewFilters {
 
 export type GuestFieldType = "text" | "integer" | "boolean";
 export type GuestFieldValue = string | number | boolean | null;
+export interface GuestFieldSelection {participationId:string;expectedRevision:number}
+export interface GuestFieldBulkResult {processedCount:number;updatedCount:number}
 export interface GuestFieldDefinition {
   fieldId: string;
   code: string;
@@ -2189,6 +2191,9 @@ export const api = {
     request<Envelope<{ revision: number; fields: GuestFieldEntry[] }>>(
       `/events/${encodeURIComponent(eventId)}/participations/${encodeURIComponent(participationId)}/custom-fields`,
     ),
+  setEventGuestBulkFieldValue: (eventId: string, fieldId: string, body: {guests: GuestFieldSelection[]; value: GuestFieldValue}, requestKey?: string) =>
+    request<Envelope<GuestFieldBulkResult>>(`/events/${encodeURIComponent(eventId)}/guest-custom-fields/${encodeURIComponent(fieldId)}/bulk-values`,
+      {method:"PATCH",idempotent:true,idempotencyKey:requestKey,body}),
   setGuestFieldValue: (eventId: string, participationId: string, fieldId: string, body: { expectedRevision: number; value: GuestFieldValue }) =>
     request<Envelope<{ revision: number }>>(
       `/events/${encodeURIComponent(eventId)}/participations/${encodeURIComponent(participationId)}/custom-fields/${encodeURIComponent(fieldId)}`,

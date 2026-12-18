@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {chromium,firefox} from 'playwright';
+const f=JSON.parse(process.env.EVENTOR_BULK_FIELDS_FIXTURE??'null');assert.ok(f?.email?.startsWith('ci-bulk-fields-event-'));assert.ok(f.email.endsWith('@example.invalid'));assert.equal(f.baseUrl,'http://localhost:4173');
+const base=f.baseUrl,root=`/events/${f.eventId}`;
+for(const engine of [chromium,firefox]){
+ const browser=await engine.launch();
+ try{
+  const context=await browser.newContext(),errors=[];
+  const login=await context.request.post(base+'/api/auth/session',{headers:{origin:base},data:{email:f.email,password:f.password,organizationId:f.org}});assert.equal(login.status(),200);const csrf=(await login.json()).data.csrfToken;
+  const headers=()=>({origin:base,'x-csrf-token':csrf,'idempotency-key':randomUUID()});
+  async function get(path){const r=await context.request.get(base+'/api'+path);assert.equal(r.status(),200,await r.text());return(await r.json()).data;}
+  async function patch(path,body){const r=await context.request.patch(base+'/api'+path,{headers:headers(),data:body});assert.equal(r.status(),200,await r.text());return(await r.json()).data;}
+  const fieldCreated=await context.request.post(base+'/api'+root+'/guest-custom-fields',{headers:headers(),data:{code:'BULK_'+engine.name().toUpperCase()+'_'+randomUUID().slice(0,6).toUpperCase(),label:'Synthetic '+engine.name()+' bulk field',valueType:'text'}});assert.equal(fieldCreated.status(),201,await fieldCreated.text());const field=(await fieldCreated.json()).data;
+  const valuePath=n=>root+`/participations/${f.guests[n].participationId}/custom-fields`;
+  async function value(n,id=field.fieldId){return(await get(valuePath(n))).fields.find(v=>v.fieldId===id)?.value ?? null;}
+  async function setOne(n,id,chosen){const before=await get(valuePath(n));return patch(valuePath(n)+'/'+id,{expectedRevision:before.revision,value:chosen});}
+  await setOne(2,field.fieldId,'Synthetic browser untouched');
+  const page=await context.newPage();page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(base);assert.equal(await page.getByRole('button',{name:'Guest Registry',exact:true}).count(),0);await page.getByRole('button',{name:'Event guests',exact:true}).click();await page.locator('#roster-event').selectOption(f.eventId);
+  const rows=(await get(root+'/participations?offset=0')).people,names=f.guests.map(guest=>rows.find(row=>row.participationId===guest.participationId).displayName);
+  const row=n=>page.getByRole('row').filter({has:page.getByRole('cell',{name:names[n],exact:true})});
+  const panel=page.locator('.bulk-guest-fields'),openButton=()=>page.getByRole('button',{name:'Edit custom field for selected guests',exact:true});
+  async function open(id){for(const n of [0,1])await row(n).getByRole('checkbox').check();await openButton().click();await panel.getByLabel('Guest custom field',{exact:true}).selectOption(id);}
+  async function save(){const response=page.waitForResponse(r=>r.request().method()==='PATCH'&&new URL(r.url()).pathname.endsWith('/bulk-values'));page.once('dialog',d=>d.accept());await panel.getByRole('button',{name:'Apply field to selected guests',exact:true}).click();const r=await response;assert.equal(r.status(),200,await r.text());await panel.waitFor({state:'detached'});return r;}
+  await open(field.fieldId);await panel.getByLabel('Value for selected guests',{exact:true}).fill('Synthetic browser shared');
+  page.once('dialog',d=>d.dismiss());await panel.getByRole('button',{name:'Apply field to selected guests',exact:true}).focus();await page.keyboard.press('Enter');assert.equal(await value(0),null);
+  const path='/api'+root+`/guest-custom-fields/${field.fieldId}/bulk-values`,pattern='**'+path;
+  let firstKey,firstBody,original,committed;const applied=new Promise(resolve=>{committed=resolve;});
+  const lose=async route=>{const r=await route.fetch();assert.equal(r.status(),200,await r.text());original=await r.json();firstKey=(await route.request().allHeaders())['idempotency-key'];firstBody=route.request().postDataJSON();await route.abort();committed();};
+  await page.route(pattern,lose);page.once('dialog',d=>d.accept());await panel.getByRole('button',{name:'Apply field to selected guests',exact:true}).click();await applied;await panel.getByRole('alert').waitFor();await page.unroute(pattern,lose);
+  await setOne(0,field.fieldId,'Synthetic later browser edit');
+  const retry=await save();assert.equal((await retry.request().allHeaders())['idempotency-key'],firstKey);assert.deepEqual(retry.request().postDataJSON(),firstBody);assert.deepEqual(await retry.json(),original);assert.equal(await value(0),'Synthetic later browser edit');assert.equal(await value(1),'Synthetic browser shared');assert.equal(await value(2),'Synthetic browser untouched');
+  await row(0).getByRole('button',{name:'Custom fields',exact:true}).click();await page.locator('.guest-custom-fields').getByText(/Synthetic later browser edit/).waitFor();await page.locator('.guest-custom-fields').getByRole('button',{name:'Close',exact:true}).click();
+  for(const [type,chosen] of [['integer',0],['boolean',false]]){await open(f.fields[type].fieldId);if(type==='boolean')await panel.getByLabel('Value for selected guests',{exact:true}).selectOption('false');else await panel.getByLabel('Value for selected guests',{exact:true}).fill('0');await save();assert.equal(await value(0,f.fields[type].fieldId),chosen);assert.equal(await value(1,f.fields[type].fieldId),chosen);}
+  const retired=await context.request.post(base+'/api'+root+`/guest-custom-fields/${field.fieldId}/retire`,{headers:headers(),data:{}});assert.equal(retired.status(),200,await retired.text());
+  await open(field.fieldId);assert.equal(await panel.getByLabel('Value for selected guests',{exact:true}).isDisabled(),true);const clear=panel.getByRole('checkbox',{name:'Clear this field for selected guests',exact:true});await clear.focus();await page.keyboard.press('Space');await save();assert.equal(await value(0),null);assert.equal(await value(1),null);assert.equal(await value(2),'Synthetic browser untouched');
+  await open(f.fields.integer.fieldId);await panel.getByLabel('Value for selected guests',{exact:true}).fill('5');await setOne(0,f.fields.integer.fieldId,7);
+  const conflict=page.waitForResponse(r=>r.request().method()==='PATCH'&&new URL(r.url()).pathname.endsWith('/bulk-values'));page.once('dialog',d=>d.accept());await panel.getByRole('button',{name:'Apply field to selected guests',exact:true}).click();assert.equal((await conflict).status(),412);await panel.getByRole('alert').waitFor();assert.equal(await value(1,f.fields.integer.fieldId),0);
+  await panel.getByRole('button',{name:'Refresh',exact:true}).click();await panel.waitFor({state:'detached'});await open(f.fields.integer.fieldId);await panel.getByLabel('Value for selected guests',{exact:true}).fill('9');await save();assert.equal(await value(0,f.fields.integer.fieldId),9);assert.equal(await value(1,f.fields.integer.fieldId),9);
+  // Deliver an old successful definitions read after closing and reopening the form.
+  let release,arrived,delivered;const gate=new Promise(r=>{release=r;}),boundary=new Promise(r=>{arrived=r;}),delivery=new Promise(r=>{delivered=r;});let held=false;
+  const defsPattern='**/api'+root+'/guest-custom-fields';
+  const hold=async route=>{if(held||route.request().method()!=='GET'){await route.continue();return;}held=true;const r=await route.fetch();arrived();await gate;try{await route.fulfill({response:r});}finally{delivered();}};
+  await page.route(defsPattern,hold);for(const n of [0,1])await row(n).getByRole('checkbox').check();await openButton().click();await boundary;await panel.getByRole('button',{name:'Close',exact:true}).click();await panel.waitFor({state:'detached'});await openButton().click();
+  await panel.getByLabel('Guest custom field',{exact:true}).selectOption(f.fields.integer.fieldId);await panel.getByLabel('Value for selected guests',{exact:true}).fill('11');release();await delivery;await page.unroute(defsPattern,hold);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));assert.equal(await panel.getByLabel('Value for selected guests',{exact:true}).inputValue(),'11');
+  await page.locator('.locale-picker select').selectOption('bs-BA');await page.setViewportSize({width:390,height:844});await panel.getByRole('button',{name:'Primijeni polje na odabrane goste',exact:true}).waitFor();await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Bosnian bulk field editor overflows390px: '+JSON.stringify(await page.evaluate(()=>[...document.querySelectorAll('body *')].map(e=>({tag:e.tagName,cls:e.className,width:Math.round(e.getBoundingClientRect().width),right:Math.round(e.getBoundingClientRect().right),text:e.textContent?.slice(0,80)})).filter(e=>e.right>innerWidth+1).slice(-20))));
+  const scroll=page.locator('.guest-list > .table-scroll');if(await scroll.evaluate(e=>e.scrollWidth>e.clientWidth)){await scroll.focus();await page.keyboard.press('ArrowRight');await page.waitForFunction(()=>document.querySelector('.guest-list > .table-scroll').scrollLeft>0);}
+  await page.locator('.locale-picker select').selectOption('en');await page.setViewportSize({width:1280,height:900});
+  const denyPattern='**/api'+root+`/guest-custom-fields/${f.fields.integer.fieldId}/bulk-values`;
+  await page.route(denyPattern,route=>route.fulfill({status:403,contentType:'application/json',body:JSON.stringify({code:'FORBIDDEN',message:'Synthetic current denial'})}));page.once('dialog',d=>d.accept());await panel.getByRole('button',{name:'Apply field to selected guests',exact:true}).click();await panel.waitFor({state:'detached'});assert.equal(await page.getByRole('cell',{name:names[0],exact:true}).count(),0);await page.unroute(denyPattern);
+  const readContext=await browser.newContext();const readLogin=await readContext.request.post(base+'/api/auth/session',{headers:{origin:base},data:{email:f.readerEmail,password:f.password,organizationId:f.org}});assert.equal(readLogin.status(),200);const readPage=await readContext.newPage();await readPage.goto(base);await readPage.getByRole('button',{name:'Event guests',exact:true}).click();await readPage.locator('#roster-event').selectOption(f.eventId);await readPage.getByRole('cell',{name:names[0],exact:true}).waitFor();assert.equal(await readPage.getByRole('button',{name:'Edit custom field for selected guests',exact:true}).count(),0);assert.equal(await readPage.getByRole('button',{name:'Custom fields',exact:true}).count(),0);
+  assert.deepEqual(errors,[]);await readContext.close();await context.close();console.log(`PASS ${engine.name()} event-only bulk fields: set/read/typed zero-false/retired clear, keyboard cancellation, exact lost-reply recovery after later edit, stale atomic refusal/refresh, delivered-late isolation, denial cleanup, read-only and Bosnian390px`);
+ }finally{await browser.close();}
+}
