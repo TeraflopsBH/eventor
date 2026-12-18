@@ -126,4 +126,4 @@ Read both decisions. ADR 0025 is accepted and supersedes only the blanket manage
 
 | [0077 — recoverable RSVP policy editing](0077-recoverable-rsvp-policy-editing.md) | Bounded #104 workflow verified in PR327; all five exact/actual post gates passed | Exact local deadline selection, open-form recovery and scope/denial cleanup reuse canonical immutable RSVP publication; no server authority or schema change. |
 
-| [0078 — atomic bulk guest custom fields](0078-atomic-bulk-guest-fields.md) | Bounded #104 workflow locally complete; integration pending | Existing scalar field writer/encryption/selection with one atomic transaction, actual-session authority, exact recovery and scope cleanup; no new aggregate or permission. |
+| [0078 — atomic bulk guest custom fields](0078-atomic-bulk-guest-fields.md) | Bounded #104 workflow verified in PR328; all five exact/actual post gates passed | Existing scalar field writer/encryption/selection with one atomic transaction, actual-session authority, exact recovery and scope cleanup; no new aggregate or permission. |
