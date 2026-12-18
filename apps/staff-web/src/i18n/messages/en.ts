@@ -580,6 +580,21 @@ export default {
       confirmCategory: "Set the category to {label} for {count} selected guests?",
       result: "Updated {updated} of {count} selected guests.",
     },
+    bulkFields: {
+      "title": "Edit custom field for selected guests",
+      "help": "Apply one internal field to all {count} selected guests. Existing values for this field will be replaced. Other fields and unselected guests stay unchanged.",
+      "field": "Guest custom field",
+      "chooseField": "Choose an existing field",
+      "value": "Value for selected guests",
+      "chooseValue": "Choose a value",
+      "clear": "Clear this field for selected guests",
+      "retiredHelp": "This field is retired. You can clear existing values.",
+      "apply": "Apply field to selected guests",
+      "invalid": "Select 1–50 current guests and enter a valid field value. Text must contain 1–500 plain characters; numbers must be whole numbers.",
+      "confirmSet": "Replace “{label}” for all {count} selected guests with this value? Every selected change must succeed.",
+      "confirmClear": "Clear “{label}” for all {count} selected guests? Every selected change must succeed.",
+      "retryHelp": "If the reply was interrupted, retry the unchanged form within 24 hours. Closing, refreshing or changing the selection discards the local retry without undoing a completed change."
+},
     fields: {
       open: "Custom fields",
       manage: "Manage custom fields",

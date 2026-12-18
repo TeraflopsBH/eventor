@@ -1,6 +1,6 @@
 # Architectural decision status and supersession index
 
-**Date:** 2026-12-18. The 77 decisions record accepted design or bounded implementation direction. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
+**Date:** 2026-12-18. The 78 decisions record accepted design or bounded implementation direction. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
 
 | ADR | Design status | Relationship / implementation caveat |
 |---|---|---|
@@ -125,3 +125,5 @@ Read both decisions. ADR 0025 is accepted and supersedes only the blanket manage
 | [0076 — organization contact profile](0076-organization-contact-profile.md) | Bounded #104/OAC-04 workflow verified in PR326; all five exact/actual post gates passed | Optional general business contact edit/read/clear in existing settings; actual-session authority, current revision, ordinary24-hour recovery; no PAC or public projection. |
 
 | [0077 — recoverable RSVP policy editing](0077-recoverable-rsvp-policy-editing.md) | Bounded #104 workflow verified in PR327; all five exact/actual post gates passed | Exact local deadline selection, open-form recovery and scope/denial cleanup reuse canonical immutable RSVP publication; no server authority or schema change. |
+
+| [0078 — atomic bulk guest custom fields](0078-atomic-bulk-guest-fields.md) | Bounded #104 workflow locally complete; integration pending | Existing scalar field writer/encryption/selection with one atomic transaction, actual-session authority, exact recovery and scope cleanup; no new aggregate or permission. |

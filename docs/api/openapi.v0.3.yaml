@@ -8114,6 +8114,42 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/UnprocessableEntity' }
+  "/events/{eventId}/guest-custom-fields/{fieldId}/bulk-values":
+    patch:
+      tags: ["Event Participation"]
+      operationId: setEventGuestBulkFieldValue
+      summary: "Set or clear one internal scalar field for selected event guests atomically"
+      description: "Requires the actual current staff session and guest.manage for the exact event. Uses existing field types, per-participation encryption, revisions and safe audits. All selected rows succeed or the entire command rolls back. Explicit null clears, including retired fields; non-null writes require an active field. An unchanged request can recover its original result within the ordinary 24-hour command-receipt window without reapplying later edits."
+      security: [{ StaffSession: [], StaffCsrf: [] }]
+      parameters:
+        - $ref: '#/components/parameters/PEventId'
+        - $ref: '#/components/parameters/PGuestFieldId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [guests, value]
+              properties:
+                guests: { $ref: '#/components/schemas/BulkEventGuestSelection' }
+                value: { $ref: '#/components/schemas/GuestFieldValue' }
+      responses:
+        '200':
+          description: "The selected field change completed; unchanged-form retries recover the original result."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BulkEventGuestChangeEnvelope' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   "/events/{eventId}/guest-custom-fields/{fieldId}/retire":
     post:
       tags: ["Event Participation"]

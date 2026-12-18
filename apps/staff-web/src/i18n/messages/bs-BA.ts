@@ -580,6 +580,21 @@ export default {
       confirmCategory: "Postaviti kategoriju {label} za odabrane goste ({count})?",
       result: "Ažurirano gostiju: {updated} od {count} odabranih.",
     },
+    bulkFields: {
+      "title": "Uredi prilagođeno polje za odabrane goste",
+      "help": "Primijenite jedno interno polje na svih {count} odabranih gostiju. Postojeće vrijednosti tog polja bit će zamijenjene. Ostala polja i neodabrani gosti ostaju neizmijenjeni.",
+      "field": "Prilagođeno polje gosta",
+      "chooseField": "Odaberite postojeće polje",
+      "value": "Vrijednost za odabrane goste",
+      "chooseValue": "Odaberite vrijednost",
+      "clear": "Očisti ovo polje za odabrane goste",
+      "retiredHelp": "Ovo polje je povučeno. Postojeće vrijednosti možete očistiti.",
+      "apply": "Primijeni polje na odabrane goste",
+      "invalid": "Odaberite 1–50 trenutnih gostiju i unesite ispravnu vrijednost. Tekst mora imati 1–500 običnih znakova; brojevi moraju biti cijeli brojevi.",
+      "confirmSet": "Zamijeniti „{label}“ ovom vrijednošću za svih {count} odabranih gostiju? Sve odabrane izmjene moraju uspjeti.",
+      "confirmClear": "Očistiti „{label}“ za svih {count} odabranih gostiju? Sve odabrane izmjene moraju uspjeti.",
+      "retryHelp": "Ako je odgovor prekinut, ponovite neizmijenjeni obrazac unutar 24 sata. Zatvaranje, osvježavanje ili promjena odabira odbacuje lokalni ponovni pokušaj bez poništavanja dovršene izmjene."
+},
     fields: {
       open: "Prilagođena polja",
       manage: "Upravljaj prilagođenim poljima",

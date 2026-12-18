@@ -6988,6 +6988,12 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
   type FieldType = typeof fieldTypes[number];
   type FieldValue = string | number | boolean | null;
 
+  const validGuestFieldValue = (type: FieldType | undefined, value: unknown): boolean => value === null
+    || (type === "text" && typeof value === "string" && value.trim().length > 0
+      && [...value].length <= 500 && !/[\p{Cc}\p{Cs}]/u.test(value))
+    || (type === "integer" && Number.isSafeInteger(value))
+    || (type === "boolean" && typeof value === "boolean");
+
   function guestFieldKey(eventId: string, participationId: string, fieldId: string): Buffer {
     const key = dependencies.privateFieldEncryptionKey;
     if (key?.length !== 32) {
@@ -7066,11 +7072,7 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
         const definition = await client.query<{ type: FieldType }>(
           "SELECT eogp.read_event_guest_field_type($1::uuid,$2::uuid,$3::uuid,$4::uuid) AS type", [...scope, fieldId]);
         const type = definition.rows[0]?.type;
-        const valid = value === null || (type === "text" && typeof value === "string" && value.trim().length > 0
-          && [...value].length <= 500 && !/[\p{Cc}\p{Cs}]/u.test(value))
-          || (type === "integer" && Number.isSafeInteger(value))
-          || (type === "boolean" && typeof value === "boolean");
-        if (!valid) throw new ApiError(422, "GUEST_FIELD_VALUE_INVALID", "The value does not match the field type.");
+        if (!validGuestFieldValue(type, value)) throw new ApiError(422, "GUEST_FIELD_VALUE_INVALID", "The value does not match the field type.");
         const ciphertext = value === null ? null : encryptContactValue(JSON.stringify(value), key,
           { organizationId: principal.organizationId, contactKind: "other" });
         const result = await client.query<ResultRow>(
@@ -7080,6 +7082,42 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
       }, async (client) => {
         await client.query("SELECT eogp.assert_staff_event_replay_permission($1::uuid,$2::uuid,$3::uuid,'guest.manage')", scope);
       }, 200);
+  });
+
+  type BulkFieldBody = JsonRequestBody<"/events/{eventId}/guest-custom-fields/{fieldId}/bulk-values", "patch">;
+  server.patch<{Params:{eventId:string;fieldId:string};Body:BulkFieldBody}>("/events/:eventId/guest-custom-fields/:fieldId/bulk-values",{
+    bodyLimit:16384,
+    preValidation:async request=>{
+      const body=request.body as Record<string,unknown>;
+      if(Object.keys(request.query??{}).length||body&&typeof body==='object'&&Object.keys(body).some(key=>!['guests','value'].includes(key)))throw new ApiError(400,'VALIDATION_FAILED','Unsupported bulk field fields.');
+      if(Array.isArray(body?.guests)&&body.guests.some(guest=>guest&&typeof guest==='object'&&Object.keys(guest).some(key=>!['participationId','expectedRevision'].includes(key))))throw new ApiError(400,'VALIDATION_FAILED','Unsupported guest selection fields.');
+    },
+    schema:{params:{type:'object',additionalProperties:false,required:['eventId','fieldId'],properties:{eventId:{type:'string',pattern:uuidPattern},fieldId:fieldIdParam}},headers:idempotencyHeaders,
+      body:{type:'object',additionalProperties:false,required:['guests','value'],properties:{guests:bulkGuestSelectionSchema,value:{}}}},
+  },(request,reply)=>{
+    const principal=registryPrincipal(request),eventId=request.params.eventId.toLowerCase(),fieldId=request.params.fieldId.toLowerCase();
+    if(!principal.sessionId||!isUuid(principal.sessionId))throw new ApiError(401,'UNAUTHENTICATED','Sign in again to edit guest fields.');
+    const guests=normalizeBulkGuests(request.body.guests),value=request.body.value;
+    if(value!==null&&typeof value!=='string'&&typeof value!=='number'&&typeof value!=='boolean')throw new ApiError(422,'GUEST_FIELD_VALUE_INVALID','The value must be text, a whole number, a boolean, or null.');
+    if(new Set(guests.map(guest=>guest.participationId)).size!==guests.length)throw new ApiError(400,'VALIDATION_FAILED','Select each guest once.');
+    // Preserve the existing protection-configuration requirement, including clears.
+    guestFieldKey(eventId,guests[0]!.participationId,fieldId);
+    const scope=[principal.organizationId,eventId,principal.membershipId,principal.sessionId];
+    const authorize=async(client:PoolClient)=>{await client.query('SELECT eogp.assert_bulk_guest_field_authority($1::uuid,$2::uuid,$3::uuid,$4::uuid)',scope);};
+    return withCommand(request,reply.header('cache-control','no-store, private'),'guest.field.bulk_set',{eventId,fieldId,guests,value},async client=>{
+      const prepared=await client.query<{type:FieldType}>('SELECT eogp.prepare_bulk_guest_field_write($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid,$6::jsonb,$7::boolean) AS type',[...scope,fieldId,JSON.stringify(guests),value===null]);
+      const type=prepared.rows[0]?.type;
+      if(!type||!['text','integer','boolean'].includes(type)||!validGuestFieldValue(type,value))throw new ApiError(422,'GUEST_FIELD_VALUE_INVALID','The value does not match the field type.');
+      let updatedCount=0;
+      for(const guest of guests){
+        const ciphertext=value===null?null:encryptContactValue(JSON.stringify(value),guestFieldKey(eventId,guest.participationId,fieldId),{organizationId:principal.organizationId,contactKind:'other'});
+        const written=await client.query<ResultRow>('SELECT eogp.write_event_guest_field_value($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid,$6::integer,$7::text,$8::bytea) AS result',[principal.organizationId,eventId,principal.membershipId,guest.participationId,fieldId,guest.expectedRevision,type,ciphertext]);
+        const result=written.rows[0]?.result as {revision?:number}|undefined;
+        if(!result||!Number.isInteger(result.revision))throw new Error('Missing guest field write result');
+        if(result.revision!==guest.expectedRevision)updatedCount++;
+      }
+      return{processedCount:guests.length,updatedCount};
+    },authorize,200,async client=>{await client.query('SET CONSTRAINTS ALL IMMEDIATE');await authorize(client);});
   });
 
   server.get<{ Params: RelationshipParams }>(relationshipsPath, { schema: { params: relationshipParams } },
