@@ -1,7 +1,7 @@
 # ADR0076 — Organization contact profile
 
-- Status: bounded #104/OAC-04 workflow implemented locally; exact-head and post-merge integration gates pending.
-- Sources: Blueprint B13-GOV-03 and OAC-04; existing organization profile/settings commands, ADR0010/0015 and ADR0074 authority protocol. SQL1–259 remains frozen.
+- Status: bounded #104/OAC-04 workflow verified in PR326; all five exact-head and actual post-merge checks and full-tree gates passed.
+- Sources: Blueprint B13-GOV-03 and OAC-04; existing organization profile/settings commands, ADR0010/0015 and ADR0074 authority protocol. SQL1–260 is published/frozen.
 
 ## Complete workflow
 
@@ -21,6 +21,6 @@ Real HTTP and Chromium/Firefox demonstrate combined edit/reopen/clear, unchanged
 
 The active profile save refreshes the staff session; a workspace-level status message now preserves successful-save feedback across that refresh. No hidden second write or automatic retry is introduced. Ordinary24-hour receipts recover the original result after later independent edits; reloading obtains current values. Expired authority cannot recover a private cached response.
 
-Retained251-clone upgrades and populated259 preservation pass (existing rows, routine identities/owners/ACL and table RLS/policies unchanged except the declared read body and additive contracts). Fresh260 core/RLS/auth and the same HTTP/browser workflow pass locally. API281 pass with two optional probes skipped; staff95/types/build, OpenAPI and docs pass. The final no-op/expired-replay probes and fresh-predecessor preservation also pass. Historical populated-upgrade rehearsals remain required in CI; an initial local harness incorrectly invoked the old pre73 fixture directly at260 and failed at its obsolete actor context. That attempt is not upgrade evidence; the final fresh harness uses the current core/RLS/auth fixture, while the existing CI upgrade rehearsal retains its correct historical sequencing.
+Retained251-clone upgrades and populated259 preservation pass (existing rows, routine identities/owners/ACL and table RLS/policies unchanged except the declared read body and additive contracts). Fresh260 core/RLS/auth and the same HTTP/browser workflow pass locally. API281 pass with two optional probes skipped; staff95/types/build, OpenAPI and docs pass. The final no-op/expired-replay probes and fresh-predecessor preservation also pass. Historical populated-upgrade rehearsals passed in CI. All five exact-head and actual post-merge checks passed, with full tested/merged tree equality and fresh live-head guards; [project state](../PROJECT_STATE.md) owns the current verified baseline. The initial local fixture-placement failure and the unrelated exact-head amendment browser timeout are preserved in the state archive with their validation limits.
 
 No production SMTP/HTTPS, PAC activation, owner preview, VM or final release acceptance is claimed. This completes only general business contacts within OAC-04; legal/localized names, approved support/administrative distinctions, identifier/routing changes, branding and policy metadata remain separate.
