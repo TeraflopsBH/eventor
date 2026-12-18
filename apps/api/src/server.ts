@@ -1285,6 +1285,8 @@ function databaseError(error: unknown): ApiError {
     ? String((error as { code?: unknown }).code ?? "") : "";
   switch (code) {
     case "P2591": return new ApiError(409,"MERGE_ONGOING_REVIEW_STALE","Ongoing event references changed. Review the current profiles and events again.");
+    case "P2621": return new ApiError(412,"MERGE_CLOSED_OVERLAP_REVIEW_STALE","The closed-event records changed. Review them again.");
+    case "P2622": return new ApiError(409,"MERGE_CLOSED_OVERLAP_REQUEST_REUSED","This review already records different preservation choices.");
     case "P2592": return new ApiError(409,"MERGE_ONGOING_REQUEST_REUSED","This review already records different ongoing merge choices.");
     case "P2571": return new ApiError(409,"MERGE_RELATIONSHIP_RESTORATION_STALE","Current relationship or record state changed. Reload the restoration review.");
     case "P2572": return new ApiError(409,"MERGE_RELATIONSHIP_RESTORATION_REUSED","This merge already records different relationship restoration choices.");
@@ -5457,7 +5459,13 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
     mergePermissions?: { transfer?: boolean; references?: boolean; relationships?: boolean } | { restoreMergeId: string },
   ) {
     const identity = [principal.organizationId, principal.membershipId];
+    const currentRestore = async (client:PoolClient) => {
+      if (mergePermissions && "restoreMergeId" in mergePermissions) await client.query(
+        "SELECT eogp.assert_closed_overlap_restore_authority($1::uuid,$2::uuid,$3::uuid,$4::uuid)",
+        [...identity,principal.sessionId??null,mergePermissions.restoreMergeId]);
+    };
     return withCommand(request, reply.header("cache-control", "no-store, private"), operation, body, async (client) => {
+      await currentRestore(client);
       const result = await client.query<ResultRow>(query, [...identity, ...args]);
       return (result.rows[0]?.result ?? {}) as Record<string, unknown>;
     }, async (client) => {
@@ -5465,12 +5473,18 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
       if (mergePermissions && "restoreMergeId" in mergePermissions) {
         await client.query("SELECT eogp.assert_guest_registry_merge_restore_permission($1::uuid,$2::uuid,$3::uuid)",
           [...identity,mergePermissions.restoreMergeId]);
+        await currentRestore(client);
       } else if (mergePermissions) {
         if (mergePermissions.transfer) await client.query("SELECT eogp.assert_guest_contact_permission($1::uuid,$2::uuid,true)",identity);
         if (mergePermissions.relationships) await client.query("SELECT eogp.assert_guest_registry_relationship_permission($1::uuid,$2::uuid,true)",identity);
         if (mergePermissions.references) await client.query("SELECT eogp.assert_guest_reference_permission($1::uuid,$2::uuid,true)",identity);
       }
-    }, statusCode);
+    }, statusCode, async client => {
+      if (mergePermissions && "restoreMergeId" in mergePermissions) {
+        await client.query("SET CONSTRAINTS ALL IMMEDIATE");
+        await currentRestore(client);
+      }
+    });
   }
 
   server.get<{Params:{personId:string}}>("/persons/:personId/labels",{schema:{params:registryPersonParams}},(request,reply)=>
@@ -5549,6 +5563,45 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
     });
   });
 
+  type ClosedOverlapRegistryPreviewBody=JsonRequestBody<"/persons/{personId}/closed-overlap-merge-preview","post">;
+  server.post<{Params:{personId:string};Body:ClosedOverlapRegistryPreviewBody}>("/persons/:personId/closed-overlap-merge-preview",{
+    preValidation:async request=>assertRegistryMergeFields(request,["destinationPersonId"]),
+    schema:{params:registryPersonParams,querystring:{type:"object",additionalProperties:false,properties:{}},
+      body:{type:"object",additionalProperties:false,required:["destinationPersonId"],properties:{destinationPersonId:mergeTarget}}},
+  },(request,reply)=>{
+    reply.header("cache-control","no-store, private");
+    const principal=registryPrincipal(request),session=ongoingRegistrySession(principal);
+    return withRegistryRead(reply,principal,"SELECT eogp.preview_closed_overlap_registry_merge($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid) AS result",
+      [session,request.params.personId,request.body.destinationPersonId]);
+  });
+  type ClosedOverlapRegistryMergeBody=JsonRequestBody<"/persons/{personId}/closed-overlap-merge","post">;
+  server.post<{Params:{personId:string};Body:ClosedOverlapRegistryMergeBody}>("/persons/:personId/closed-overlap-merge",{
+    preValidation:async request=>assertRegistryMergeFields(request,["reviewId","destinationPersonId","sourceRevision","destinationRevision","reason","contactResolution","referenceResolution","labelResolution","relationshipResolution","closedOverlapResolution","ongoingResolution"]),
+    schema:{params:registryPersonParams,headers:idempotencyHeaders,querystring:{type:"object",additionalProperties:false,properties:{}},
+      body:{type:"object",additionalProperties:false,
+        required:["reviewId","destinationPersonId","sourceRevision","destinationRevision","reason","closedOverlapResolution"],
+        properties:{reviewId:mergeTarget,destinationPersonId:mergeTarget,sourceRevision:personRevision,destinationRevision:personRevision,
+          reason:{type:"string",const:"duplicate_profile"},closedOverlapResolution:{type:"string",const:"preserve_both_closed_event_records"},ongoingResolution:{type:"string",const:"preserve_ongoing_event_records"},
+          contactResolution:{type:"string",enum:["move_to_destination","retain_matching_contacts"]},
+          referenceResolution:{type:"string",const:"move_to_destination"},labelResolution:{type:"string",const:"move_to_destination"},
+          relationshipResolution:{type:"string",const:"move_to_destination"}}}},
+  },(request,reply)=>{
+    reply.header("cache-control","no-store, private");
+    const principal=registryPrincipal(request),body=request.body,session=ongoingRegistrySession(principal);
+    const args=[principal.organizationId,principal.membershipId,session,request.params.personId,body.destinationPersonId,
+      body.sourceRevision,body.destinationRevision,body.reason,body.reviewId,body.contactResolution??null,
+      body.referenceResolution??null,body.labelResolution??null,body.relationshipResolution??null,body.closedOverlapResolution,body.ongoingResolution??null];
+    const parameters="($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5::uuid,$6::integer,$7::integer,$8::text,$9::uuid,$10::text,$11::text,$12::text,$13::text,$14::text,$15::text) AS result";
+    const recover=async(client:PoolClient)=>{await client.query("SELECT eogp.recover_closed_overlap_registry_merge"+parameters,args);};
+    return withCommand(request,reply,"guest.registry.closed_overlap_merge",{personId:request.params.personId,...body},async client=>{
+      const result=await client.query<ResultRow>("SELECT eogp.commit_closed_overlap_registry_merge"+parameters,args);
+      return (result.rows[0]?.result??{}) as Record<string,unknown>;
+    },recover,201,async client=>{
+      await client.query("SET CONSTRAINTS ALL IMMEDIATE");
+      await recover(client);
+    });
+  });
+
   type RegistryMergeBody = JsonRequestBody<"/persons/{personId}/merge", "post">;
   server.post<{ Params: { personId: string }; Body: RegistryMergeBody }>("/persons/:personId/merge", {
     preValidation:async request=>assertRegistryMergeFields(request,["reviewId","destinationPersonId","sourceRevision","destinationRevision","reason","contactResolution","referenceResolution","labelResolution","relationshipResolution"]),
@@ -5597,8 +5650,12 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
   };
   server.post<{Params:{organizationId:string;mergeId:string}}>(`${registryPath}/merges/:mergeId/restore-preview`,{
     schema:{params:registryMergeRestorationParams},
-  },(request,reply)=>withRegistryRead(reply,registryPrincipal(request,request.params.organizationId),
-    "SELECT eogp.preview_guest_registry_merge_restoration($1::uuid,$2::uuid,$3::uuid) AS result",[request.params.mergeId]));
+  },(request,reply)=>{
+    const principal=registryPrincipal(request,request.params.organizationId);
+    return withRegistryRead(reply,principal,
+      "SELECT eogp.preview_registry_restoration_current_session($1::uuid,$2::uuid,$3::uuid,$4::uuid) AS result",
+      [request.params.mergeId,principal.sessionId??null]);
+  });
   type ReviewedRestorationBody = JsonRequestBody<"/organizations/{organizationId}/persons/merges/{mergeId}/restore-reviewed","post">;
   server.post<{Params:{organizationId:string;mergeId:string};Body:ReviewedRestorationBody}>(`${registryPath}/merges/:mergeId/restore-reviewed`,{
     schema:{params:registryMergeRestorationParams,headers:idempotencyHeaders,body:{

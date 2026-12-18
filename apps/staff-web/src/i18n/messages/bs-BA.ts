@@ -1,4 +1,13 @@
 export default {
+  closedRegistryOverlap: {
+    "include": "Pregledaj preklapajuće zapise završenih događaja",
+    "help": "Oba historijska zapisa događaja ostaju odvojena. Preklapanja na tekućim događajima ostaju blokirana. Za ostale veze s tekućim događajima i dalje su potrebne ovlasti upravljanja i posebna potvrda.",
+    "events": "Preklapanja završenih događaja ({count})",
+    "preservation": "Oba izvorna zapisa, zabilježena imena, pozivnice, RSVP i historija prisustva ostaju nepromijenjeni. Ništa se ne spaja, uklanja, ponovo izdaje ni šalje.",
+    "acknowledge": "Pregledao/la sam ove završene događaje i želim sačuvati sve izvorne zapise oba profila odvojeno.",
+    "record": "Izvorni zapis učešća",
+    "history": "Izvorni preklapajući zapisi sačuvani na {count} završenih događaja."
+},
   ongoingRegistryMerge: {
   "include": "Uključi evidencije događaja u toku",
   "help": "Koristite ovu opciju kada neki od profila ima evidencije događaja u toku. Morate imati pravo upravljanja listama gostiju svih obuhvaćenih događaja u toku. Preklapanja i dalje zahtijevaju zasebnu ispravku.",
@@ -806,6 +815,7 @@ export default {
         ongoing_event_review_required: "Za pregled ovog spajanja uključite opciju „Uključi evidencije događaja u toku“. Potrebno je pravo upravljanja listama gostiju svakog obuhvaćenog događaja u toku.",
         source_has_linked_records: "Izvorni profil ima zapise koji zahtijevaju zaseban pregled prije spajanja, poput oznaka registra, otvorenih događaja, nepodržanih kontakata/identifikatora ili aktivnih odnosa.",
         event_history_access_required: "Za pregled ovog spajanja potreban je pristup popisima gostiju događaja izvornog profila.",
+        closed_event_overlap_required: "Pregledajte profile koji dijele najmanje jedan završeni događaj.",
         event_history_overlap: "Profili imaju zapise o učešću na istom događaju. Pregledajte zapise događaja prije spajanja.",
       },
       noMerges: "Nema zabilježenih spajanja.",
@@ -2844,6 +2854,8 @@ export default {
     "revision": "VERZIJA",
   },
   "apiErrors": {
+    "mergeClosedOverlapReviewStale": "Evidencije završenih događaja su izmijenjene. Ponovo pregledajte trenutne profile i događaje.",
+    "mergeClosedOverlapRequestReused": "Ovaj pregled već sadrži drugačije izbore čuvanja zapisa završenih događaja.",
     "mergeOngoingReviewStale": "Evidencije događaja u toku su izmijenjene. Ponovo pregledajte trenutne profile i događaje.",
     "mergeOngoingRequestReused": "Ovaj pregled već sadrži drugačije izbore spajanja za događaje u toku.",
     "eventCopyOutlineUnsupported": "Odabrani okvir sesije zahtijeva zasebnu ispravku prije kopiranja.",
