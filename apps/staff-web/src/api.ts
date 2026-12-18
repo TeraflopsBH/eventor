@@ -1525,8 +1525,16 @@ export interface OngoingGuestRegistryMergePreview extends Omit<GuestRegistryMerg
   historicalEvents: (Omit<GuestRegistryMergePreview["historicalEvents"][number],"eventStatus"> & {eventStatus:OrganizerEvent["status"]})[];
 }
 
+export interface ClosedOverlapGuestRegistryMergePreview extends Omit<OngoingGuestRegistryMergePreview,"ongoingReferenceReview"> {
+ closedOverlapReview:true;
+ closedOverlapEventCount:number;
+ closedOverlapEvents:{eventId:string;eventCode:string;eventTitle:string;status:"completed"|"cancelled"|"archived";
+  sourceParticipation:{participationId:string;displayName:string|null;status:string};
+  destinationParticipations:{participationId:string;displayName:string|null;status:string}[]}[];
+}
+
 export interface GuestRegistryMergeHistory {
-  merges: { ongoingReferencesPreserved?:true;relationshipRestoration?:RegistryRelationshipRestorationEvidence; labelRestoration?:RegistryLabelRestorationEvidence; mergeId: string; sourceName: string; destinationName: string; mergedAt: string; restoredAt: string | null; restorationMode: "unchanged" | "reviewed_current_state" | null }[];
+  merges: { closedOverlapRecordsPreserved?:true;closedOverlapEventCount?:number;ongoingReferencesPreserved?:true;relationshipRestoration?:RegistryRelationshipRestorationEvidence; labelRestoration?:RegistryLabelRestorationEvidence; mergeId: string; sourceName: string; destinationName: string; mergedAt: string; restoredAt: string | null; restorationMode: "unchanged" | "reviewed_current_state" | null }[];
   nextOffset: number | null;
 }
 
@@ -2225,6 +2233,22 @@ export const api = {
       method:"POST",idempotent:true,idempotencyKey:requestKey,
       body:{reviewId:preview.reviewId,destinationPersonId:preview.destination.personId,sourceRevision:preview.source.revision,
         destinationRevision:preview.destination.revision,reason:"duplicate_profile",ongoingResolution:"preserve_ongoing_event_records",
+        ...(transferContacts?{contactResolution:preview.matchingContactsPresent?"retain_matching_contacts":"move_to_destination"}:{}),
+        ...(transferReferences?{referenceResolution:"move_to_destination"}:{}),
+        ...(transferLabels?{labelResolution:"move_to_destination"}:{}),
+        ...(transferRelationships?{relationshipResolution:"move_to_destination"}:{}),
+      },
+    }),
+  previewClosedOverlapGuestRegistryMerge: (personId:string,destinationPersonId:string) =>
+    request<Envelope<ClosedOverlapGuestRegistryMergePreview>>(`/persons/${encodeURIComponent(personId)}/closed-overlap-merge-preview`,{
+      method:"POST",body:{destinationPersonId},
+    }),
+  commitClosedOverlapGuestRegistryMerge: (preview:ClosedOverlapGuestRegistryMergePreview,transferContacts=false,transferReferences=false,transferLabels=false,transferRelationships=false,requestKey?:string) =>
+    request<Envelope<GuestRegistryMergeChange & {closedOverlapRecordsPreserved:true}>>(`/persons/${encodeURIComponent(preview.source.personId)}/closed-overlap-merge`,{
+      method:"POST",idempotent:true,idempotencyKey:requestKey,
+      body:{reviewId:preview.reviewId,destinationPersonId:preview.destination.personId,sourceRevision:preview.source.revision,
+        destinationRevision:preview.destination.revision,reason:"duplicate_profile",closedOverlapResolution:"preserve_both_closed_event_records",
+        ...(preview.ongoingEventCount>0?{ongoingResolution:"preserve_ongoing_event_records"}:{}),
         ...(transferContacts?{contactResolution:preview.matchingContactsPresent?"retain_matching_contacts":"move_to_destination"}:{}),
         ...(transferReferences?{referenceResolution:"move_to_destination"}:{}),
         ...(transferLabels?{labelResolution:"move_to_destination"}:{}),

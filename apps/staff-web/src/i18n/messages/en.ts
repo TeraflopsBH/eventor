@@ -1,4 +1,13 @@
 export default {
+  closedRegistryOverlap: {
+    "include": "Review overlapping records in closed events",
+    "help": "Keep both historical event records separate. Overlaps in ongoing events remain blocked. Other ongoing references still require management permission and a separate acknowledgement.",
+    "events": "Overlapping closed events ({count})",
+    "preservation": "Both profiles’ original records, pinned names, invitations, RSVP and attendance history stay unchanged. Nothing is combined, removed, reissued or sent.",
+    "acknowledge": "I reviewed these closed events and want to preserve all original records from both profiles separately.",
+    "record": "Original participation record",
+    "history": "Original overlapping records preserved in {count} closed events."
+},
   ongoingRegistryMerge: {
   "include": "Include ongoing event records",
   "help": "Use this option when either profile has ongoing event records. You must manage the guest lists of every affected ongoing event. Overlapping records still need separate correction.",
@@ -806,6 +815,7 @@ export default {
         ongoing_event_review_required: "Use “Include ongoing event records” to review this merge. You must manage every affected ongoing event.",
         source_has_linked_records: "The source has records requiring separate review before merging, such as Registry labels, open events, unsupported contacts/identifiers or active relationships.",
         event_history_access_required: "You need guest access to the source profile’s events to review this merge.",
+        closed_event_overlap_required: "Review profiles sharing at least one closed event.",
         event_history_overlap: "The profiles have participation records in the same event. Review the event records separately before merging.",
       },
       noMerges: "No merges have been recorded.",
@@ -2843,6 +2853,8 @@ export default {
     "revision": "REVISION",
   },
   "apiErrors": {
+    "mergeClosedOverlapReviewStale": "Closed-event records changed. Review the current profiles and events again.",
+    "mergeClosedOverlapRequestReused": "This review already records different closed-event preservation choices.",
     "mergeOngoingReviewStale": "Ongoing event records changed. Review the current profiles and events again.",
     "mergeOngoingRequestReused": "This review already records different ongoing merge choices.",
     "eventCopyOutlineUnsupported": "A selected session outline needs separate correction before it can be copied.",

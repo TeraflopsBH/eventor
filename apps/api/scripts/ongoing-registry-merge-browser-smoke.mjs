@@ -126,7 +126,7 @@ for(const engine of [chromium,firefox]){
   const fresh=(await(await freshReview).json()).data;assert.notEqual(fresh.reviewId,oldReview);
   await panel.getByRole('heading',{name:'Affected ongoing events (3)',exact:true}).waitFor();
   release();await delivery;await page.unroute(reviewPattern,holdReview);await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-  for(const box of await panel.getByRole('checkbox').all())if(!(await box.isChecked()))await box.check();
+  for(const box of await panel.locator('.registry-merge-review').getByRole('checkbox').all())if(!(await box.isChecked()))await box.check();
   const denyPattern=`**/persons/${c.source.personId}/ongoing-merge`;
   let deniedBody;
   await page.route(denyPattern,async route=>{deniedBody=route.request().postDataJSON();await route.fulfill({status:403,contentType:'application/json',body:JSON.stringify({code:'FORBIDDEN',message:'Synthetic current authority denied'})});});
