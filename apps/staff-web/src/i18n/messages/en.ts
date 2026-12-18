@@ -929,6 +929,7 @@ export default {
     rsvpSettings: "RSVP settings",
     rsvpAnswerRequired: "Select at least one allowed answer.",
     rsvpPublishConfirm: "Publish a new RSVP policy revision? Existing invitations keep their original policy; no messages will be sent.",
+    rsvpRetryHelp: "If the reply was interrupted, retry the unchanged form within 24 hours to recover the same publication. Refresh to see newer policies.",
     rsvpPublished: "RSVP policy revision published.",
     rsvpSnapshotHelp: "These settings apply to new invitations and staff responses without an invitation. Existing invitations retain their original policy. Publishing does not enable other event modules or send messages.",
     rsvpRevision: "Published revision {revision}",

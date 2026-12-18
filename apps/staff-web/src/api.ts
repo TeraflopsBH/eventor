@@ -1951,8 +1951,8 @@ export const api = {
   createRegistryLabel:(organizationId:string,label:string)=>request<Envelope<RegistryLabel>>(`/organizations/${encodeURIComponent(organizationId)}/persons/labels`,{method:"POST",idempotent:true,body:{label}}),
   retireRegistryLabel:(organizationId:string,labelId:string)=>request<Envelope<RegistryLabel>>(`/organizations/${encodeURIComponent(organizationId)}/persons/labels/${encodeURIComponent(labelId)}/retire`,{method:"POST",idempotent:true}),
   getEventRsvpSettings: (eventId: string) => request<Envelope<EventRsvpSettings>>(`/events/${encodeURIComponent(eventId)}/rsvp-settings`),
-  publishEventRsvpSettings: (eventId: string, body: PublishEventRsvpSettingsInput) =>
-    request<Envelope<EventRsvpSettings>>(`/events/${encodeURIComponent(eventId)}/rsvp-settings`, { method: "POST", idempotent: true, body }),
+  publishEventRsvpSettings: (eventId: string, body: PublishEventRsvpSettingsInput, requestKey?: string) =>
+    request<Envelope<EventRsvpSettings>>(`/events/${encodeURIComponent(eventId)}/rsvp-settings`, { method: "POST", idempotent: true, idempotencyKey: requestKey, body }),
   enableEventGuestRegistry: (eventId: string) =>
     request<Envelope<{ eventId: string; guestRegistryEnabled: boolean }>>(`/events/${encodeURIComponent(eventId)}/guest-registry/enable`, {
       method: "POST", idempotent: true,

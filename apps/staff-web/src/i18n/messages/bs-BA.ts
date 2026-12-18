@@ -929,6 +929,7 @@ export default {
     rsvpSettings: "RSVP postavke",
     rsvpAnswerRequired: "Odaberite barem jedan dozvoljeni odgovor.",
     rsvpPublishConfirm: "Objaviti novu reviziju RSVP pravila? Postojeće pozivnice zadržavaju izvorna pravila; poruke se neće slati.",
+    rsvpRetryHelp: "Ako je odgovor prekinut, ponovite neizmijenjeni obrazac unutar 24 sata za oporavak iste objave. Osvježite prikaz za novija pravila.",
     rsvpPublished: "Revizija RSVP pravila je objavljena.",
     rsvpSnapshotHelp: "Ove postavke važe za nove pozivnice i odgovore koje osoblje evidentira bez pozivnice. Postojeće pozivnice zadržavaju izvorna pravila. Objava ne uključuje druge module događaja niti šalje poruke.",
     rsvpRevision: "Objavljena revizija {revision}",
