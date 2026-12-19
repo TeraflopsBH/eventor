@@ -1,4 +1,4 @@
-# Development resume —2026-12-14
+# Development resume —2026-12-19
 
 **Account transfer:** start with [ACCOUNT_HANDOVER](ACCOUNT_HANDOVER.md). The owner resumed development after transfer; current PROJECT_STATE supersedes the historical pause and pending checks. Finish any actual in-flight integration before continuing the next complete workflow. The handover contains the self-contained first prompt and private recovery instructions.
 
@@ -9,3 +9,5 @@ Continue the active branch and bounded workflow recorded in `PROJECT_STATE.md`, 
 Owner preview remains **off**. Acceptance uses isolated synthetic databases and trap-stopped temporary services; a future owner preview requires persistent named storage and a verified backup. Run native suites sequentially within each database, use a new predecessor clone/fresh database after unpublished SQL edits and keep raw credentials/fixtures/logs ignored. Full exact-head CI, CLEAN state, expected-head squash, tested/merged tree equality and all five post-merge checks are separate integration gates. Optional skipped probes grant no acceptance credit.
 
 Existing authorization covers development, tests, PRs and verified squash merges. Preserve #104/#112 → #105–107 → #110/#111/#108 and Phase9. ADR0025/R1–R9 approve future governance design; current ADR0015 runtime authority remains until reviewed inventory/allowlist/migration/recovery activation. No PAC, real SMTP, environment republication, production/VM or release acceptance follows from isolated local tests.
+
+**Latest weekly-limit handoff:** PR330 remains draft and unmerged after its matching-contact strict-restore browser timeout. PROJECT_STATE and the latest archive entry own exact heads, failed/passed checks, approved private30-day setup policy and the next investigation. Local tracked handoff edits may be newer than the published feature head; inspect and preserve them. No CI monitor/retry is intentionally left running. Finish this integration before setup implementation. SQL1–263 is published/frozen. The retained251 donor includes the bounded extra synthetic worker fixture; preserve it and the original recovery package/stashes.
