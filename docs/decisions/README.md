@@ -1,6 +1,6 @@
 # Architectural decision status and supersession index
 
-**Date:** 2026-12-18. The 79 decisions record accepted design or bounded implementation direction. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
+**Date:** 2026-12-19. The 80 decisions record accepted design or bounded implementation direction. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
 
 | ADR | Design status | Relationship / implementation caveat |
 |---|---|---|
@@ -121,11 +121,8 @@ Read both decisions. ADR 0025 is accepted and supersedes only the blanket manage
 | [0073 — current Registry relationship restoration](0073-current-registry-relationship-restoration.md) | Owner-approved preservation policy; complete PR323 workflow verified | Ended/missing links preserved; explicitly return/keep unchanged active journalled links; new-ID re-additions stay current. |
 | [0074 — tenant access inspection](0074-tenant-access-inspection.md) | Verified bounded OAC-09 workflow, PR324 | Current selected-tenant role/scope/issuer/expiry/provenance inspection and existing explicit corrections; no grant or managed-authority expansion. |
 | [0075 — ongoing Registry event references](0075-ongoing-registry-event-references.md) | Owner-approved rule; bounded workflow verified in PR325 | Explicit non-overlapping ongoing links, canonical duplicate prevention, preserved participation/recipient evidence and restoration; legacy destination/alias routes require explicit ongoing review. |
-
 | [0076 — organization contact profile](0076-organization-contact-profile.md) | Bounded #104/OAC-04 workflow verified in PR326; all five exact/actual post gates passed | Optional general business contact edit/read/clear in existing settings; actual-session authority, current revision, ordinary24-hour recovery; no PAC or public projection. |
-
 | [0077 — recoverable RSVP policy editing](0077-recoverable-rsvp-policy-editing.md) | Bounded #104 workflow verified in PR327; all five exact/actual post gates passed | Exact local deadline selection, open-form recovery and scope/denial cleanup reuse canonical immutable RSVP publication; no server authority or schema change. |
-
 | [0078 — atomic bulk guest custom fields](0078-atomic-bulk-guest-fields.md) | Bounded #104 workflow verified in PR328; all five exact/actual post gates passed | Existing scalar field writer/encryption/selection with one atomic transaction, actual-session authority, exact recovery and scope cleanup; no new aggregate or permission. |
-
 | [0079 — preserved closed-event Registry overlaps](0079-preserved-closed-event-registry-overlaps.md) | Owner-approved policy; bounded #104 workflow verified in PR329 | Explicitly preserve both historical event records, keep ongoing overlaps blocked, retain current-state restoration and exact recovery. |
+| [0080 — reviewed ongoing-event duplicate correction](0080-reviewed-ongoing-event-duplicate-correction.md) | Owner-approved bounded policy; complete local workflow, integration pending | Explicit operational record, separate revocation/withdrawal, original history preserved; attendance/credentials require dedicated correction. No new integration credit yet. |

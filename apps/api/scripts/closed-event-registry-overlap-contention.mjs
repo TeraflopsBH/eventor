@@ -1,14 +1,17 @@
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-export async function verifyClosedOverlapContention({owner,query,manager,api,createScenario,review,choice,org,actor,user,role}){
- const tables=['persons','person_contact_points','person_identifiers','registry_person_label_assignments','person_relationships','event_participations','invitations','invitation_revisions','invitation_links','invitation_deliveries','rsvp_responses','attendance_records','person_merge_records','person_merge_contact_transfers','person_merge_reference_transfers','person_merge_label_transfers','person_merge_relationship_transfers','audit_events','outbox_events','idempotency_records'];
+export async function verifyClosedOverlapContention({owner,query,manager,api,createScenario,review,choice,org,actor,user,role,mode='closed'}){
+ assert.ok(['closed','operational'].includes(mode));
+ const command=mode==='closed'?'guest.registry.closed_overlap_merge':'guest.registry.operational_overlap_merge';
+ const routeSuffix=mode==='closed'?'closed-overlap-merge':'operational-overlap-merge';
+ const tables=['persons','person_contact_points','person_identifiers','registry_person_label_assignments','person_relationships','event_participations','participation_status_history','invitations','invitation_revisions','invitation_links','invitation_deliveries','rsvp_responses','attendance_records','admission_credentials','person_merge_records','person_merge_contact_transfers','person_merge_reference_transfers','person_merge_label_transfers','person_merge_relationship_transfers','audit_events','outbox_events','idempotency_records'];
  async function snapshot(){const result={};for(const table of tables)result[table]=(await query(`SELECT md5(coalesce(string_agg(to_jsonb(t)::text,E'\n' ORDER BY to_jsonb(t)::text),'')) hash FROM eogp.${table} t WHERE organization_id=$1`,[org]))[0].hash;return result;}
  async function blocked(count=1){for(let n=0;n<150;n++){await owner.query('SELECT pg_stat_clear_snapshot()');const r=await owner.query('SELECT count(*)::integer n FROM pg_stat_activity WHERE datname=current_database() AND cardinality(pg_blocking_pids(pid))>0');if(r.rows[0].n>=count)return;await sleep(20);}assert.fail('Closed-overlap HTTP request did not reach an observed PostgreSQL wait');}
  async function reset(){await query("UPDATE eogp.user_sessions SET expires_at=clock_timestamp()+interval '1 hour' WHERE organization_id=$1 AND user_id=$2 AND revoked_at IS NULL",[org,user]);await query('UPDATE eogp.user_role_grants SET expires_at=NULL WHERE organization_id=$1 AND membership_id=$2 AND role_id=$3',[org,actor,role]);}
  async function lockProfile(id){await owner.query('BEGIN');await owner.query('SET LOCAL ROLE eventor_owner');await owner.query("SELECT set_config('app.organization_id',$1,true)",[org]);await owner.query('SELECT id FROM eogp.persons WHERE organization_id=$1 AND id=$2 FOR UPDATE',[org,id]);}
  for(const order of ['asc','desc']){
-  const s=await createScenario('contention-'+order,order),path=`/persons/${s.source.personId}/closed-overlap-merge`;
+  const s=await createScenario('contention-'+order,order),path=`/persons/${s.source.personId}/${routeSuffix}`;
   assert.equal(s.source.personId<s.destination.personId,order==='asc');
   const first=choice(await review(s)),second=choice(await review(s));assert.notEqual(first.reviewId,second.reviewId);
   await lockProfile(s.source.personId);const pending=[manager.request(path,'POST',first,randomUUID()),manager.request(path,'POST',second,randomUUID())];
@@ -26,7 +29,7 @@ export async function verifyClosedOverlapContention({owner,query,manager,api,cre
   }
   async function finalBarrier(operation,path,body,stage){
    const before=await snapshot(),key=randomUUID(),relation=stage==='cache'?'idempotency_records':'audit_events',name='ci_closed_overlap_'+stage+'_barrier';
-   const action=operation==='guest.registry.closed_overlap_merge'?'guest.registry.closed_overlap_merge.applied':'guest.registry.merge_restored';
+   const action=operation===command?command+'.applied':'guest.registry.merge_restored';
    const condition=stage==='cache'?`NEW.operation_id='${operation}' AND NEW.idempotency_key='${key}'`:`NEW.action='${action}'`;
    await query(`CREATE FUNCTION eogp.${name}() RETURNS trigger LANGUAGE plpgsql AS $$BEGIN IF NEW.organization_id='${org}'::uuid AND ${condition} THEN PERFORM pg_advisory_xact_lock(262079262);END IF;RETURN NEW;END;$$`);
    await query(`REVOKE ALL ON FUNCTION eogp.${name}() FROM PUBLIC,eventor_runtime,eventor_auth,eventor_worker`);
@@ -38,11 +41,27 @@ export async function verifyClosedOverlapContention({owner,query,manager,api,cre
     const result=await attempt;assert.equal(result.status,403,result.text);assert.deepEqual(await snapshot(),before,operation+' '+stage+' retained partial identity/transfer/event/audit/receipt');
    }finally{await owner.query('ROLLBACK');if(attempt)await attempt;await query(`DROP TRIGGER IF EXISTS ${name} ON eogp.${relation}`);await query(`DROP FUNCTION IF EXISTS eogp.${name}()`);await reset();}
   }
-  for(const stage of ['audit','cache','deferred'])await finalBarrier('guest.registry.closed_overlap_merge',path,choice(await review(s)),stage);
+  for(const stage of ['audit','cache','deferred'])await finalBarrier(command,path,choice(await review(s)),stage);
   const merged=await api(manager,path,'POST',choice(await review(s))),restorePath=`/organizations/${org}/persons/merges/${merged.mergeId}/restore`;
   for(const stage of ['audit','cache','deferred'])await finalBarrier('guest.registry.merge.restore',restorePath,{},stage);
   await api(manager,restorePath,'POST',{});assert.equal((await api(manager,`/persons/${s.source.personId}`)).status,'active');
-  console.log(`PASS observed closed-overlap ${order} competing writers, natural session/grant expiry after profile waits, merge and restore audit/cache/deferred expiry with exact full rollback`);
+  if(mode==='operational')for(const physical of ['attendance','credential']){
+   const raced=await createScenario('physical-'+physical+'-'+order,order),racedBody=choice(await review(raced));
+   const event=raced.operationalEvent,selected=racedBody.operationalChoices[0].participationId;
+   let attempt;
+   try{
+    await owner.query('BEGIN');await owner.query('SET LOCAL ROLE eventor_owner');await owner.query("SELECT set_config('app.organization_id',$1,true)",[org]);
+    await owner.query('SELECT id FROM eogp.event_participations WHERE organization_id=$1 AND id=$2 FOR UPDATE',[org,selected]);
+    attempt=manager.request(`/persons/${raced.source.personId}/${routeSuffix}`,'POST',racedBody,randomUUID());await blocked();
+    if(physical==='attendance')await owner.query("INSERT INTO eogp.attendance_records(organization_id,event_id,session_id,participation_id,attendance_action,attendance_state,actor_membership_id,reason) VALUES($1,$2,$3,$4,'manual_arrival','present',$5,'Synthetic after-wait prerequisite')",[org,event.eventId,event.sessionId,selected,actor]);
+    else await owner.query("INSERT INTO eogp.admission_credentials(organization_id,event_id,participation_id,token_sha256,status,revoked_at) VALUES($1,$2,$3,$4,'revoked',clock_timestamp())",[org,event.eventId,selected,randomUUID().replaceAll('-','')+randomUUID().replaceAll('-','')]);
+    await owner.query('COMMIT');const expected=await snapshot();
+    const refused=await attempt;assert.equal(refused.status,412,refused.text);
+    assert.deepEqual(await snapshot(),expected,'After-wait physical prerequisite left a partial merge');
+    assert.equal((await api(manager,`/persons/${raced.source.personId}`)).status,'active');
+   }finally{await owner.query('ROLLBACK');if(attempt)await attempt;}
+  }
+  console.log(`PASS observed ${mode}-overlap ${order} competing writers, natural session/grant expiry after profile waits, merge and restore audit/cache/deferred expiry with exact full rollback`);
  }
 }
 

@@ -7,6 +7,7 @@ import {spawn} from 'node:child_process';
 import pg from 'pg';
 import argon2 from 'argon2';
 import {verifyClosedOverlapContention,verifyStatusRestoreDrift} from './closed-event-registry-overlap-contention.mjs';
+import {verifyOperationalOverlapWorkflow} from './operational-event-registry-overlap-http-smoke.mjs';
 import {processPendingGuestInvitationEmailDeliveries} from '../dist/src/notification-worker.js';
 assert.equal(process.env.EVENTOR_CLOSED_OVERLAP_SYNTHETIC,'1','Disposable synthetic opt-in required');
 const owner=new pg.Client({connectionString:process.env.MIGRATOR_URL});await owner.connect();
@@ -72,7 +73,7 @@ try{
  webChild=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173','--strictPort'],{cwd:'apps/staff-web',env,stdio:['ignore','inherit','inherit']});await waitFor(base+'/api/auth/session',401);
  const manager=jar(),eventStaff=jar();await login(manager,managerEmail,org);await login(eventStaff,colleagueEmail,org);
  async function api(client,path,method='GET',body,key){const r=await client.request(path,method,body,key??(method==='GET'?undefined:randomUUID()));assert.ok([200,201,204].includes(r.status),`${method} ${path}: ${r.status} ${r.json?.code??''}`);return r.json?.data;}
- async function createScenario(label,order,includeOngoing=false){
+ async function createScenario(label,order,includeOngoing=false,includeClosedHistory=true,matchingContact=false){
   const tag='CO-'+label+'-'+randomBytes(4).toString('hex');
   async function person(firstName){const made=await api(manager,`/organizations/${org}/persons`,'POST',{firstName,lastName:tag,displayName:`Synthetic ${firstName} ${tag}`});return api(manager,`/persons/${made.personId}`);}
   let source=await person('Source'),destination=await person('Destination');
@@ -80,7 +81,7 @@ try{
   const related=await person('Related');
   const emails=[];
   for(const [n,p] of [source,destination].entries()){
-   const email=`ci-closed-overlap-${n}-${tag.toLowerCase()}@example.invalid`;emails.push(email);
+   const email=`ci-closed-overlap-${matchingContact?0:n}-${tag.toLowerCase()}@example.invalid`;emails.push(email);
    const contact=await api(manager,`/persons/${p.personId}/contacts`,'POST',{kind:'email',value:email,consent:'permitted',primary:true});
    await api(manager,`/persons/${p.personId}/contacts/${contact.contactId}/verification`,'PATCH',{expectedRevision:contact.revision,method:'in_person'});
   }
@@ -90,7 +91,7 @@ try{
   await api(manager,`/persons/${source.personId}/labels`,'PATCH',{expectedRevision:current.revision,labelIds:[classification.labelId]});
   await api(manager,`/persons/${source.personId}/relationships`,'POST',{relatedPersonId:related.personId,kind:'colleague',directionality:'directed'});
   const events=[],tokens=[],guestBefore=[];
-  for(const [index,status] of ['completed','cancelled','archived'].entries()){
+  for(const [index,status] of (includeClosedHistory?['completed','cancelled','archived']:[]).entries()){
    const startsAt=new Date(Date.now()+(index+7)*86400000).toISOString(),endsAt=new Date(Date.parse(startsAt)+7200000).toISOString();
    const event=await api(manager,`/organizations/${org}/events`,'POST',{eventCode:'CI-'+tag+'-'+index,title:'Synthetic closed '+status+' '+tag,startsAt,endsAt,timezoneName:'Europe/Sarajevo'});
    for(const [member,memberRole] of [[actor,eventRole]])await query("INSERT INTO eogp.user_role_grants(organization_id,membership_id,role_id,scope_kind,scope_event_id,granted_by_membership_id) VALUES($1,$2,$3,'event',$4,$5)",[org,member,memberRole,event.eventId,actor]);
@@ -131,10 +132,11 @@ try{
   for(const token of tokens){const r=await jar().request('/guest/invitation/me','GET',undefined,undefined,{'x-guest-invitation-token':token});guestBefore.push({status:r.status,data:r.json?.data??null,code:r.json?.code??null});}
   return{tag,source,destination,related,sourceEmail:emails[0],events,tokens,guestBefore};
  }
- const affected=['event_participations','invitations','invitation_revisions','invitation_links','invitation_deliveries','rsvp_responses','attendance_records'];
+ const affected=['event_participations','participation_status_history','invitations','invitation_revisions','invitation_links','invitation_deliveries','rsvp_responses','attendance_records','admission_credentials'];
  async function preserved(){const result={};for(const table of affected)result[table]=(await query(`SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text),'[]'::jsonb) data FROM eogp.${table} t WHERE organization_id=$1`,[org]))[0].data;return result;}
  async function review(s){return api(manager,`/persons/${s.source.personId}/closed-overlap-merge-preview`,'POST',{destinationPersonId:s.destination.personId});}
  function choice(r){return{destinationPersonId:r.destination.personId,sourceRevision:r.source.revision,destinationRevision:r.destination.revision,reviewId:r.reviewId,reason:'duplicate_profile',closedOverlapResolution:'preserve_both_closed_event_records',contactResolution:'move_to_destination',referenceResolution:'move_to_destination',labelResolution:'move_to_destination',relationshipResolution:'move_to_destination',...(r.ongoingEventCount>0?{ongoingResolution:'preserve_ongoing_event_records'}:{})};}
+ if(process.env.EVENTOR_OPERATIONAL_OVERLAP_ONLY!=='1'){
  const scenario=await createScenario('http'),before=await preserved();
  const strict=await api(manager,`/persons/${scenario.source.personId}/ongoing-merge-preview`,'POST',{destinationPersonId:scenario.destination.personId});assert.equal(strict.blocker,'event_history_overlap');
  await query("DELETE FROM eogp.role_permissions WHERE organization_id=$1 AND role_id=$2 AND permission_code='guest.manage'",[org,eventRole]);
@@ -211,14 +213,23 @@ try{
  await verifyStatusRestoreDrift({owner,query,manager,eventStaff,api,org,mixed,merged:driftMerge,live,liveGuest,revision:updated.revision});
  console.log('PASS actual mixed-history independent ongoing guest.manage and separate acknowledgement, current-identity status edit on the original preserved participation and restoration retaining the later operation');
  await verifyClosedOverlapContention({owner,query,manager,api,createScenario,review,choice,org,actor,user,role});
+ }
+ const operational=await verifyOperationalOverlapWorkflow({api,manager,eventStaff,query,createScenario,choice,org,actor,eventRole,messages,drain,jar,preserved,owner,user,role,colleague,colleagueRole});
  control=httpServer(async(req,res)=>{try{
   if(req.method==='POST'&&req.url==='/scenario'){res.setHeader('content-type','application/json');res.end(JSON.stringify(await createScenario('browser')));}
+  else if(req.method==='POST'&&req.url==='/operational-scenario'){res.setHeader('content-type','application/json');res.end(JSON.stringify(await operational.createOperationalScenario('browser')));}
+  else if(req.method==='POST'&&req.url==='/operational-matching-scenario'){res.setHeader('content-type','application/json');res.end(JSON.stringify(await operational.createOperationalScenario('browser-matching',undefined,false,true,true)));}
+  else if(req.method==='POST'&&req.url==='/operational-pure-scenario'){res.setHeader('content-type','application/json');res.end(JSON.stringify(await operational.createOperationalScenario('browser-pure',undefined,false,false)));}
+  else if(req.method==='POST'&&req.url==='/operational-ready-scenario'){res.setHeader('content-type','application/json');res.end(JSON.stringify(await operational.readyScenario('browser-ready','asc')));}
   else{res.statusCode=404;res.end();}
  }catch(error){res.statusCode=500;res.end(error?.message??'SYNTHETIC_SCENARIO_FAILED');}});
  await new Promise(r=>control.listen(18181,'127.0.0.1',r));
  if(process.env.EVENTOR_CLOSED_OVERLAP_BROWSER==='1'){
   const browserEnv={...env,EVENTOR_CLOSED_OVERLAP_FIXTURE:JSON.stringify({org,email:managerEmail,colleagueEmail,password,baseUrl:base})};
-  browserChild=spawn('bash',['scripts/dev/run-browser-smoke.sh','closed-event-registry-overlap'],{env:browserEnv,stdio:'inherit'});
-  const code=await new Promise((resolve,reject)=>{browserChild.once('error',reject);browserChild.once('exit',resolve);});assert.equal(code,0,'Closed-overlap browser workflow failed');
+  const journeys=process.env.EVENTOR_OPERATIONAL_OVERLAP_ONLY==='1'?['operational-event-registry-overlap']:['closed-event-registry-overlap','operational-event-registry-overlap'];
+  for(const journey of journeys){
+   browserChild=spawn('bash',['scripts/dev/run-browser-smoke.sh',journey],{env:browserEnv,stdio:'inherit'});
+   const code=await new Promise((resolve,reject)=>{browserChild.once('error',reject);browserChild.once('exit',resolve);});assert.equal(code,0,`${journey} browser workflow failed`);
+  }
  }
 }finally{await cleanup();}
