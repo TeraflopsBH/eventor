@@ -10,9 +10,10 @@ import {
 } from "../src/session-auth.js";
 
 const databaseUrl = process.env.AUTH_URL;
+const disposableDatabase = process.env.EVENTOR_DISPOSABLE_POSTGRES_DATABASE;
 
 test("real PostgreSQL staff sessions survive HTTP cookie round-trips and enforce expiry, CSRF and logout", {
-  skip: !databaseUrl ? "AUTH_URL is only configured in the PostgreSQL integration job" : false,
+  skip: !databaseUrl || !disposableDatabase ? "Requires an explicitly named disposable PostgreSQL integration database" : false,
 }, async () => {
   const pool = new Pool({ connectionString: databaseUrl, max: 2 });
   const adminUrl = process.env.ADMIN_URL ? new URL(process.env.ADMIN_URL) : null;
@@ -36,6 +37,10 @@ test("real PostgreSQL staff sessions survive HTTP cookie round-trips and enforce
   let app: ReturnType<typeof buildApi> | undefined;
 
   try {
+    assert.equal((await pool.query("SELECT current_database() AS name")).rows[0].name, disposableDatabase,
+      "Session integration requires its explicitly named disposable database");
+    assert.equal((await maintenancePool.query("SELECT current_database() AS name")).rows[0].name, disposableDatabase,
+      "Session maintenance must use the same disposable database");
     // migration_smoke.sql creates this synthetic identity and its active membership.
     await pool.query(
       "UPDATE eogp.users SET password_hash=$2 WHERE id=$1 AND status='active'",

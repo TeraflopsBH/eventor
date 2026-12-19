@@ -8,7 +8,8 @@ import type { SmtpTransportFactory } from "../src/smtp-transport.js";
 
 const migratorUrl = process.env.MIGRATOR_URL;
 const workerUrl = process.env.WORKER_URL;
-const enabled = Boolean(migratorUrl && workerUrl);
+const disposableDatabase = process.env.EVENTOR_DISPOSABLE_POSTGRES_DATABASE;
+const enabled = Boolean(migratorUrl && workerUrl && disposableDatabase);
 const contactKey = Buffer.alloc(32, 0x11);
 const credentialsKey = Buffer.alloc(32, 0x22);
 
@@ -67,6 +68,10 @@ test("booking-offer worker sends a queued PostgreSQL delivery through fake SMTP 
   };
 
   try {
+    assert.equal((await owner.query("SELECT current_database() AS name")).rows[0].name, disposableDatabase,
+      "Worker integration requires its explicitly named disposable database");
+    assert.equal((await worker.query("SELECT current_database() AS name")).rows[0].name, disposableDatabase,
+      "Worker and fixture connections must use the same disposable database");
     const client = await owner.connect();
     try {
       await client.query("BEGIN");

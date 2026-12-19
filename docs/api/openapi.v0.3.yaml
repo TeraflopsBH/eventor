@@ -10151,6 +10151,237 @@ paths:
       description: Requires the actual staff session, Registry management/merge and guest-list management on every
         affected ongoing event. Transfer permissions remain independent. Existing strict historical merge routes are
         unchanged. No invitation is reissued and no message is sent by this review or merge.
+  /persons/{personId}/operational-overlap-merge-preview:
+    post:
+      tags:
+      - Guest Registry
+      operationId: previewOperationalOverlapGuestRegistryMerge
+      summary: Review explicitly chosen ongoing-event duplicate records and prerequisites
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/PPersonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - destinationPersonId
+              - operationalChoices
+              properties:
+                destinationPersonId:
+                  type: string
+                  format: uuid
+                operationalChoices:
+                  type: array
+                  maxItems: 50
+                  items:
+                    $ref: '#/components/schemas/OperationalRegistryChoice'
+      responses:
+        '200':
+          description: The compared profiles, revisions and eligibility.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    allOf:
+                    - $ref: '#/components/schemas/ReviewedGuestRegistryMergePreview'
+                    - type: object
+                      required:
+                      - operationalOverlapReview
+                      - operationalOverlapEvents
+                      - operationalOverlapEventCount
+                      - operationalChoices
+                      - closedOverlapEvents
+                      - closedOverlapEventCount
+                      properties:
+                        closedOverlapEventCount:
+                          type: integer
+                          minimum: 0
+                        closedOverlapEvents:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/ClosedRegistryOverlapEvent'
+                        operationalOverlapReview:
+                          type: boolean
+                          const: true
+                        operationalOverlapEventCount:
+                          type: integer
+                          minimum: 0
+                        operationalOverlapEvents:
+                          type: array
+                          items:
+                            $ref: '#/components/schemas/OperationalRegistryOverlapEvent'
+                        operationalChoices:
+                          type: array
+                          maxItems: 50
+                          items:
+                            $ref: '#/components/schemas/OperationalRegistryChoice'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store, private
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+      description: Requires the actual current session and existing independent merge, field and event permissions. Ongoing overlaps remain
+        blocked; non-overlapping ongoing references retain their separate authority and acknowledgement.
+  /persons/{personId}/operational-overlap-merge:
+    post:
+      tags:
+      - Guest Registry
+      operationId: commitOperationalOverlapGuestRegistryMerge
+      summary: Merge reviewed ongoing duplicates while preserving explicit operational records
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/PPersonId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - reviewId
+              - destinationPersonId
+              - sourceRevision
+              - destinationRevision
+              - reason
+              - operationalChoices
+              - operationalResolution
+              - ongoingResolution
+              properties:
+                reviewId:
+                  type: string
+                  format: uuid
+                destinationPersonId:
+                  type: string
+                  format: uuid
+                sourceRevision:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483647
+                destinationRevision:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483647
+                reason:
+                  type: string
+                  const: duplicate_profile
+                contactResolution:
+                  type: string
+                  enum:
+                  - move_to_destination
+                  - retain_matching_contacts
+                  description: Required for contact transfer. Matching values with equal consent require retain_matching_contacts; all
+                    original IDs and facts remain. Requires contact management permission.
+                referenceResolution:
+                  type: string
+                  const: move_to_destination
+                  description: Required when the reviewed source has source-system references. Requires reference management permission.
+                relationshipResolution:
+                  type: string
+                  const: move_to_destination
+                  description: Explicitly reviewed reassignment of non-conflicting active source relationships, preserving attribution
+                    and direction. Requires Registry relationship management.
+                labelResolution:
+                  type: string
+                  const: move_to_destination
+                  description: Required when the reviewed source has non-overlapping Registry labels. Preserves the original assignment
+                    metadata, including retired classifications.
+                ongoingResolution:
+                  type: string
+                  const: preserve_ongoing_event_records
+                  description: Separate explicit acknowledgement required when the review includes non-overlapping ongoing events.
+                closedOverlapResolution:
+                  type: string
+                  const: preserve_both_closed_event_records
+                operationalChoices:
+                  type: array
+                  maxItems: 50
+                  items:
+                    $ref: '#/components/schemas/OperationalRegistryChoice'
+                  minItems: 1
+                operationalResolution:
+                  type: string
+                  const: preserve_reviewed_operational_record
+      responses:
+        '201':
+          description: The merge was recorded and the source was marked merged.
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/GuestRegistryMergeChangeEnvelope'
+                - type: object
+                  properties:
+                    data:
+                      type: object
+                      required:
+                      - operationalRecordsPreserved
+                      - operationalOverlapEventCount
+                      properties:
+                        closedOverlapRecordsPreserved:
+                          type: boolean
+                          const: true
+                        closedOverlapEventCount:
+                          type: integer
+                          minimum: 1
+                        ongoingReferencesPreserved:
+                          type: boolean
+                          const: true
+                        operationalRecordsPreserved:
+                          type: boolean
+                          const: true
+                        operationalOverlapEventCount:
+                          type: integer
+                          minimum: 1
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store, private
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+      description: No participation, pinned name, invitation, RSVP or attendance is combined or rewritten. Actual-session/current authority
+        is checked after waits and final audit/cache/deferred work. An exact recorded receipt recovers the original result even after
+        ordinary response-cache expiry or later restoration; it never remerges. Independent transfer permissions remain required.
   /persons/{personId}/closed-overlap-merge-preview:
     post:
       tags:
@@ -16324,6 +16555,116 @@ components:
             properties:
               labelRestoration: { $ref: '#/components/schemas/RegistryLabelRestorationEvidence' }
               relationshipRestoration: { $ref: '#/components/schemas/RegistryRelationshipRestorationEvidence' }
+    OperationalRegistryChoice:
+      type: object
+      additionalProperties: false
+      required:
+      - eventId
+      - participationId
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        participationId:
+          type: string
+          format: uuid
+    OperationalRegistryOverlapEvent:
+      type: object
+      required:
+      - eventId
+      - eventCode
+      - eventTitle
+      - status
+      - activeOperationalResolution
+      - participations
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        eventCode:
+          type: string
+        eventTitle:
+          type: string
+        status:
+          type: string
+        activeOperationalResolution:
+          type: boolean
+        participations:
+          type: array
+          minItems: 2
+          items:
+            type: object
+            required:
+            - participationId
+            - personId
+            - participationCode
+            - displayName
+            - status
+            - revision
+            - outstandingInvitations
+            - attendanceCount
+            - credentialCount
+            properties:
+              participationId:
+                type: string
+                format: uuid
+              personId:
+                type: string
+                format: uuid
+              participationCode:
+                type: string
+              displayName:
+                type:
+                - string
+                - 'null'
+              status:
+                type: string
+                enum:
+                - eligible
+                - waitlisted
+                - ineligible
+                - withdrawn
+                - cancelled
+              revision:
+                type: integer
+                minimum: 1
+              outstandingInvitations:
+                type: array
+                items:
+                  type: object
+                  required:
+                  - invitationId
+                  - status
+                  - currentRevision
+                  properties:
+                    invitationId:
+                      type: string
+                      format: uuid
+                    status:
+                      type: string
+                      enum:
+                      - active
+                      - draft
+                    currentRevision:
+                      type: integer
+                      minimum: 0
+              attendanceCount:
+                type: integer
+                minimum: 0
+              credentialCount:
+                type: integer
+                minimum: 0
+    OperationalRegistryHistoryEvent:
+      type: object
+      required: [eventId, eventTitle, eventCode, participationId, participationCode, displayName, status]
+      properties:
+        eventId: { type: string, format: uuid }
+        eventTitle: { type: string }
+        eventCode: { type: string }
+        participationId: { type: string, format: uuid }
+        participationCode: { type: string }
+        displayName: { type: [string, 'null'] }
+        status: { type: string }
     ReviewedGuestRegistryMergePreview:
       type: object
       required:
@@ -16357,6 +16698,13 @@ components:
           - string
           - 'null'
           enum:
+          - operational_program_limit
+          - operational_cancelled_correction_required
+          - operational_event_overlap_required
+          - operational_attendance_correction_required
+          - operational_resolution_correction_required
+          - operational_selection_required
+          - closed_event_overlap_required
           - inactive_profile
           - source_has_linked_records
           - ongoing_event_review_required
@@ -16588,6 +16936,12 @@ components:
                   labelRestoration: { $ref: '#/components/schemas/RegistryLabelRestorationEvidence' }
                   relationshipRestoration: { $ref: '#/components/schemas/RegistryRelationshipRestorationEvidence' }
                   closedOverlapRecordsPreserved: { type: boolean, const: true, description: 'Both original overlapping closed-event records were explicitly preserved.' }
+                  operationalRecordsPreserved: { type: boolean, const: true }
+                  operationalOverlapEventCount: { type: integer, minimum: 1 }
+                  operationalSelections:
+                    type: array
+                    description: 'Reviewed original selections, projected only for events the current actor can read. Unavailable events are omitted; count retains the original total.'
+                    items: { $ref: '#/components/schemas/OperationalRegistryHistoryEvent' }
                   closedOverlapEventCount: { type: integer, minimum: 1 }
                   ongoingReferencesPreserved: { type: boolean, const: true, description: 'Original event records were preserved by an explicitly reviewed ongoing merge.' }
                   restorationMode: { type: [string, 'null'], enum: [unchanged, reviewed_current_state, null] }

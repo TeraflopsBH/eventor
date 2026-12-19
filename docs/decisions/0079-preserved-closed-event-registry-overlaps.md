@@ -1,7 +1,7 @@
 # ADR0079 — Preserve overlapping closed-event Registry history
 
-- Status: owner-approved product policy, 2026-12-18; bounded #104 workflow locally complete; exact-head and actual post-merge integration pending. No new integration credit.
-- Sources: ADR0009/0012/0013/0018/0019/0067/0075 and Blueprint B13-REG. Published SQL1–261 remains frozen.
+- Status: owner-approved product policy, 2026-12-18; bounded #104 workflow integrated and verified in PR329 on 2026-12-19; PROJECT_STATE owns exact-head and actual post-merge receipts.
+- Sources: ADR0009/0012/0013/0018/0019/0067/0075 and Blueprint B13-REG. Published SQL1–262 remains frozen.
 
 Staff may explicitly review and merge duplicate Registry profiles that both have participation records in the same closed event. Both original participation records, pinned identities, invitations, RSVP, attendance and other event facts remain separate and unchanged. Require a separate acknowledgement of that preservation. Never combine responses, choose an attendance result, discard a record, reissue credentials or send messages as a side effect. Overlaps in ongoing events remain blocked pending a separately reviewed correction workflow.
 
