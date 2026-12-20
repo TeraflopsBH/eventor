@@ -10,6 +10,7 @@ const migrator=required('MIGRATOR_URL'),template=migrator.split('/').at(-1);asse
 const admin=new pg.Client({connectionString:required('ADMIN_URL')});await admin.connect();
 const database='eventor_closed_overlap_'+randomBytes(8).toString('hex');let created=false,certDir,child;
 const env={...process.env,EVENTOR_CLOSED_OVERLAP_SYNTHETIC:'1'};
+if(process.argv.includes('--operational-only'))env.EVENTOR_OPERATIONAL_OVERLAP_ONLY='1';
 for(const [target,source] of Object.entries({MIGRATOR_URL:migrator,DATABASE_URL_RUNTIME:process.env.DATABASE_URL_RUNTIME??required('RUNTIME_URL'),AUTH_URL:required('AUTH_URL'),WORKER_URL:required('WORKER_URL'),ADMIN_URL:required('ADMIN_URL')}))env[target]=source.replace(/\/[^/]*$/,'/'+database);
 env.DATABASE_URL=env.MIGRATOR_URL;
 let cancelled=false;
@@ -30,6 +31,7 @@ try{
  if(fresh)await run('psql',[env.MIGRATOR_URL,'-X','-v','ON_ERROR_STOP=1','-c','SET ROLE eventor_owner','-f','database/tests/rls_and_constraints.sql']);
  await run('psql',[env.MIGRATOR_URL,'-X','-v','ON_ERROR_STOP=1','-f','tests/database/ongoing_registry_event_references_smoke.sql']);
  await run('psql',[env.MIGRATOR_URL,'-X','-v','ON_ERROR_STOP=1','-c','SET ROLE eventor_owner','-f','tests/database/closed_event_registry_overlap_smoke.sql']);
+ await run('psql',[env.MIGRATOR_URL,'-X','-v','ON_ERROR_STOP=1','-c','SET ROLE eventor_owner','-f','tests/database/operational_event_registry_overlap_smoke.sql']);
  // The broad auth smoke expects at least five visible synthetic tenants. The fresh
  // fixture has three; add two ordinary tenant rows without granting any authority.
  if(fresh)await run('psql',[env.MIGRATOR_URL,'-X','-v','ON_ERROR_STOP=1','-c',`SET ROLE eventor_owner; DO $fixture$ DECLARE tenant uuid; BEGIN FOR n IN 1..2 LOOP tenant:=gen_random_uuid(); PERFORM set_config('app.organization_id',tenant::text,true); INSERT INTO eogp.organizations(id,slug,name) VALUES(tenant,'ci-ongoing-auth-'||tenant::text,'Synthetic auth visibility tenant'); END LOOP; END; $fixture$;`]);
@@ -40,5 +42,5 @@ try{
  await chmod(certDir+'/key.pem',0o600);
  Object.assign(env,{EVENTOR_CLOSED_OVERLAP_CERT:certDir+'/cert.pem',EVENTOR_CLOSED_OVERLAP_CERT_KEY:certDir+'/key.pem',NODE_EXTRA_CA_CERTS:certDir+'/cert.pem',EVENTOR_CLOSED_OVERLAP_BROWSER:process.argv.includes('--browser')?'1':'0'});
  await run(process.execPath,['apps/api/scripts/closed-event-registry-overlap-http-smoke.mjs']);
- console.log('PASS isolated closed-overlap Registry workflow; temporary services stopped, disposable database removed by finalizer');
+ console.log(process.argv.includes('--operational-only')?'PASS isolated operational-overlap HTTP subset; broader closed HTTP regressions intentionally not run; owned finalizers applied':'PASS isolated combined closed/operational overlap Registry workflow; temporary services stopped, disposable database removed by finalizer');
 }finally{process.removeListener('SIGTERM',cancel);process.removeListener('SIGINT',cancel);if(created)await admin.query(`DROP DATABASE "${database}" WITH (FORCE)`);await admin.end();if(certDir)await rm(certDir,{recursive:true,force:true});}

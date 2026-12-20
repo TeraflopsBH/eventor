@@ -53,7 +53,17 @@ for(const engine of [chromium,firefox]){
   let current=(await get(`/persons/${destination.personId}/contacts`)).contacts;assert.equal(current.length,2);assert.ok(current.every(c=>c.matchingCount===2&&c.consent==='permitted'));
   const moved=current.find(c=>c.contactId===contacts[0].contactId);assert.equal(moved.value,original.value);assert.deepEqual(moved.verification,original.verification);
   const historyRow=page.getByRole('row').filter({hasText:tag}).filter({has:page.getByRole('button',{name:'Restore source profile',exact:true})});
-  const restored=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname.endsWith(`/merges/${first.mergeId}/restore`));page.once('dialog',d=>d.accept());await historyRow.getByRole('button',{name:'Restore source profile',exact:true}).click();assert.equal((await restored).status(),200);
+  // The merge receipt precedes the parent's asynchronous history load. Start
+  // the restore-response deadline only once its actual button is actionable.
+  // Attach both rejection handlers immediately so action failures reach diagnostics.
+  const restoreButton=historyRow.getByRole('button',{name:'Restore source profile',exact:true});
+  await restoreButton.click({trial:true});
+  page.once('dialog',d=>d.accept());
+  const [restored]=await Promise.all([
+   page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname.endsWith(`/merges/${first.mergeId}/restore`)),
+   restoreButton.click(),
+  ]);
+  assert.equal(restored.status(),200);
   assert.equal((await get(`/persons/${source.personId}/contacts`)).contacts[0].matchingCount,1);
   await compare();const second=await commit();
   const originalDetail=await get(`/persons/${destination.personId}`);
@@ -128,7 +138,7 @@ for(const engine of [chromium,firefox]){
   console.log(`PASS ${engine.name()} explicit matching merge, exact lost-reply recovery, scoped withdrawal, strict/current restoration and denied/late cleanup`);
  }catch(error){
   for(const context of browser.contexts())for(const page of context.pages()){
-   const diagnostic=await page.evaluate(()=>({path:location.pathname,lang:document.documentElement.lang,selected:(document.querySelector('.locale-picker select'))?.value,contactForms:document.querySelectorAll('section.registry-contacts form').length,contactDisabledButtons:[...document.querySelectorAll('section.registry-contacts button')].filter(b=>b.disabled).length,contacts:[...document.querySelectorAll('section.registry-contacts')].map(e=>e.innerText.slice(0,2000))})).catch(()=>({unavailable:true}));
+   const diagnostic=await page.evaluate(()=>({path:location.pathname,lang:document.documentElement.lang,selected:(document.querySelector('.locale-picker select'))?.value,mergePanels:[...document.querySelectorAll('section.registry-merge')].map(e=>e.innerText.slice(0,2000)),contactForms:document.querySelectorAll('section.registry-contacts form').length,contactDisabledButtons:[...document.querySelectorAll('section.registry-contacts button')].filter(b=>b.disabled).length,contacts:[...document.querySelectorAll('section.registry-contacts')].map(e=>e.innerText.slice(0,2000))})).catch(()=>({unavailable:true}));
    console.error('Synthetic matching-contact browser state',JSON.stringify({engine:engine.name(),...diagnostic,contactNetwork}));
   }
   throw error;

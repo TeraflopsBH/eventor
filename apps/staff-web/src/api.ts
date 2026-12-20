@@ -1534,8 +1534,18 @@ export interface ClosedOverlapGuestRegistryMergePreview extends Omit<OngoingGues
 }
 
 export interface GuestRegistryMergeHistory {
-  merges: { closedOverlapRecordsPreserved?:true;closedOverlapEventCount?:number;ongoingReferencesPreserved?:true;relationshipRestoration?:RegistryRelationshipRestorationEvidence; labelRestoration?:RegistryLabelRestorationEvidence; mergeId: string; sourceName: string; destinationName: string; mergedAt: string; restoredAt: string | null; restorationMode: "unchanged" | "reviewed_current_state" | null }[];
+  merges: { operationalRecordsPreserved?:true;operationalOverlapEventCount?:number;operationalSelections?:{eventId:string;eventTitle:string;eventCode:string;participationId:string;participationCode:string;displayName:string|null;status:string}[];closedOverlapRecordsPreserved?:true;closedOverlapEventCount?:number;ongoingReferencesPreserved?:true;relationshipRestoration?:RegistryRelationshipRestorationEvidence; labelRestoration?:RegistryLabelRestorationEvidence; mergeId: string; sourceName: string; destinationName: string; mergedAt: string; restoredAt: string | null; restorationMode: "unchanged" | "reviewed_current_state" | null }[];
   nextOffset: number | null;
+}
+
+export interface OperationalRegistryChoice { eventId:string;participationId:string; }
+export interface OperationalOverlapGuestRegistryMergePreview extends Omit<ClosedOverlapGuestRegistryMergePreview,"closedOverlapReview"> {
+ operationalOverlapReview:true;
+ operationalChoices:OperationalRegistryChoice[];
+ operationalOverlapEventCount:number;
+ operationalOverlapEvents:{eventId:string;eventCode:string;eventTitle:string;status:OrganizerEvent["status"];activeOperationalResolution:boolean;
+  participations:{participationId:string;personId:string;participationCode:string;displayName:string|null;status:ManagedParticipationStatus|"cancelled";revision:number;
+   outstandingInvitations:{invitationId:string;status:"active"|"draft";currentRevision:number}[];attendanceCount:number;credentialCount:number}[]}[];
 }
 
 export interface RegistryLabelRestorationEvidence {returnedLabelIds:string[];keptLabelIds:string[];removedLabelIds:string[];}
@@ -2233,6 +2243,23 @@ export const api = {
       method:"POST",idempotent:true,idempotencyKey:requestKey,
       body:{reviewId:preview.reviewId,destinationPersonId:preview.destination.personId,sourceRevision:preview.source.revision,
         destinationRevision:preview.destination.revision,reason:"duplicate_profile",ongoingResolution:"preserve_ongoing_event_records",
+        ...(transferContacts?{contactResolution:preview.matchingContactsPresent?"retain_matching_contacts":"move_to_destination"}:{}),
+        ...(transferReferences?{referenceResolution:"move_to_destination"}:{}),
+        ...(transferLabels?{labelResolution:"move_to_destination"}:{}),
+        ...(transferRelationships?{relationshipResolution:"move_to_destination"}:{}),
+      },
+    }),
+  previewOperationalOverlapGuestRegistryMerge: (personId:string,destinationPersonId:string,operationalChoices:OperationalRegistryChoice[]=[]) =>
+    request<Envelope<OperationalOverlapGuestRegistryMergePreview>>(`/persons/${encodeURIComponent(personId)}/operational-overlap-merge-preview`,{
+      method:"POST",body:{destinationPersonId,operationalChoices},
+    }),
+  commitOperationalOverlapGuestRegistryMerge: (preview:OperationalOverlapGuestRegistryMergePreview,transferContacts=false,transferReferences=false,transferLabels=false,transferRelationships=false,requestKey?:string) =>
+    request<Envelope<GuestRegistryMergeChange & {operationalRecordsPreserved:true}>>(`/persons/${encodeURIComponent(preview.source.personId)}/operational-overlap-merge`,{
+      method:"POST",idempotent:true,idempotencyKey:requestKey,
+      body:{reviewId:preview.reviewId,destinationPersonId:preview.destination.personId,sourceRevision:preview.source.revision,
+        destinationRevision:preview.destination.revision,reason:"duplicate_profile",operationalChoices:preview.operationalChoices,
+        operationalResolution:"preserve_reviewed_operational_record",ongoingResolution:"preserve_ongoing_event_records",
+        ...(preview.closedOverlapEventCount>0?{closedOverlapResolution:"preserve_both_closed_event_records"}:{}),
         ...(transferContacts?{contactResolution:preview.matchingContactsPresent?"retain_matching_contacts":"move_to_destination"}:{}),
         ...(transferReferences?{referenceResolution:"move_to_destination"}:{}),
         ...(transferLabels?{labelResolution:"move_to_destination"}:{}),

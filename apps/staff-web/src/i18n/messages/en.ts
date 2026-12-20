@@ -1,4 +1,20 @@
 export default {
+  operationalRegistryOverlap: {
+    restrictedHistory: 'Some selected event details are unavailable under your current event permissions.',
+    "include": "Correct overlapping records in ongoing events",
+    "help": "Choose one operational guest per event. Separately revoke duplicate invitations in Invitations and withdraw the duplicate guests in the event guest list, then review again. All original records and RSVP history remain.",
+    "selection": "Choose operational guest records",
+    "prerequisites": "Every other guest record must already be withdrawn with no outstanding invitation. Attendance or admission credentials require a dedicated correction; this merge cannot resolve them.",
+    "choose": "Operational guest for {event}",
+    "noSelection": "Choose an original guest record",
+    "invitations": "{count} outstanding invitations",
+    "physicalBlocker": "Attendance or admission credential recorded: separate correction required.",
+    "existingResolution": "An operational resolution already exists for this event. A separate correction is required.",
+    "reviewChoices": "Review these operational choices",
+    "refreshRequired": "Review the selected records again before merging.",
+    "acknowledge": "I reviewed the chosen operational records. Keep every original record and RSVP fact; the duplicates remain withdrawn.",
+    "history": "Reviewed operational records preserved in {count} ongoing events."
+},
   closedRegistryOverlap: {
     "include": "Review overlapping records in closed events",
     "help": "Keep both historical event records separate. Overlaps in ongoing events remain blocked. Other ongoing references still require management permission and a separate acknowledgement.",
@@ -815,6 +831,12 @@ export default {
         ongoing_event_review_required: "Use “Include ongoing event records” to review this merge. You must manage every affected ongoing event.",
         source_has_linked_records: "The source has records requiring separate review before merging, such as Registry labels, open events, unsupported contacts/identifiers or active relationships.",
         event_history_access_required: "You need guest access to the source profile’s events to review this merge.",
+        operational_program_limit: 'This correction supports at most 50 overlapping ongoing events. No records were changed.',
+        operational_cancelled_correction_required: 'A cancelled participation cannot be reopened or withdrawn by this workflow. A dedicated correction is required.',
+        operational_event_overlap_required: "Choose profiles sharing an ongoing event.",
+        operational_attendance_correction_required: "Recorded attendance or admission credentials require a dedicated correction before this merge.",
+        operational_resolution_correction_required: "This event already has an operational resolution. A separate correction is required.",
+        operational_selection_required: "Choose one record per event, separately revoke duplicate invitations and withdraw the other records, then review again.",
         closed_event_overlap_required: "Review profiles sharing at least one closed event.",
         event_history_overlap: "The profiles have participation records in the same event. Review the event records separately before merging.",
       },
@@ -2853,6 +2875,9 @@ export default {
     "revision": "REVISION",
   },
   "apiErrors": {
+    "mergeOperationalDependency": 'Restore the dependent operational correction first, then review restoration of this earlier profile merge.',
+    "mergeOperationalOverlapReviewStale": "Operational records or prerequisites changed. Review the current choices again.",
+    "mergeOperationalOverlapRequestReused": "This review already records different operational choices.",
     "mergeClosedOverlapReviewStale": "Closed-event records changed. Review the current profiles and events again.",
     "mergeClosedOverlapRequestReused": "This review already records different closed-event preservation choices.",
     "mergeOngoingReviewStale": "Ongoing event records changed. Review the current profiles and events again.",

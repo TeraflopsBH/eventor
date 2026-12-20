@@ -2,7 +2,7 @@
 import { formatDateTime } from "../../i18n/format";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { api, ApiError, type GuestRegistryMergeHistory, type GuestRegistryMergePreview, type OngoingGuestRegistryMergePreview, type ClosedOverlapGuestRegistryMergePreview, type GuestRegistryProfile, type GuestRegistryRelationship, type RegistryContact, type GuestRegistryReference, type RegistryLabel } from "../../api";
+import { api, ApiError, type GuestRegistryMergeHistory, type GuestRegistryMergePreview, type OngoingGuestRegistryMergePreview, type ClosedOverlapGuestRegistryMergePreview, type OperationalOverlapGuestRegistryMergePreview, type OperationalRegistryChoice, type GuestRegistryProfile, type GuestRegistryRelationship, type RegistryContact, type GuestRegistryReference, type RegistryLabel } from "../../api";
 import GuestRegistryRestoration from "./GuestRegistryRestoration.vue";
 import { formatApiError } from "../../i18n/api-errors";
 
@@ -14,8 +14,9 @@ const sourceName = props.source ? fullName(props.source) : "";
 const query = ref(Array.from(sourceName).length <= 200 ? sourceName : props.source?.lastName ?? "");
 const appliedQuery = ref(query.value);
 const candidates = ref<GuestRegistryProfile[] | null>(null);
-type RegistryMergeReview=GuestRegistryMergePreview|OngoingGuestRegistryMergePreview|ClosedOverlapGuestRegistryMergePreview;
+type RegistryMergeReview=GuestRegistryMergePreview|OngoingGuestRegistryMergePreview|ClosedOverlapGuestRegistryMergePreview|OperationalOverlapGuestRegistryMergePreview;
 const preview=ref<RegistryMergeReview|null>(null);
+const includeOperationalOverlaps=ref(false),preserveOperationalRecord=ref(false),operationalDraft=ref<Record<string,string>>({});
 const includeOngoing=ref(false),preserveOngoingRecords=ref(false),includeClosedOverlaps=ref(false),preserveClosedRecords=ref(false);
 function isOngoingReview(review:RegistryMergeReview):review is OngoingGuestRegistryMergePreview {
   return "ongoingReferenceReview" in review && review.ongoingReferenceReview===true;
@@ -23,9 +24,22 @@ function isOngoingReview(review:RegistryMergeReview):review is OngoingGuestRegis
 function isClosedReview(review:RegistryMergeReview):review is ClosedOverlapGuestRegistryMergePreview {
  return "closedOverlapReview" in review&&review.closedOverlapReview===true;
 }
-const closedPreview=computed(()=>preview.value&&isClosedReview(preview.value)?preview.value:null);
-const ongoingPreview=computed(()=>preview.value&&(isOngoingReview(preview.value)||isClosedReview(preview.value))?preview.value:null);
-const needsOngoingAcknowledgement=computed(()=>!!preview.value&&(isOngoingReview(preview.value)||isClosedReview(preview.value)&&preview.value.ongoingEventCount>0));
+function isOperationalReview(review:RegistryMergeReview):review is OperationalOverlapGuestRegistryMergePreview {
+ return "operationalOverlapReview" in review&&review.operationalOverlapReview===true;
+}
+const operationalPreview=computed(()=>preview.value&&isOperationalReview(preview.value)?preview.value:null);
+const closedPreview=computed(()=>preview.value&&(isClosedReview(preview.value)||isOperationalReview(preview.value)&&preview.value.closedOverlapEventCount>0)?preview.value:null);
+const operationalSelectionCurrent=computed(()=>!operationalPreview.value||operationalPreview.value.operationalOverlapEvents.every(event=>
+ operationalPreview.value?.operationalChoices.some(choice=>choice.eventId===event.eventId&&choice.participationId===operationalDraft.value[event.eventId])));
+function refreshOperationalReview():void {
+ const reviewed=operationalPreview.value;
+ if(!reviewed||busy.value)return;
+ const choices=reviewed.operationalOverlapEvents.map(event=>({eventId:event.eventId,participationId:operationalDraft.value[event.eventId]??""}));
+ if(choices.some(choice=>!choice.participationId))return;
+ void run(()=>loadReview(reviewed.destination,choices));
+}
+const ongoingPreview=computed(()=>preview.value&&(isOngoingReview(preview.value)||isClosedReview(preview.value)||isOperationalReview(preview.value))?preview.value:null);
+const needsOngoingAcknowledgement=computed(()=>!!preview.value&&(isOngoingReview(preview.value)||(isClosedReview(preview.value)||isOperationalReview(preview.value))&&preview.value.ongoingEventCount>0));
 const history = ref<GuestRegistryMergeHistory | null>(null);
 const correctionLabels=ref(false),correctionRelationships=ref(false);
 const correctionMergeId=ref<string|null>(null);
@@ -151,6 +165,7 @@ function clearMergeReview():number {
   destinationContacts.value = [];
   preserveOngoingRecords.value=false;
   preserveClosedRecords.value=false;
+  preserveOperationalRecord.value=false;operationalDraft.value={};
   return reviewGeneration;
 }
 function resetOngoingMode():void { clearMergeReview();error.value=""; }
@@ -160,13 +175,13 @@ function search(): void {
   void run(() => load(0));
 }
 
-async function loadReview(destination: GuestRegistryProfile): Promise<void> {
+async function loadReview(destination: GuestRegistryProfile,choices:OperationalRegistryChoice[]=[]): Promise<void> {
   const source = props.source;
   if (!active || !source) return;
-  const generation=clearMergeReview(),viewRun=runGeneration,ongoing=includeOngoing.value,closed=includeClosedOverlaps.value;
+  const generation=clearMergeReview(),viewRun=runGeneration,ongoing=includeOngoing.value,closed=includeClosedOverlaps.value,operational=includeOperationalOverlaps.value;
   const current=()=>active&&reviewGeneration===generation&&runGeneration===viewRun&&props.source?.personId===source.personId;
   try {
-  const reviewed = (await (closed?api.previewClosedOverlapGuestRegistryMerge(source.personId,destination.personId):ongoing?api.previewOngoingGuestRegistryMerge(source.personId,destination.personId):api.previewGuestRegistryMerge(source.personId,destination.personId))).data;
+  const reviewed = (await (operational?api.previewOperationalOverlapGuestRegistryMerge(source.personId,destination.personId,choices):closed?api.previewClosedOverlapGuestRegistryMerge(source.personId,destination.personId):ongoing?api.previewOngoingGuestRegistryMerge(source.personId,destination.personId):api.previewGuestRegistryMerge(source.personId,destination.personId))).data;
   if (!current()) return;
   if ((!reviewed.blocker && reviewed.contactCount>0) || reviewed.blocker === "contact_conflict") {
     const [from,to] = await Promise.all([
@@ -187,6 +202,7 @@ async function loadReview(destination: GuestRegistryProfile): Promise<void> {
     destinationReferences.value = to.data.references;
   }
   preview.value = reviewed;
+  if(isOperationalReview(reviewed))operationalDraft.value=Object.fromEntries(reviewed.operationalChoices.map(choice=>[choice.eventId,choice.participationId]));
   await nextTick();if(current())reviewHeading.value?.focus();
   } catch(failure) { if(current())throw failure; }
 }
@@ -274,13 +290,14 @@ function removeConflictingLabel(label: MergeLabelRow): void {
 
 function merge(): void {
   const resolution = preview.value;
-  if (!active || busy.value || !resolution || resolution.blocker || (needsOngoingAcknowledgement.value&&!preserveOngoingRecords.value) || (isClosedReview(resolution)&&!preserveClosedRecords.value) || (resolution.matchingContactsPresent && !retainMatchingContacts.value) || (resolution.contactCount>0 && !transferContacts.value) || (resolution.referenceCount>0 && !transferReferences.value) || (resolution.labelCount>0 && !transferLabels.value) || (resolution.relationshipCount>0 && !transferRelationships.value) ||
+  if (!active || busy.value || !resolution || resolution.blocker || (needsOngoingAcknowledgement.value&&!preserveOngoingRecords.value) || (!!closedPreview.value&&!preserveClosedRecords.value) || (isOperationalReview(resolution)&&(!preserveOperationalRecord.value||!operationalSelectionCurrent.value)) || (resolution.matchingContactsPresent && !retainMatchingContacts.value) || (resolution.contactCount>0 && !transferContacts.value) || (resolution.referenceCount>0 && !transferReferences.value) || (resolution.labelCount>0 && !transferLabels.value) || (resolution.relationshipCount>0 && !transferRelationships.value) ||
       !window.confirm(t("registry.merge.confirm", { source: fullName(resolution.source), destination: fullName(resolution.destination) }))) return;
   void run(async () => {
-    const meaning = JSON.stringify([isClosedReview(resolution),preserveClosedRecords.value,isOngoingReview(resolution),preserveOngoingRecords.value,resolution.reviewId, resolution.matchingContactsPresent, transferContacts.value, transferReferences.value, transferLabels.value, transferRelationships.value]);
+    const meaning = JSON.stringify([isOperationalReview(resolution),preserveOperationalRecord.value,isOperationalReview(resolution)?resolution.operationalChoices:null,isClosedReview(resolution),preserveClosedRecords.value,isOngoingReview(resolution),preserveOngoingRecords.value,resolution.reviewId, resolution.matchingContactsPresent, transferContacts.value, transferReferences.value, transferLabels.value, transferRelationships.value]);
     const key = mergeRequests.get(meaning) ?? crypto.randomUUID();
     mergeRequests.set(meaning, key);
-    if(isClosedReview(resolution))await api.commitClosedOverlapGuestRegistryMerge(resolution,transferContacts.value,transferReferences.value,transferLabels.value,transferRelationships.value,key);
+    if(isOperationalReview(resolution))await api.commitOperationalOverlapGuestRegistryMerge(resolution,transferContacts.value,transferReferences.value,transferLabels.value,transferRelationships.value,key);
+    else if(isClosedReview(resolution))await api.commitClosedOverlapGuestRegistryMerge(resolution,transferContacts.value,transferReferences.value,transferLabels.value,transferRelationships.value,key);
     else if(isOngoingReview(resolution))await api.commitOngoingGuestRegistryMerge(resolution,transferContacts.value,transferReferences.value,transferLabels.value,transferRelationships.value,key);
     else await api.commitGuestRegistryMerge(resolution,transferContacts.value,transferReferences.value,transferLabels.value,transferRelationships.value,key);
     if (!active) return;
@@ -322,10 +339,12 @@ onMounted(() => run(() => load(0)));
     <p v-if="error && mergeRequests.size">{{ t("matchingContacts.retryHelp") }}</p>
     <p v-if="correctionReviewNotice" role="status">{{ correctionReviewNotice }}</p>
     <template v-if="source">
-      <label class="checkbox-label"><input v-model="includeClosedOverlaps" type="checkbox" :disabled="busy" @change="resetOngoingMode"> {{ t("closedRegistryOverlap.include") }}</label>
-      <p v-if="includeClosedOverlaps">{{t("closedRegistryOverlap.help")}}</p>
-      <label v-if="!includeClosedOverlaps" class="checkbox-label"><input v-model="includeOngoing" type="checkbox" :disabled="busy" @change="resetOngoingMode"> {{ t("ongoingRegistryMerge.include") }}</label>
-      <p class="muted">{{ t("ongoingRegistryMerge.help") }}</p>
+      <label class="checkbox-label"><input v-model="includeOperationalOverlaps" type="checkbox" :disabled="busy" @change="resetOngoingMode"> {{t('operationalRegistryOverlap.include')}}</label>
+      <p v-if="includeOperationalOverlaps">{{t('operationalRegistryOverlap.help')}}</p>
+      <label v-if="!includeOperationalOverlaps" class="checkbox-label"><input v-model="includeClosedOverlaps" type="checkbox" :disabled="busy" @change="resetOngoingMode"> {{ t("closedRegistryOverlap.include") }}</label>
+      <p v-if="includeClosedOverlaps&&!includeOperationalOverlaps">{{t("closedRegistryOverlap.help")}}</p>
+      <label v-if="!includeClosedOverlaps&&!includeOperationalOverlaps" class="checkbox-label"><input v-model="includeOngoing" type="checkbox" :disabled="busy" @change="resetOngoingMode"> {{ t("ongoingRegistryMerge.include") }}</label>
+      <p v-if="!includeOperationalOverlaps" class="muted">{{ t("ongoingRegistryMerge.help") }}</p>
       <form @submit.prevent="search">
         <label>{{ t("registry.merge.destinationSearch") }} <input v-model="query" maxlength="200" :disabled="busy"></label>
         <button class="button button-secondary" type="submit" :disabled="busy">{{ t("registry.search") }}</button>
@@ -340,6 +359,29 @@ onMounted(() => run(() => load(0)));
         </li>
       </ul>
       <p v-else-if="candidates" class="muted">{{ t("registry.merge.noCandidates") }}</p>
+      <section v-if="operationalPreview" class="operational-overlap-choices" :aria-label="t('operationalRegistryOverlap.selection')">
+        <h4>{{t('operationalRegistryOverlap.selection')}}</h4>
+        <p>{{t('operationalRegistryOverlap.prerequisites')}}</p>
+        <fieldset v-for="event in operationalPreview.operationalOverlapEvents" :key="event.eventId">
+          <legend>{{event.eventTitle}} ({{event.eventCode}}) · {{t(`events.status.${event.status}`)}}</legend>
+          <p v-if="event.activeOperationalResolution">{{t('operationalRegistryOverlap.existingResolution')}}</p>
+          <label>{{t('operationalRegistryOverlap.choose',{event:event.eventTitle})}}
+            <select v-model="operationalDraft[event.eventId]" :disabled="busy||event.activeOperationalResolution" @change="preserveOperationalRecord=false">
+              <option value="">{{t('operationalRegistryOverlap.noSelection')}}</option>
+              <option v-for="record in event.participations" :key="record.participationId" :value="record.participationId" :disabled="record.status==='cancelled'">
+                {{record.displayName||t('closedRegistryOverlap.record')}} · {{record.participationCode}} · {{t(`registry.participationStatus.${record.status}`)}}
+              </option>
+            </select>
+          </label>
+          <ul><li v-for="record in event.participations" :key="record.participationId">
+            <strong>{{record.displayName||t('closedRegistryOverlap.record')}}</strong> · {{record.participationCode}} · {{t(`registry.participationStatus.${record.status}`)}}
+            <span v-if="record.outstandingInvitations.length"> · {{t('operationalRegistryOverlap.invitations',{count:record.outstandingInvitations.length})}}</span>
+            <span v-if="record.attendanceCount||record.credentialCount"> · {{t('operationalRegistryOverlap.physicalBlocker')}}</span>
+          </li></ul>
+        </fieldset>
+        <button class="button button-secondary" type="button" :disabled="busy||!operationalPreview.operationalOverlapEvents.length||operationalPreview.operationalOverlapEvents.some(event=>!operationalDraft[event.eventId])" @click="refreshOperationalReview">{{t('operationalRegistryOverlap.reviewChoices')}}</button>
+        <p v-if="!operationalSelectionCurrent" role="status">{{t('operationalRegistryOverlap.refreshRequired')}}</p>
+      </section>
       <div v-if="preview" class="table-scroll registry-merge-review">
         <table class="data-table">
           <caption>{{ t("registry.merge.comparison") }}</caption>
@@ -482,6 +524,7 @@ onMounted(() => run(() => load(0)));
             <label><input v-model="transferLabels" type="checkbox" :disabled="busy"> {{ t("registry.merge.transferLabels") }}</label>
             <p>{{ t("registry.merge.labelCorrection") }}</p>
           </template>
+          <label v-if="operationalPreview" class="checkbox-label"><input v-model="preserveOperationalRecord" type="checkbox" :disabled="busy||!operationalSelectionCurrent">{{t('operationalRegistryOverlap.acknowledge')}}</label>
           <template v-if="ongoingPreview&&needsOngoingAcknowledgement">
             <h4>{{ t("ongoingRegistryMerge.events",{count:ongoingPreview.ongoingEventCount}) }}</h4>
             <ul><li v-for="event in ongoingPreview.ongoingEvents" :key="event.eventId">{{ event.title }} ({{ event.eventCode }}) · {{ t(`events.status.${event.status}`) }}</li></ul>
@@ -511,7 +554,7 @@ onMounted(() => run(() => load(0)));
               {{ t(ongoingPreview?"ongoingRegistryMerge.moreEvents":"registry.merge.moreHistoricalEvents", { shown: preview.historicalEvents.length, total: preview.historicalCount }) }}
             </p>
           </template>
-          <button class="button button-primary" type="button" :disabled="busy || (needsOngoingAcknowledgement && !preserveOngoingRecords) || (!!closedPreview && !preserveClosedRecords) || (preview.matchingContactsPresent && !retainMatchingContacts) || (preview.contactCount>0 && !transferContacts) || (preview.referenceCount>0 && !transferReferences) || (preview.labelCount>0 && !transferLabels) || (preview.relationshipCount>0 && !transferRelationships)" @click="merge">{{ t("registry.merge.commit") }}</button>
+          <button class="button button-primary" type="button" :disabled="busy || (!!operationalPreview && (!preserveOperationalRecord || !operationalSelectionCurrent)) || (needsOngoingAcknowledgement && !preserveOngoingRecords) || (!!closedPreview && !preserveClosedRecords) || (preview.matchingContactsPresent && !retainMatchingContacts) || (preview.contactCount>0 && !transferContacts) || (preview.referenceCount>0 && !transferReferences) || (preview.labelCount>0 && !transferLabels) || (preview.relationshipCount>0 && !transferRelationships)" @click="merge">{{ t("registry.merge.commit") }}</button>
         </template>
       </div>
     </template>
@@ -530,7 +573,14 @@ onMounted(() => run(() => load(0)));
             <td>{{ entry.destinationName }}</td>
             <td>{{ formatTime(entry.mergedAt) }}</td>
             <td>
-              <small v-if="entry.closedOverlapRecordsPreserved">{{t("closedRegistryOverlap.history",{count:entry.closedOverlapEventCount})}}</small>
+              <template v-if="entry.operationalRecordsPreserved">
+                <small>{{t('operationalRegistryOverlap.history',{count:entry.operationalOverlapEventCount})}}</small>
+                <ul><li v-for="selection in entry.operationalSelections" :key="selection.eventId">
+                  {{selection.eventTitle}} ({{selection.eventCode}}): {{selection.displayName||t('closedRegistryOverlap.record')}} · {{selection.participationCode}}
+                </li></ul>
+                <small v-if="(entry.operationalSelections?.length??0)<(entry.operationalOverlapEventCount??0)">{{t('operationalRegistryOverlap.restrictedHistory')}}</small>
+              </template>
+              <small v-else-if="entry.closedOverlapRecordsPreserved">{{t("closedRegistryOverlap.history",{count:entry.closedOverlapEventCount})}}</small>
               <small v-else-if="entry.ongoingReferencesPreserved">{{ t("ongoingRegistryMerge.history") }}</small>
               <span v-if="entry.restoredAt">{{ t("registry.merge.restored", { time: formatTime(entry.restoredAt) }) }}</span>
               <small v-if="entry.relationshipRestoration">{{ t("registry.restoration.relationshipEvidence",{returned:entry.relationshipRestoration.returnedRelationshipIds.length,kept:entry.relationshipRestoration.keptRelationshipIds.length,ended:entry.relationshipRestoration.endedRelationshipIds.length,missing:entry.relationshipRestoration.missingRelationshipIds.length}) }}</small>
@@ -563,6 +613,9 @@ onMounted(() => run(() => load(0)));
 <style scoped>
 .registry-merge { display: grid; gap: 0.75rem; margin-top: 1rem; min-width:0; overflow-wrap:anywhere; }
 .registry-merge li > button { margin-inline-start: 0.5rem; }
+.operational-overlap-choices { display:grid;gap:.75rem;min-width:0; }
+.operational-overlap-choices fieldset { min-width:0;max-width:100%; }
+.operational-overlap-choices select { min-width:0;width:100%;max-width:100%; }
 .label-conflict-list { display:grid;gap:.75rem;list-style:none;padding:0; }
 .label-conflict-list li { display:grid;gap:.5rem;padding:.75rem;border:1px solid var(--border);border-radius:8px;min-width:0; }
 .label-conflict-list li > button { margin-inline-start:0;justify-self:start;max-width:100%;white-space:normal; }

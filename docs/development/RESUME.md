@@ -1,4 +1,4 @@
-# Development resume —2026-12-14
+# Development resume —2026-12-19
 
 **Account transfer:** start with [ACCOUNT_HANDOVER](ACCOUNT_HANDOVER.md). The owner resumed development after transfer; current PROJECT_STATE supersedes the historical pause and pending checks. Finish any actual in-flight integration before continuing the next complete workflow. The handover contains the self-contained first prompt and private recovery instructions.
 
@@ -9,3 +9,5 @@ Continue the active branch and bounded workflow recorded in `PROJECT_STATE.md`, 
 Owner preview remains **off**. Acceptance uses isolated synthetic databases and trap-stopped temporary services; a future owner preview requires persistent named storage and a verified backup. Run native suites sequentially within each database, use a new predecessor clone/fresh database after unpublished SQL edits and keep raw credentials/fixtures/logs ignored. Full exact-head CI, CLEAN state, expected-head squash, tested/merged tree equality and all five post-merge checks are separate integration gates. Optional skipped probes grant no acceptance credit.
 
 Existing authorization covers development, tests, PRs and verified squash merges. Preserve #104/#112 → #105–107 → #110/#111/#108 and Phase9. ADR0025/R1–R9 approve future governance design; current ADR0015 runtime authority remains until reviewed inventory/allowlist/migration/recovery activation. No PAC, real SMTP, environment republication, production/VM or release acceptance follows from isolated local tests.
+
+**Latest resume checkpoint —2026-12-20:** PR330 remains draft/unmerged. The existing restore waiter now starts after button actionability, with immediate action/response rejection handling. Controlled delayed-history reproduction fails the old test and passes the corrected Chromium/Firefox journey; exact historical CI timing remains unknown. PROJECT_STATE/archive own receipts and remaining publication/integration gates. Preserve the previous handoff commit and failed run; repin guards to the eventual published head/tree/runs. Complete PR330, then the approved private30-day setup journey, then #105 floor plans, #106 manual allocation and #107 online admission as owner reprioritized; remaining #104/#112 obligations stay open with explicit restrictions/follow-ups. SQL1–263 remains frozen. Preview stays off.

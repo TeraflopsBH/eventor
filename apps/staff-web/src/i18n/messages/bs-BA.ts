@@ -1,4 +1,20 @@
 export default {
+  operationalRegistryOverlap: {
+    restrictedHistory: 'Detalji nekih odabranih događaja nisu dostupni uz vaše trenutne ovlasti događaja.',
+    "include": "Ispravi preklapajuće zapise događaja u toku",
+    "help": "Odaberite jednog operativnog gosta za svaki događaj. Zasebno opozovite duple pozivnice u Pozivnicama i povucite duple goste s liste događaja, pa ponovite pregled. Svi izvorni zapisi i historija RSVP odgovora ostaju sačuvani.",
+    "selection": "Odaberite operativne zapise gostiju",
+    "prerequisites": "Svaki drugi zapis gosta mora već biti povučen i bez važeće pozivnice. Zabilježeno prisustvo ili pristupna vjerodajnica zahtijevaju zasebnu ispravku; ovo spajanje ih ne rješava.",
+    "choose": "Operativni gost za {event}",
+    "noSelection": "Odaberite izvorni zapis gosta",
+    "invitations": "{count} važećih pozivnica",
+    "physicalBlocker": "Zabilježeno prisustvo ili pristupna vjerodajnica: potrebna je zasebna ispravka.",
+    "existingResolution": "Za ovaj događaj već postoji operativni odabir. Potrebna je zasebna ispravka.",
+    "reviewChoices": "Pregledaj ove operativne odabire",
+    "refreshRequired": "Ponovo pregledajte odabrane zapise prije spajanja.",
+    "acknowledge": "Pregledao/la sam odabrane operativne zapise. Sačuvaj sve izvorne zapise i RSVP odgovore; dupli zapisi ostaju povučeni.",
+    "history": "Pregledani operativni zapisi sačuvani na {count} događaja u toku."
+},
   closedRegistryOverlap: {
     "include": "Pregledaj preklapajuće zapise završenih događaja",
     "help": "Oba historijska zapisa događaja ostaju odvojena. Preklapanja na tekućim događajima ostaju blokirana. Za ostale veze s tekućim događajima i dalje su potrebne ovlasti upravljanja i posebna potvrda.",
@@ -815,6 +831,12 @@ export default {
         ongoing_event_review_required: "Za pregled ovog spajanja uključite opciju „Uključi evidencije događaja u toku“. Potrebno je pravo upravljanja listama gostiju svakog obuhvaćenog događaja u toku.",
         source_has_linked_records: "Izvorni profil ima zapise koji zahtijevaju zaseban pregled prije spajanja, poput oznaka registra, otvorenih događaja, nepodržanih kontakata/identifikatora ili aktivnih odnosa.",
         event_history_access_required: "Za pregled ovog spajanja potreban je pristup popisima gostiju događaja izvornog profila.",
+        operational_program_limit: 'Ova ispravka podržava najviše 50 preklapajućih događaja u toku. Nijedan zapis nije izmijenjen.',
+        operational_cancelled_correction_required: 'Ovaj tok ne može ponovo otvoriti ili povući otkazano učešće. Potrebna je zasebna ispravka.',
+        operational_event_overlap_required: "Odaberite profile koji dijele događaj u toku.",
+        operational_attendance_correction_required: "Zabilježeno prisustvo ili pristupne vjerodajnice zahtijevaju zasebnu ispravku prije ovog spajanja.",
+        operational_resolution_correction_required: "Za ovaj događaj već postoji operativni odabir. Potrebna je zasebna ispravka.",
+        operational_selection_required: "Odaberite jedan zapis po događaju, zasebno opozovite duple pozivnice i povucite ostale zapise, pa ponovite pregled.",
         closed_event_overlap_required: "Pregledajte profile koji dijele najmanje jedan završeni događaj.",
         event_history_overlap: "Profili imaju zapise o učešću na istom događaju. Pregledajte zapise događaja prije spajanja.",
       },
@@ -2854,6 +2876,9 @@ export default {
     "revision": "VERZIJA",
   },
   "apiErrors": {
+    "mergeOperationalDependency": 'Prvo vratite zavisnu operativnu ispravku, pa ponovo pregledajte vraćanje ovog ranijeg spajanja profila.',
+    "mergeOperationalOverlapReviewStale": "Operativni zapisi ili preduvjeti su izmijenjeni. Ponovo pregledajte trenutne odabire.",
+    "mergeOperationalOverlapRequestReused": "Ovaj pregled već bilježi drugačije operativne odabire.",
     "mergeClosedOverlapReviewStale": "Evidencije završenih događaja su izmijenjene. Ponovo pregledajte trenutne profile i događaje.",
     "mergeClosedOverlapRequestReused": "Ovaj pregled već sadrži drugačije izbore čuvanja zapisa završenih događaja.",
     "mergeOngoingReviewStale": "Evidencije događaja u toku su izmijenjene. Ponovo pregledajte trenutne profile i događaje.",

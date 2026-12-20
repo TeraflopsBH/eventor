@@ -106,6 +106,26 @@ agent sessions cheaper to inspect while preserving complete diagnostics.
 Database fixtures often depend on earlier CI fixture steps; run a focused SQL
 file only after preparing the prerequisites it documents.
 
+The two PostgreSQL-backed API integration tests require an explicitly named
+disposable database through `EVENTOR_DISPOSABLE_POSTGRES_DATABASE`, and verify
+that their fixture, worker/auth and maintenance connections reach that exact
+database before writing. Connection variables alone do not enable them. Normal
+API test runs report these two skips; skips give no PostgreSQL acceptance credit.
+CI declares its temporary service database in the two dedicated test steps.
+
+For local verification, build the API, select an idle **synthetic** donor with
+the standard migration-smoke staff fixture and set its existing admin, migrator,
+auth and worker connections, then run:
+
+```bash
+node apps/api/scripts/postgres-integration-isolated.mjs --synthetic-only
+```
+
+This runner creates a uniquely named owned clone, migrates only that clone,
+enables the tests for its exact name and drops it in a finalizer. Native socket
+connections remain on the socket; no TCP listener or owner preview is started.
+Do not declare a retained donor or application database disposable to run a test.
+
 Start processes in separate terminals:
 
 ```bash
