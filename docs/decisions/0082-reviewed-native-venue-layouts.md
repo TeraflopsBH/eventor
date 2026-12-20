@@ -1,0 +1,14 @@
+# ADR0082 — Reviewed native venue layouts
+
+- Status: owner-approved bounded publication authority,2026-12-20. Implementation and acceptance pending.
+- Sources: #105, Blueprint v1.3 B13-SPA-01/02 and original traceability, Implementation Design v0.2§5, OAC-10, UX-04, AES-08, ADR0004/0006 and the owner's explicit answer in this development chat. Published SQL1–264 stays frozen.
+
+Use the existing provider-owned venue/building/level/space and spatial revision/layer/object aggregates. A simple room does not require a building, floor, source upload or detailed capacity model. Native objects and logical coordinates are explicit; tables, rows, floor positions, zones and non-allocatable features keep distinct meaning. No source label, rendered number, visual area or drawn position becomes an approved capacity automatically.
+
+The owner approves existing venue.manage for editing and explicit publication after reviewing the exact layout. venue.read is read-only. Scope remains independently enforced on the server: membership, organization management, event authority or collaboration alone does not confer venue authority. Reuse current grants without adding a managed permission or changing ADR0015 platform behavior. Future least-privilege governance and capacity approval retain their owning requirements.
+
+Publishing geometry creates an immutable venue revision; it does not approve safe capacity, make a public guest projection, reserve resources or adopt a plan into an event. Existing event-pinned geometry remains unchanged when master drafts or later publications change. Capacity validation/approval, source onboarding and guest-safe projection require their own explicit workflows. Do not invent actual venue facts, physical measurements or safety/legal evidence.
+
+The first complete journey is authorized venue/room creation → native SVG object editing with numeric/keyboard alternatives → explicit save/current revision resume → exact review → explicit immutable publication → new draft without modifying published history. Use current actual sessions, server validation and current authority after waits, optimistic concurrency, audit, idempotent recovery and rollback. Keep source artifacts private and all acceptance fixtures synthetic. Record unsupported editor/import/capacity/approval/projection features honestly rather than closing #105 prematurely.
+
+Require integrated API/shared contracts/OpenAPI, forward migration/schema reference, accessible bilingual UI, native/preservation/HTTP/contention/both-browser evidence and normal all-five exact-head/actual post-merge/full-tree/live-head gates. No acceptance credit yet. Manual allocation follows under #106 before optimization; #107 admission stays separate from RSVP. Remaining #104/#112 obligations persist; owner preview and PAC/deployment activation remain off.
