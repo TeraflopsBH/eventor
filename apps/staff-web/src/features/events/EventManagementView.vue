@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EventSetupWizard from './EventSetupWizard.vue';
 import EventChangeControls from "./EventChangeControls.vue";
 import EventDisruptionInboxView from "./EventDisruptionInboxView.vue";
 import EventBookingLinksView from "./EventBookingLinksView.vue";
@@ -35,6 +36,16 @@ const lifecycleActions: Partial<Record<OrganizerEvent["status"], OrganizerEventA
 const canEditEvent = (event: OrganizerEvent) =>
   !["ready_for_approval", "approved", "archived"].includes(event.status);
 const createOpen = ref(false);
+const setupOpen=ref(false),setupBusy=ref(false),setupPanel=ref<InstanceType<typeof EventSetupWizard>|null>(null);
+function startSetup():void {
+  if(createOpen.value&&(createForm.title||createForm.eventCode||createForm.startsAt||createForm.endsAt||createForm.descriptionInternal)&&!window.confirm(t('eventSetup.leave')))return;
+  resetCreate();setupOpen.value=true;
+}
+function toggleDirectCreate():void {
+  if(setupOpen.value&&!setupPanel.value?.requestClose())return;
+  createOpen.value=!createOpen.value;
+}
+async function openSetupEvent(eventId:string):Promise<void>{setupOpen.value=false;await openCopiedEvent(eventId);}
 const portfolioIds = ref<string[] | null>(null);
 const portfolioValid = ref(true);
 const copyEventId = ref("");
@@ -66,6 +77,7 @@ watch(defaultTimezone, (value) => {
 });
 const editForm = reactive({ title: "", descriptionInternal: "" });
 watch(props.workspace.contextVersion, () => {
+  setupOpen.value=false;setupBusy.value=false;
   portfolioIds.value = null;
   portfolioValid.value = true;
   copyEventId.value = "";
@@ -77,7 +89,7 @@ watch(props.workspace.contextVersion, () => {
   bookingLinksEventId.value = "";
   settingsEventId.value = "";
 }, { flush: "sync" });
-watch(() => props.canCreate, value => { if (!value) { copyEventId.value = ""; resetCreate(); } });
+watch(() => props.canCreate, value => { if (!value) { setupOpen.value=false;copyEventId.value = ""; resetCreate(); } });
 async function openCopiedEvent(eventId: string): Promise<void> {
   const organization = props.organizationId, version = props.workspace.contextVersion.value;
   await refresh();
@@ -269,12 +281,14 @@ async function submitUpdate(): Promise<void> {
         <button class="button button-secondary" type="button" :disabled="busy" @click="refresh">
           {{ t("common.refresh") }}
         </button>
-        <button v-if="canCreate" class="button button-primary" type="button" :disabled="busy" @click="createOpen = !createOpen">
+        <button v-if="canCreate" class="button button-primary" type="button" :disabled="busy||setupBusy||setupOpen" @click="startSetup">{{t('eventSetup.title')}}</button>
+        <button v-if="canCreate" class="button button-secondary" type="button" :disabled="busy||setupBusy" @click="toggleDirectCreate">
           {{ createOpen ? t("common.close") : t("events.create") }}
         </button>
       </div>
     </header>
 
+    <EventSetupWizard v-if="setupOpen&&canCreate" ref="setupPanel" :organization-id="organizationId" @close="setupOpen=false" @busy="setupBusy=$event" @completed="refresh" @open-event="openSetupEvent" />
     <form v-if="createOpen && canCreate" class="event-form" @submit.prevent="submitCreate">
       <h3>{{ t("events.createTitle") }}</h3>
       <p class="muted">{{ t("events.draftRecoveryHelp") }}</p>

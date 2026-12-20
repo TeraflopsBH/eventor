@@ -1,4 +1,5 @@
 import { registerStaffEnrollmentRoutes } from './staff-enrollment-routes.js';
+import { registerEventSetupRoutes } from './event-setup-routes.js';
 import { deriveStaffInvitationToken, hashStaffInvitationToken, normalizeStaffInvitationEmail, projectStaffInvitation, projectStaffInvitationList, projectStaffInvitationReview, projectStaffInvitationAcceptance, recoverStaffInvitationLink, StaffInvitationKeyMismatch, staffInvitationRecipientFingerprint, staffInvitationTokenPattern } from "./staff-invitations.js";
 import {projectBookingAmendmentFulfillmentReceipt,projectBookingAmendmentFulfillmentReview} from './booking-amendment-fulfillment.js';
 import { derivePartnerIntroductionToken, hashPartnerIntroductionToken, partnerIntroductionTokenPattern, projectPartnerIntroduction, projectPartnerIntroductionList, recoverPartnerIntroductionLink, projectBookingPartnerIntroductionReview, projectIntroducedCollaborationReceipt, type PartnerIntroductionIntent } from './partner-introductions.js';
@@ -1287,6 +1288,10 @@ function databaseError(error: unknown): ApiError {
     case "P2591": return new ApiError(409,"MERGE_ONGOING_REVIEW_STALE","Ongoing event references changed. Review the current profiles and events again.");
     case "P2621": return new ApiError(412,"MERGE_CLOSED_OVERLAP_REVIEW_STALE","The closed-event records changed. Review them again.");
     case "P2622": return new ApiError(409,"MERGE_CLOSED_OVERLAP_REQUEST_REUSED","This review already records different preservation choices.");
+    case "P2641": return new ApiError(410,"EVENT_SETUP_EXPIRED","This saved setup expired. Start a new setup; existing events are unchanged.");
+    case "P2642": return new ApiError(409,"EVENT_SETUP_CHANGED","This setup or review changed. Reload its current answers and review again.");
+    case "P2643": return new ApiError(409,"EVENT_SETUP_REQUEST_REUSED","This setup already records different applied choices.");
+    case "P2644": return new ApiError(409,"EVENT_SETUP_CODE_UNAVAILABLE","This event reference is already used. Choose another and review again.");
     case "P2631": return new ApiError(412,"MERGE_OPERATIONAL_OVERLAP_REVIEW_STALE","The operational records or prerequisites changed. Review them again.");
     case "P2632": return new ApiError(409,"MERGE_OPERATIONAL_OVERLAP_REQUEST_REUSED","This review already records different operational choices.");
     case "P2633": return new ApiError(409,"MERGE_OPERATIONAL_DEPENDENCY","Restore the dependent operational correction before this earlier profile merge.");
@@ -9540,5 +9545,6 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
   );
 
   registerStaffEnrollmentRoutes(server, dependencies, (status, code, title) => new ApiError(status, code, title));
+  registerEventSetupRoutes(server, dependencies, (status, code, title) => new ApiError(status, code, title), withCommand, databaseError);
   return server;
 }

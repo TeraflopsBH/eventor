@@ -361,3 +361,16 @@ bash scripts/dev/check-email-enrollment.sh --synthetic-only --browser
 The command creates its own random disposable clone and migrates that clone; it never migrates/writes the donor or disconnects donor sessions. It uses temporary loopback ports18180(API),4173(staff preview),18181(test-only synthetic capture control) and an ephemeral TLS SMTP listener with a generated trusted test certificate. Keep those ports idle and do not rebuild web or overlap previews while it runs. The pinned browser runner is optional without `--browser`; its absence grants no browser credit. Actual invitation proofs stay in synthetic process memory and test-only capture, never issuer product responses or Git. Temporary API/preview/capture services, certificate and clone are removed afterward. Owner preview stays off; do not point this command at private or production data.
 
 After the 2026-12-15 interruption, the retained synthetic251 database was recovered from the unchanged verified private dump plus owner-ACL sidecar into persistent ignored storage. `.eventor-dev/retained-postgres251.json` records its actual data directory, short socket alias and full recovery receipt. Source `activate-native.sh` then `event-copy-native-connect.sh`; the latter can recreate its short alias after reboot and deliberately does not start PostgreSQL automatically. Check `pg_isready`/the recorded data directory before starting that exact cluster. Do not initialize over it, migrate the donor or overwrite the private recovery package. Historical `/tmp` cluster paths in the account handover describe the former instance; the descriptor and current connection script own the recovered environment. Owner preview remains off.
+
+
+### Isolated personal event-setup acceptance
+
+Build API and staff web first, then configure the normal synthetic connection URLs (ADMIN_URL, MIGRATOR_URL, AUTH_URL, WORKER_URL and RUNTIME_URL or DATABASE_URL_RUNTIME). Keep loopback18180/4173 idle. These runners create and finally remove only random owned databases; they do not migrate the source donor or disconnect its sessions:
+
+```bash
+node apps/api/scripts/event-setup-preservation.mjs --synthetic-only
+node apps/api/scripts/event-setup-preservation.mjs --synthetic-only --fresh-predecessor
+node apps/api/scripts/event-setup-isolated.mjs --synthetic-only --fresh-database --browser
+```
+
+Preservation exercises both a populated donor clone upgraded to263 and an independently fresh seeded263 predecessor before applying264, comparing original data and security/schema identities. The complete runner uses a new empty database with --fresh-database, migrates/seeds it, then exercises native SQL, actual HTTP, observed contention and both pinned browsers. Without --fresh-database it requires an idle synthetic donor and clones that donor. --browser uses the existing pinned Playwright Docker tooling, not a product runtime dependency. Run each suite sequentially, keep API/web builds unchanged during acceptance, and inspect ignored `.eventor-dev/event-setup` logs on failure. Optional browser omission grants no browser credit. Temporary services are trap/finalizer-stopped; this does not start an owner preview. Never use private or production source data.

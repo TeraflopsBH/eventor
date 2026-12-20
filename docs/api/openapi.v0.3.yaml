@@ -42,6 +42,403 @@ tags:
   - name: Jobs
   - name: Audit
 paths:
+  /organizations/{organizationId}/event-setup:
+    get:
+      tags:
+      - Events
+      operationId: readEventSetupWorkspace
+      summary: List personal unexpired setup drafts and presentation preference
+      description: ADR0081. Creator-private setup, current actual session and organization-level event.manage. Explicit
+        saves extend the30-day deadline; reads, review and view preferences do not. No publish, booking, approval,
+        invitation, send or implicit guest-data grant. No-store.
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/POrganizationId'
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          default: 0
+      responses:
+        '200':
+          description: Current-authorized private setup result. Terminal apply receipts preserve original facts; they
+            do not describe later event state.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EventSetupWorkspace'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+  /organizations/{organizationId}/event-setup/preference:
+    put:
+      tags:
+      - Events
+      operationId: setEventSetupPreference
+      summary: Save personal presentation preference without saving event inputs
+      description: ADR0081. Creator-private setup, current actual session and organization-level event.manage. Explicit
+        saves extend the30-day deadline; reads, review and view preferences do not. No publish, booking, approval,
+        invitation, send or implicit guest-data grant. No-store.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/POrganizationId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Current-authorized private setup result. Terminal apply receipts preserve original facts; they
+            do not describe later event state.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EventSetupPreference'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventSetupPreferenceBody'
+  /organizations/{organizationId}/event-setup/drafts/{draftId}:
+    get:
+      tags:
+      - Events
+      operationId: getEventSetupDraft
+      summary: Resume creator-owned setup under current workspace authority
+      description: ADR0081. Creator-private setup, current actual session and organization-level event.manage. Explicit
+        saves extend the30-day deadline; reads, review and view preferences do not. No publish, booking, approval,
+        invitation, send or implicit guest-data grant. No-store.
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/POrganizationId'
+      - name: draftId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Current-authorized private setup result. Terminal apply receipts preserve original facts; they
+            do not describe later event state.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EventSetupDraft'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    put:
+      tags:
+      - Events
+      operationId: saveEventSetupDraft
+      summary: Explicitly save versioned private setup inputs
+      description: ADR0081. Creator-private setup, current actual session and organization-level event.manage. Explicit
+        saves extend the30-day deadline; reads, review and view preferences do not. No publish, booking, approval,
+        invitation, send or implicit guest-data grant. No-store.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/POrganizationId'
+      - name: draftId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Current-authorized private setup result. Terminal apply receipts preserve original facts; they
+            do not describe later event state.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EventSetupSaveReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventSetupSaveBody'
+  /organizations/{organizationId}/event-setup/drafts/{draftId}/review:
+    post:
+      tags:
+      - Events
+      operationId: reviewEventSetup
+      summary: Review exact saved canonical event choices without extending expiry
+      description: ADR0081. Creator-private setup, current actual session and organization-level event.manage. Explicit
+        saves extend the30-day deadline; reads, review and view preferences do not. No publish, booking, approval,
+        invitation, send or implicit guest-data grant. No-store.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/POrganizationId'
+      - name: draftId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Current-authorized private setup result. Terminal apply receipts preserve original facts; they
+            do not describe later event state.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EventSetupReview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventSetupRevisionBody'
+  /organizations/{organizationId}/event-setup/drafts/{draftId}/apply:
+    post:
+      tags:
+      - Events
+      operationId: applyEventSetup
+      summary: Apply reviewed setup once or recover its original event receipt
+      description: ADR0081. Creator-private setup, current actual session and organization-level event.manage. Explicit
+        saves extend the30-day deadline; reads, review and view preferences do not. No publish, booking, approval,
+        invitation, send or implicit guest-data grant. No-store.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/POrganizationId'
+      - name: draftId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: Current-authorized private setup result. Terminal apply receipts preserve original facts; they
+            do not describe later event state.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EventSetupApplyReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventSetupApplyBody'
+  /organizations/{organizationId}/event-setup/drafts/{draftId}/discard:
+    post:
+      tags:
+      - Events
+      operationId: discardEventSetup
+      summary: Discard preparatory setup without undoing event data
+      description: ADR0081. Creator-private setup, current actual session and organization-level event.manage. Explicit
+        saves extend the30-day deadline; reads, review and view preferences do not. No publish, booking, approval,
+        invitation, send or implicit guest-data grant. No-store.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/POrganizationId'
+      - name: draftId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Current-authorized private setup result. Terminal apply receipts preserve original facts; they
+            do not describe later event state.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EventSetupDiscardReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventSetupRevisionBody'
   /organizations/{organizationId}/memberships/{membershipId}/access-inspection:
     get:
       tags:
@@ -12351,6 +12748,401 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    EventSetupInput:
+      type: object
+      additionalProperties: false
+      required:
+      - title
+      - eventCode
+      - timezoneName
+      - startsAtLocal
+      - endsAtLocal
+      - startsAt
+      - endsAt
+      - guestRegistryEnabled
+      properties:
+        title:
+          type: string
+          maxLength: 250
+        eventCode:
+          type: string
+          maxLength: 80
+        timezoneName:
+          type: string
+          minLength: 2
+          maxLength: 80
+        startsAtLocal:
+          type: string
+          maxLength: 16
+        endsAtLocal:
+          type: string
+          maxLength: 16
+        startsAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        endsAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        guestRegistryEnabled:
+          type: boolean
+    EventSetupSaveBody:
+      type: object
+      additionalProperties: false
+      required:
+      - expectedRevision
+      - input
+      - mode
+      - step
+      properties:
+        expectedRevision:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        input:
+          $ref: '#/components/schemas/EventSetupInput'
+        mode:
+          type: string
+          enum:
+          - quick
+          - guided
+          - advanced
+        step:
+          type: string
+          enum:
+          - basics
+          - schedule
+          - needs
+          - review
+    EventSetupSaveReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - draftId
+      - revision
+      - savedAt
+      - expiresAt
+      properties:
+        draftId:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        savedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+    EventSetupApplyBody:
+      type: object
+      additionalProperties: false
+      required:
+      - expectedRevision
+      - reviewId
+      - reviewFingerprint
+      - confirmed
+      properties:
+        expectedRevision:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        reviewId:
+          type: string
+          format: uuid
+        reviewFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        confirmed:
+          type: boolean
+          const: true
+    EventSetupApplyReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - draftId
+      - eventId
+      - eventCode
+      - title
+      - descriptionInternal
+      - status
+      - startsAt
+      - endsAt
+      - timezoneName
+      - detailsRevision
+      - currentRevision
+      - scheduleRevisionId
+      - guestRegistryEnabled
+      properties:
+        draftId:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        eventCode:
+          type: string
+        title:
+          type: string
+        descriptionInternal:
+          type: 'null'
+        status:
+          type: string
+          const: draft
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        timezoneName:
+          type: string
+        detailsRevision:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        currentRevision:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        scheduleRevisionId:
+          type: string
+          format: uuid
+        guestRegistryEnabled:
+          type: boolean
+    EventSetupDiscardReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - draftId
+      - state
+      properties:
+        draftId:
+          type: string
+          format: uuid
+        state:
+          type: string
+          const: discarded
+    EventSetupSummary:
+      type: object
+      additionalProperties: false
+      required:
+      - draftId
+      - revision
+      - savedAt
+      - expiresAt
+      - title
+      - state
+      - eventId
+      - mode
+      - step
+      properties:
+        draftId:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        savedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        title:
+          type: string
+        state:
+          type: string
+          enum:
+          - editing
+          - applied
+        eventId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        mode:
+          type: string
+          enum:
+          - quick
+          - guided
+          - advanced
+        step:
+          type: string
+          enum:
+          - basics
+          - schedule
+          - needs
+          - review
+    EventSetupDraft:
+      type: object
+      additionalProperties: false
+      required:
+      - draftId
+      - revision
+      - savedAt
+      - expiresAt
+      - schemaVersion
+      - state
+      - mode
+      - step
+      - input
+      - receipt
+      properties:
+        draftId:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        savedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        schemaVersion:
+          type: integer
+          const: 1
+        state:
+          type: string
+          enum:
+          - editing
+          - applied
+          - discarded
+        mode:
+          type: string
+          enum:
+          - quick
+          - guided
+          - advanced
+        step:
+          type: string
+          enum:
+          - basics
+          - schedule
+          - needs
+          - review
+        input:
+          anyOf:
+          - $ref: '#/components/schemas/EventSetupInput'
+          - type: 'null'
+        receipt:
+          anyOf:
+          - $ref: '#/components/schemas/EventSetupApplyReceipt'
+          - $ref: '#/components/schemas/EventSetupDiscardReceipt'
+          - type: 'null'
+    EventSetupWorkspace:
+      type: object
+      additionalProperties: false
+      required:
+      - mode
+      - preferenceRevision
+      - defaultTimezone
+      - drafts
+      - nextOffset
+      properties:
+        mode:
+          type: string
+          enum:
+          - quick
+          - guided
+          - advanced
+        preferenceRevision:
+          type: integer
+          minimum: 0
+        defaultTimezone:
+          type: string
+        drafts:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/EventSetupSummary'
+        nextOffset:
+          anyOf:
+          - type: integer
+            minimum: 0
+          - type: 'null'
+    EventSetupReview:
+      type: object
+      additionalProperties: false
+      required:
+      - draftId
+      - revision
+      - reviewId
+      - reviewFingerprint
+      - input
+      - expiresAt
+      properties:
+        draftId:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        reviewId:
+          type: string
+          format: uuid
+        reviewFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        input:
+          $ref: '#/components/schemas/EventSetupInput'
+        expiresAt:
+          type: string
+          format: date-time
+    EventSetupPreferenceBody:
+      type: object
+      additionalProperties: false
+      required:
+      - expectedRevision
+      - mode
+      properties:
+        expectedRevision:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        mode:
+          type: string
+          enum:
+          - quick
+          - guided
+          - advanced
+    EventSetupPreference:
+      type: object
+      additionalProperties: false
+      required:
+      - revision
+      - mode
+      properties:
+        revision:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        mode:
+          type: string
+          enum:
+          - quick
+          - guided
+          - advanced
+    EventSetupRevisionBody:
+      type: object
+      additionalProperties: false
+      required:
+      - expectedRevision
+      properties:
+        expectedRevision:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
     BookingAmendmentRecipientAuthorizationBody:
       type: object
       additionalProperties: false

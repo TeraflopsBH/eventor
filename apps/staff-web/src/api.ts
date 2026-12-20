@@ -1,3 +1,6 @@
+import type {EventSetupWorkspace,EventSetupDraft,EventSetupSaveBody,EventSetupSaveReceipt,EventSetupMode,EventSetupReview,EventSetupApplyBody,EventSetupApplyReceipt,EventSetupDiscardReceipt} from '../../../packages/contracts/event-setup.js';
+export type {EventSetupWorkspace,EventSetupDraft,EventSetupSaveBody,EventSetupSaveReceipt,EventSetupMode,EventSetupStep,EventSetupInput,EventSetupReview,EventSetupApplyBody,EventSetupApplyReceipt} from '../../../packages/contracts/event-setup.js';
+
 export interface ApiProblem {
   readonly status: number;
   readonly code: string;
@@ -1924,6 +1927,13 @@ export interface GuestImportPreview {
 export interface RegistryLabel {labelId:string;label:string;retired:boolean}
 export interface RegistryPersonLabels {revision:number;canManage:boolean;labels:RegistryLabel[];assignedLabelIds:string[]}
 export const api = {
+  getEventSetupWorkspace:(organizationId:string,offset=0)=>request<Envelope<EventSetupWorkspace>>(`/organizations/${encodeURIComponent(organizationId)}/event-setup?offset=${offset}`),
+  getEventSetupDraft:(organizationId:string,draftId:string)=>request<Envelope<EventSetupDraft>>(`/organizations/${encodeURIComponent(organizationId)}/event-setup/drafts/${encodeURIComponent(draftId)}`),
+  saveEventSetup:(organizationId:string,draftId:string,body:EventSetupSaveBody,key:string)=>request<Envelope<EventSetupSaveReceipt>>(`/organizations/${encodeURIComponent(organizationId)}/event-setup/drafts/${encodeURIComponent(draftId)}`,{method:'PUT',body,idempotent:true,idempotencyKey:key}),
+  setEventSetupPreference:(organizationId:string,expectedRevision:number,mode:EventSetupMode,key:string)=>request<Envelope<{mode:EventSetupMode;revision:number}>>(`/organizations/${encodeURIComponent(organizationId)}/event-setup/preference`,{method:'PUT',body:{expectedRevision,mode},idempotent:true,idempotencyKey:key}),
+  reviewEventSetup:(organizationId:string,draftId:string,expectedRevision:number)=>request<Envelope<EventSetupReview>>(`/organizations/${encodeURIComponent(organizationId)}/event-setup/drafts/${encodeURIComponent(draftId)}/review`,{method:'POST',body:{expectedRevision}}),
+  applyEventSetup:(organizationId:string,draftId:string,body:EventSetupApplyBody,key:string)=>request<Envelope<EventSetupApplyReceipt>>(`/organizations/${encodeURIComponent(organizationId)}/event-setup/drafts/${encodeURIComponent(draftId)}/apply`,{method:'POST',body,idempotent:true,idempotencyKey:key}),
+  discardEventSetup:(organizationId:string,draftId:string,expectedRevision:number,key:string)=>request<Envelope<EventSetupDiscardReceipt>>(`/organizations/${encodeURIComponent(organizationId)}/event-setup/drafts/${encodeURIComponent(draftId)}/discard`,{method:'POST',body:{expectedRevision},idempotent:true,idempotencyKey:key}),
   listStaffEnrollments: (organizationId:string,offset=0) => request<Envelope<StaffEnrollmentList>>(`/organizations/${encodeURIComponent(organizationId)}/staff-enrollments?offset=${offset}`),
   queueStaffEnrollment: (organizationId:string,body:StaffEnrollmentIssue,key:string) => request<Envelope<StaffEnrollment>>(`/organizations/${encodeURIComponent(organizationId)}/staff-enrollments`,{method:"POST",body,idempotent:true,idempotencyKey:key}),
   reviewStaffEnrollment: (enrollmentToken:string) => request<Envelope<StaffEnrollmentReview>>("/public/staff-enrollments/review",{method:"POST",body:{enrollmentToken},credentials:"omit",skipCsrf:true}),
