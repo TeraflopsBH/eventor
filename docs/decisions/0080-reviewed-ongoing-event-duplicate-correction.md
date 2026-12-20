@@ -1,6 +1,6 @@
 # ADR0080 — Reviewed ongoing-event duplicate correction
 
-- Status: owner-approved product policy, 2026-12-18; bounded #104 workflow locally complete, published in draft PR330, 2026-12-19; existing matching-contact restore timer corrected with controlled Chromium/Firefox evidence; corrected exact-head and actual post-merge integration pending. No new integration credit.
+- Status: owner-approved product policy, 2026-12-18; bounded #104 workflow locally complete, published in draft PR330, 2026-12-19; existing matching-contact restore timer corrected with controlled Chromium/Firefox evidence; PR330 exact-head and actual post-merge integration verified2026-12-20.
 - Sources: Blueprint B13-REG-01/02/03, ADR0005/0013/0018/0019/0067/0075/0079 and the owner's explicit bounded correction decision. SQL1–263 is published and frozen.
 
 For duplicate Registry profiles sharing an ongoing event, staff must explicitly choose one original operational participation for that event. Separately revoke outstanding invitations on the duplicate records through the existing invitation command, and withdraw those records through the existing participation command before merging. These actions retain their independent event and invitation permissions. Merge does not perform either action, reissue an invitation, send a message or change eligibility.
