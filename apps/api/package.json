@@ -14,7 +14,7 @@
   "dependencies": {
     "fastify": "5.12.8",
     "pg": "8.23.1",
-    "argon2": "0.45.2",
+    "argon2": "0.45.3",
     "csv-parse": "7.0.3",
     "nodemailer": "10.5.0",
     "saxes": "6.0.0",
