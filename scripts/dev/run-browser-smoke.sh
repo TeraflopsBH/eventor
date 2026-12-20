@@ -6,6 +6,10 @@ repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 playwright_image='mcr.microsoft.com/playwright:v1.56.1-noble@sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a'
 
 case "${1:-}" in
+  event-setup)
+    script='event-setup-browser-smoke.mjs'
+    base_url_env='EVENTOR_EVENT_SETUP_BROWSER_BASE_URL'
+    ;;
   operational-event-registry-overlap)
     script='operational-event-registry-overlap-browser-smoke.mjs'
     base_url_env='EVENTOR_CLOSED_OVERLAP_BASE_URL'
@@ -203,7 +207,7 @@ case "${1:-}" in
     base_url_env='EVENTOR_RESTORATION_BROWSER_BASE_URL'
     ;;
   *)
-    printf 'Usage: bash scripts/dev/run-browser-smoke.sh {operational-event-registry-overlap|closed-event-registry-overlap|bulk-guest-fields|organization-contact-profile|ongoing-registry-merge|tenant-access-inspection|email-enrollment|current-relationship-restoration|current-label-restoration|guest-import-categories|operational-roles|event-portfolio|event-draft-copy|event-local-time|event-draft-recovery|registry-matching-contacts|staff-invitation|booking-amendment-fulfillment|booking-amendment-approval|booking-amendment-publication|booking-amendment|booking-notice-email|booking-date-change|disruption-completion|reviewed-event-change|disruption-response-plan|partner-notice-transfer|event-partner-booking|collaboration-grants|event-disruption-inbox|event-booking-links|registry-label-filter|registry-relationship-merge|registry-label-merge|event-guest-bulk-name-reset|event-rsvp-settings|workspace-access|registry-labels|staff-shell|session|guest-invitation|organization-access|booking-disruption|public-booking-cancellation|registry-contact-merge|registry-reference-merge|registry-restoration|event-guest-bulk-groups}\n' >&2
+    printf 'Usage: bash scripts/dev/run-browser-smoke.sh {event-setup|operational-event-registry-overlap|closed-event-registry-overlap|bulk-guest-fields|organization-contact-profile|ongoing-registry-merge|tenant-access-inspection|email-enrollment|current-relationship-restoration|current-label-restoration|guest-import-categories|operational-roles|event-portfolio|event-draft-copy|event-local-time|event-draft-recovery|registry-matching-contacts|staff-invitation|booking-amendment-fulfillment|booking-amendment-approval|booking-amendment-publication|booking-amendment|booking-notice-email|booking-date-change|disruption-completion|reviewed-event-change|disruption-response-plan|partner-notice-transfer|event-partner-booking|collaboration-grants|event-disruption-inbox|event-booking-links|registry-label-filter|registry-relationship-merge|registry-label-merge|event-guest-bulk-name-reset|event-rsvp-settings|workspace-access|registry-labels|staff-shell|session|guest-invitation|organization-access|booking-disruption|public-booking-cancellation|registry-contact-merge|registry-reference-merge|registry-restoration|event-guest-bulk-groups}\n' >&2
     exit 2
     ;;
 esac
@@ -234,6 +238,9 @@ if [[ "${1:-}" == booking-amendment-fulfillment ]]; then
   browser_env+=(--env "EVENTOR_FULFILLMENT_FIXTURE=${EVENTOR_FULFILLMENT_FIXTURE:?Prepare synthetic fulfillment fixtures}")
 fi
 browser_mounts=()
+if [[ "${1:-}" == event-setup ]]; then
+  browser_env+=(--env "EVENTOR_EVENT_SETUP_FIXTURE=${EVENTOR_EVENT_SETUP_FIXTURE:?Prepare the owned synthetic setup fixture}")
+fi
 if [[ "${1:-}" == booking-amendment-approval ]]; then
   browser_env+=(--env "EVENTOR_AMENDMENT_APPROVAL_FIXTURE=${EVENTOR_AMENDMENT_APPROVAL_FIXTURE:?Prepare synthetic staff approval fixtures}")
 fi
