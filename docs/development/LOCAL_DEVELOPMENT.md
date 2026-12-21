@@ -402,3 +402,16 @@ node apps/api/scripts/venue-layout-isolated.mjs --synthetic-only --fresh-databas
 Preservation pins265→266 explicitly, populating both legacy source data and a genuinely published native plan with retained journals before comparison. It checks old data, routines, ACL/RLS, constraints/triggers/indexes/ledger and absence of inferred capacity. The capacity runner reuses native HTTP fixture creation, then exercises actual capacity SQL/HTTP, observed expiry/concurrency/final failures and both pinned browsers. Its dynamic prefix is eventor_venue_capacity_ plus a random suffix; controlled fixtures refuse other database names. Private service logs are in `.eventor-dev/venue-capacity`. Captures remain in ignored `.eventor-dev/captures` only. No owner preview, donor migration or real SMTP is started.
 
 Scoped business rollback snapshots include venue/native metadata, capacity reviews/confirmations, resources/reservations, event/snapshot/participation/attendance, audit/outbox and command cache. Auth activity/control fields are excluded; this is not a whole-database rollback claim. Retained command recovery after a later correction is tested separately from fresh-effect current-source checks. Source evidence and internal outcome metadata must not appear in guest projections.
+
+
+## Targeted amendment publication regression
+
+With API/staff dependencies installed, current production builds and role URLs set for an explicitly selected idle synthetic donor:
+
+```bash
+node apps/api/scripts/booking-amendment-publication-isolated.mjs --synthetic-only
+```
+
+The runner clones into a generated `eventor_capacity_amendment_` database, rewrites all child database URLs and migrates only that clone. It requires idle loopback ports8081/4174, runs the full publication SQL/HTTP and Chromium/Firefox journey, and finalizes its own services/database after success or failure. It never migrates or writes fixtures into the donor. Existing pinned browser tooling is reused; this is no owner preview or real SMTP activation.
+
+The publication regression controls delivery of a real initial commercial-source response, verifies publication remains disabled while that response is held and preserves a staff-focused control after delivery. It then checks exact HTTP review recipient/offer and visible UI within the unchanged15-second budget, retaining unchecked publication, lost-reply recovery, refresh/history/revocation and Bosnian mobile checks. Failure diagnostics contain response status, match booleans and safe synthetic errors, never customer-link tokens. Original failed CI results must remain recorded; a blind rerun grants no verification credit.
