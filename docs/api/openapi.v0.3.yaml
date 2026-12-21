@@ -42,6 +42,618 @@ tags:
   - name: Jobs
   - name: Audit
 paths:
+  /organizations/{organizationId}/venues:
+    get:
+      tags:
+      - Venue Inventory
+      operationId: getVenueWorkspace
+      summary: List authorized venues and creation capability
+      description: 'ADR0082. Actual current session and organization/venue/space-scoped venue.read or venue.manage. Creation
+        needs organization-scoped venue.manage; room creation needs organization or owning venue management. Editing/review/publication
+        requires exact venue.manage. Membership, event or collaboration authority alone is insufficient. Publication freezes
+        geometry only: no safe-capacity approval, guest projection, reservation or event-plan adoption. Legacy formats
+        are listed as unsupported, never blindly rendered or copied. Typed native input and unknown-field rejection; no-store.
+        Stable commandId plus original body recovers writes after ordinary cache expiry without duplicate effects. Review
+        is fresh and bound to current session/version/contents.'
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/POrganizationId'
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          default: 0
+      responses:
+        '200':
+          description: Current-authorized result. Command receipts preserve original effects and never overwrite later
+            facts.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/NativeVenueWorkspace'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags:
+      - Venue Inventory
+      operationId: createVenue
+      summary: Create one owned venue with a generated reference
+      description: 'ADR0082. Actual current session and organization/venue/space-scoped venue.read or venue.manage. Creation
+        needs organization-scoped venue.manage; room creation needs organization or owning venue management. Editing/review/publication
+        requires exact venue.manage. Membership, event or collaboration authority alone is insufficient. Publication freezes
+        geometry only: no safe-capacity approval, guest projection, reservation or event-plan adoption. Legacy formats
+        are listed as unsupported, never blindly rendered or copied. Typed native input and unknown-field rejection; no-store.
+        Stable commandId plus original body recovers writes after ordinary cache expiry without duplicate effects. Review
+        is fresh and bound to current session/version/contents.'
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/POrganizationId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: Current-authorized result. Command receipts preserve original effects and never overwrite later
+            facts.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/NativeVenueCreateReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NativeVenueCreateBody'
+  /organizations/{organizationId}/venues/{venueId}/spaces:
+    get:
+      tags:
+      - Venue Inventory
+      operationId: getVenueSpaces
+      summary: List authorized rooms within one venue
+      description: 'ADR0082. Actual current session and organization/venue/space-scoped venue.read or venue.manage. Creation
+        needs organization-scoped venue.manage; room creation needs organization or owning venue management. Editing/review/publication
+        requires exact venue.manage. Membership, event or collaboration authority alone is insufficient. Publication freezes
+        geometry only: no safe-capacity approval, guest projection, reservation or event-plan adoption. Legacy formats
+        are listed as unsupported, never blindly rendered or copied. Typed native input and unknown-field rejection; no-store.
+        Stable commandId plus original body recovers writes after ordinary cache expiry without duplicate effects. Review
+        is fresh and bound to current session/version/contents.'
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/POrganizationId'
+      - name: venueId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          default: 0
+      responses:
+        '200':
+          description: Current-authorized result. Command receipts preserve original effects and never overwrite later
+            facts.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/NativeVenueSpacePage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags:
+      - Venue Inventory
+      operationId: createNativeVenueRoom
+      summary: Create a simple room without invented capacity or mandatory building
+      description: 'ADR0082. Actual current session and organization/venue/space-scoped venue.read or venue.manage. Creation
+        needs organization-scoped venue.manage; room creation needs organization or owning venue management. Editing/review/publication
+        requires exact venue.manage. Membership, event or collaboration authority alone is insufficient. Publication freezes
+        geometry only: no safe-capacity approval, guest projection, reservation or event-plan adoption. Legacy formats
+        are listed as unsupported, never blindly rendered or copied. Typed native input and unknown-field rejection; no-store.
+        Stable commandId plus original body recovers writes after ordinary cache expiry without duplicate effects. Review
+        is fresh and bound to current session/version/contents.'
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/POrganizationId'
+      - name: venueId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: Current-authorized result. Command receipts preserve original effects and never overwrite later
+            facts.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/NativeVenueSpaceCreateReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NativeVenueSpaceCreateBody'
+  /organizations/{organizationId}/spaces/{spaceId}/layouts:
+    get:
+      tags:
+      - Venue Inventory
+      operationId: getVenueLayouts
+      summary: List immutable publications and editable native revisions
+      description: 'ADR0082. Actual current session and organization/venue/space-scoped venue.read or venue.manage. Creation
+        needs organization-scoped venue.manage; room creation needs organization or owning venue management. Editing/review/publication
+        requires exact venue.manage. Membership, event or collaboration authority alone is insufficient. Publication freezes
+        geometry only: no safe-capacity approval, guest projection, reservation or event-plan adoption. Legacy formats
+        are listed as unsupported, never blindly rendered or copied. Typed native input and unknown-field rejection; no-store.
+        Stable commandId plus original body recovers writes after ordinary cache expiry without duplicate effects. Review
+        is fresh and bound to current session/version/contents.'
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/POrganizationId'
+      - name: spaceId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          default: 0
+      responses:
+        '200':
+          description: Current-authorized result. Command receipts preserve original effects and never overwrite later
+            facts.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/NativeVenueLayoutPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags:
+      - Venue Inventory
+      operationId: startVenueLayout
+      summary: Start a blank native draft or explicitly copy a current native revision
+      description: 'ADR0082. Actual current session and organization/venue/space-scoped venue.read or venue.manage. Creation
+        needs organization-scoped venue.manage; room creation needs organization or owning venue management. Editing/review/publication
+        requires exact venue.manage. Membership, event or collaboration authority alone is insufficient. Publication freezes
+        geometry only: no safe-capacity approval, guest projection, reservation or event-plan adoption. Legacy formats
+        are listed as unsupported, never blindly rendered or copied. Typed native input and unknown-field rejection; no-store.
+        Stable commandId plus original body recovers writes after ordinary cache expiry without duplicate effects. Review
+        is fresh and bound to current session/version/contents.'
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/POrganizationId'
+      - name: spaceId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: Current-authorized result. Command receipts preserve original effects and never overwrite later
+            facts.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/NativeVenueSaveReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NativeVenueStartBody'
+  /organizations/{organizationId}/layouts/{revisionId}:
+    get:
+      tags:
+      - Venue Inventory
+      operationId: getVenueLayout
+      summary: Read one authorized native document
+      description: 'ADR0082. Actual current session and organization/venue/space-scoped venue.read or venue.manage. Creation
+        needs organization-scoped venue.manage; room creation needs organization or owning venue management. Editing/review/publication
+        requires exact venue.manage. Membership, event or collaboration authority alone is insufficient. Publication freezes
+        geometry only: no safe-capacity approval, guest projection, reservation or event-plan adoption. Legacy formats
+        are listed as unsupported, never blindly rendered or copied. Typed native input and unknown-field rejection; no-store.
+        Stable commandId plus original body recovers writes after ordinary cache expiry without duplicate effects. Review
+        is fresh and bound to current session/version/contents.'
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/POrganizationId'
+      - name: revisionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Current-authorized result. Command receipts preserve original effects and never overwrite later
+            facts.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/NativeVenueLayout'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    put:
+      tags:
+      - Venue Inventory
+      operationId: saveVenueLayout
+      summary: Save a native draft with optimistic concurrency
+      description: 'ADR0082. Actual current session and organization/venue/space-scoped venue.read or venue.manage. Creation
+        needs organization-scoped venue.manage; room creation needs organization or owning venue management. Editing/review/publication
+        requires exact venue.manage. Membership, event or collaboration authority alone is insufficient. Publication freezes
+        geometry only: no safe-capacity approval, guest projection, reservation or event-plan adoption. Legacy formats
+        are listed as unsupported, never blindly rendered or copied. Typed native input and unknown-field rejection; no-store.
+        Stable commandId plus original body recovers writes after ordinary cache expiry without duplicate effects. Review
+        is fresh and bound to current session/version/contents.'
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/POrganizationId'
+      - name: revisionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Current-authorized result. Command receipts preserve original effects and never overwrite later
+            facts.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/NativeVenueSaveReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NativeVenueSaveBody'
+  /organizations/{organizationId}/layouts/{revisionId}/review:
+    post:
+      tags:
+      - Venue Inventory
+      operationId: reviewVenueLayout
+      summary: Review exact saved geometry and explicit limitations
+      description: 'ADR0082. Actual current session and organization/venue/space-scoped venue.read or venue.manage. Creation
+        needs organization-scoped venue.manage; room creation needs organization or owning venue management. Editing/review/publication
+        requires exact venue.manage. Membership, event or collaboration authority alone is insufficient. Publication freezes
+        geometry only: no safe-capacity approval, guest projection, reservation or event-plan adoption. Legacy formats
+        are listed as unsupported, never blindly rendered or copied. Typed native input and unknown-field rejection; no-store.
+        Stable commandId plus original body recovers writes after ordinary cache expiry without duplicate effects. Review
+        is fresh and bound to current session/version/contents.'
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/POrganizationId'
+      - name: revisionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Current-authorized result. Command receipts preserve original effects and never overwrite later
+            facts.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/NativeVenueReview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NativeVenueReviewBody'
+  /organizations/{organizationId}/layouts/{revisionId}/publish:
+    post:
+      tags:
+      - Venue Inventory
+      operationId: publishVenueLayout
+      summary: Explicitly publish reviewed immutable staff geometry
+      description: 'ADR0082. Actual current session and organization/venue/space-scoped venue.read or venue.manage. Creation
+        needs organization-scoped venue.manage; room creation needs organization or owning venue management. Editing/review/publication
+        requires exact venue.manage. Membership, event or collaboration authority alone is insufficient. Publication freezes
+        geometry only: no safe-capacity approval, guest projection, reservation or event-plan adoption. Legacy formats
+        are listed as unsupported, never blindly rendered or copied. Typed native input and unknown-field rejection; no-store.
+        Stable commandId plus original body recovers writes after ordinary cache expiry without duplicate effects. Review
+        is fresh and bound to current session/version/contents.'
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/POrganizationId'
+      - name: revisionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Current-authorized result. Command receipts preserve original effects and never overwrite later
+            facts.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/NativeVenuePublishReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NativeVenuePublishBody'
   /organizations/{organizationId}/event-setup:
     get:
       tags:
@@ -2801,7 +3413,7 @@ paths:
                         uniqueItems: true
                         items:
                           type: string
-                          enum: [events, event-guests, guest-registry, guest-invitations, inquiries, delivery, campaign, approvals, forms, prices, cancellations, booking-changes, taxes, settings]
+                          enum: [venues, events, event-guests, guest-registry, guest-invitations, inquiries, delivery, campaign, approvals, forms, prices, cancellations, booking-changes, taxes, settings]
         '401': { $ref: '#/components/responses/Unauthorized' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
   "/me/preferences":
@@ -10351,59 +10963,6 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/UnprocessableEntity' }
 
-  "/organizations/{organizationId}/venues":
-    get:
-      tags: ["Venue Inventory"]
-      operationId: listVenues
-      summary: "List organization venues"
-      security: [{ StaffSession: [] }]
-      parameters:
-        - $ref: '#/components/parameters/POrganizationId'
-      responses:
-        '200':
-          description: "Successful response."
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ListEnvelope' }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
-        '410': { $ref: '#/components/responses/Gone' }
-        '412': { $ref: '#/components/responses/PreconditionFailed' }
-        '422': { $ref: '#/components/responses/UnprocessableEntity' }
-        '429': { $ref: '#/components/responses/TooManyRequests' }
-        '500': { $ref: '#/components/responses/InternalServerError' }
-    post:
-      tags: ["Venue Inventory"]
-      operationId: createVenue
-      summary: "Create a venue"
-      security: [{ StaffSession: [], StaffCsrf: [] }]
-      parameters:
-        - $ref: '#/components/parameters/POrganizationId'
-        - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/VenueCreateRequest' }
-      responses:
-        '201':
-          description: "Successful response."
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/DataEnvelope' }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
-        '410': { $ref: '#/components/responses/Gone' }
-        '412': { $ref: '#/components/responses/PreconditionFailed' }
-        '422': { $ref: '#/components/responses/UnprocessableEntity' }
-        '429': { $ref: '#/components/responses/TooManyRequests' }
-        '500': { $ref: '#/components/responses/InternalServerError' }
   "/participations/{participationId}/rsvp-history":
     get:
       tags: ["Invitations and RSVP"]
@@ -12748,6 +13307,724 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    NativeVenuePoint:
+      type: object
+      additionalProperties: false
+      required:
+      - x
+      - y
+      properties:
+        x:
+          type: number
+          minimum: 0
+          maximum: 1000000
+        y:
+          type: number
+          minimum: 0
+          maximum: 1000000
+    NativeVenueRectangle:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - x
+      - y
+      - width
+      - height
+      properties:
+        type:
+          type: string
+          const: rectangle
+        x:
+          type: number
+          minimum: 0
+          maximum: 1000000
+        y:
+          type: number
+          minimum: 0
+          maximum: 1000000
+        width:
+          type: number
+          minimum: 0.001
+          maximum: 1000000
+        height:
+          type: number
+          minimum: 0.001
+          maximum: 1000000
+    NativeVenueEllipse:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - x
+      - y
+      - width
+      - height
+      properties:
+        type:
+          type: string
+          const: ellipse
+        x:
+          type: number
+          minimum: 0
+          maximum: 1000000
+        y:
+          type: number
+          minimum: 0
+          maximum: 1000000
+        width:
+          type: number
+          minimum: 0.001
+          maximum: 1000000
+        height:
+          type: number
+          minimum: 0.001
+          maximum: 1000000
+    NativeVenuePolygon:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - points
+      properties:
+        type:
+          type: string
+          const: polygon
+        points:
+          type: array
+          minItems: 3
+          maxItems: 128
+          items:
+            $ref: '#/components/schemas/NativeVenuePoint'
+    NativeVenuePolyline:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - points
+      properties:
+        type:
+          type: string
+          const: polyline
+        points:
+          type: array
+          minItems: 2
+          maxItems: 128
+          items:
+            $ref: '#/components/schemas/NativeVenuePoint'
+    NativeVenueAnchor:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - x
+      - y
+      properties:
+        type:
+          type: string
+          const: point
+        x:
+          type: number
+          minimum: 0
+          maximum: 1000000
+        y:
+          type: number
+          minimum: 0
+          maximum: 1000000
+    NativeVenueGeometry:
+      oneOf:
+      - $ref: '#/components/schemas/NativeVenueRectangle'
+      - $ref: '#/components/schemas/NativeVenueEllipse'
+      - $ref: '#/components/schemas/NativeVenuePolygon'
+      - $ref: '#/components/schemas/NativeVenuePolyline'
+      - $ref: '#/components/schemas/NativeVenueAnchor'
+      description: Native geometry only, never raw SVG or executable attributes. Rotated bounds must fit inside the logical
+        viewBox. Polygons must be simple, non-degenerate and have distinct vertices.
+    NativeVenueLayer:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - label
+      - visible
+      - locked
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+          minLength: 1
+          maxLength: 120
+        visible:
+          type: boolean
+        locked:
+          type: boolean
+    NativeVenueObject:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - layerId
+      - parentId
+      - kind
+      - featureKind
+      - label
+      - number
+      - color
+      - rotation
+      - locked
+      - geometry
+      properties:
+        id:
+          type: string
+          format: uuid
+        layerId:
+          type: string
+          format: uuid
+        parentId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - space_boundary
+          - region
+          - feature
+          - row
+          - row_segment
+          - table
+          - seat
+          - floor_position
+          - capacity_pool
+          - label
+          - path
+        featureKind:
+          type:
+          - string
+          - 'null'
+          enum:
+          - wall
+          - column
+          - entrance
+          - exit
+          - passage
+          - stage
+          - service
+          - other
+          - null
+          description: Explicit subtype for a feature; null for every other object kind.
+        label:
+          type: string
+          minLength: 1
+          maxLength: 160
+        number:
+          type: string
+          maxLength: 32
+        color:
+          type: string
+          pattern: ^#[a-fA-F0-9]{6}$
+        rotation:
+          type: number
+          minimum: 0
+          maximum: 359.999999
+        locked:
+          type: boolean
+        geometry:
+          $ref: '#/components/schemas/NativeVenueGeometry'
+    NativeVenueCalibration:
+      type: object
+      additionalProperties: false
+      required:
+      - from
+      - to
+      - distanceMillimetres
+      properties:
+        from:
+          $ref: '#/components/schemas/NativeVenuePoint'
+        to:
+          $ref: '#/components/schemas/NativeVenuePoint'
+        distanceMillimetres:
+          type: number
+          minimum: 0.001
+          maximum: 1000000000
+    NativeVenueDocument:
+      type: object
+      additionalProperties: false
+      required:
+      - schemaVersion
+      - viewBox
+      - calibration
+      - layers
+      - objects
+      properties:
+        schemaVersion:
+          type: integer
+          const: 1
+        viewBox:
+          type: object
+          additionalProperties: false
+          required:
+          - width
+          - height
+          properties:
+            width:
+              type: number
+              minimum: 1
+              maximum: 1000000
+            height:
+              type: number
+              minimum: 1
+              maximum: 1000000
+        calibration:
+          anyOf:
+          - $ref: '#/components/schemas/NativeVenueCalibration'
+          - type: 'null'
+        layers:
+          type: array
+          minItems: 1
+          maxItems: 16
+          items:
+            $ref: '#/components/schemas/NativeVenueLayer'
+        objects:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/NativeVenueObject'
+      description: ADR0082 native logical geometry, with optional explicit measured scale. No approved capacity, allocation
+        or public projection. Unique stable IDs, complete acyclic parents and parent-scoped display numbers are server-validated;
+        labels require point geometry and paths require polyline geometry. Control characters and lone Unicode surrogates
+        are rejected.
+    NativeVenueSummary:
+      type: object
+      additionalProperties: false
+      required:
+      - venueId
+      - code
+      - name
+      - timezoneName
+      - canCreateSpace
+      properties:
+        venueId:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        timezoneName:
+          type: string
+        canCreateSpace:
+          type: boolean
+    NativeVenueSpaceSummary:
+      type: object
+      additionalProperties: false
+      required:
+      - spaceId
+      - venueId
+      - code
+      - name
+      - canManage
+      properties:
+        spaceId:
+          type: string
+          format: uuid
+        venueId:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        canManage:
+          type: boolean
+    NativeVenueWorkspace:
+      type: object
+      additionalProperties: false
+      required:
+      - canCreateVenue
+      - defaultTimezone
+      - venues
+      - nextOffset
+      properties:
+        canCreateVenue:
+          type: boolean
+        defaultTimezone:
+          type: string
+        venues:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/NativeVenueSummary'
+        nextOffset:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+    NativeVenueSpacePage:
+      type: object
+      additionalProperties: false
+      required:
+      - venue
+      - spaces
+      - nextOffset
+      properties:
+        venue:
+          $ref: '#/components/schemas/NativeVenueSummary'
+        spaces:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/NativeVenueSpaceSummary'
+        nextOffset:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+    NativeVenueLayoutSummary:
+      type: object
+      additionalProperties: false
+      required:
+      - revisionId
+      - revisionNumber
+      - version
+      - publishedAt
+      - supported
+      - baseRevisionId
+      properties:
+        revisionId:
+          type: string
+          format: uuid
+        revisionNumber:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        version:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+          maximum: 2147483647
+        publishedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        supported:
+          type: boolean
+        baseRevisionId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+    NativeVenueLayoutPage:
+      type: object
+      additionalProperties: false
+      required:
+      - space
+      - layouts
+      - nextOffset
+      properties:
+        space:
+          $ref: '#/components/schemas/NativeVenueSpaceSummary'
+        layouts:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/NativeVenueLayoutSummary'
+        nextOffset:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+    NativeVenueLayout:
+      type: object
+      additionalProperties: false
+      required:
+      - revisionId
+      - revisionNumber
+      - version
+      - publishedAt
+      - supported
+      - baseRevisionId
+      - spaceId
+      - venueId
+      - venueName
+      - spaceName
+      - canManage
+      - document
+      properties:
+        revisionId:
+          type: string
+          format: uuid
+        revisionNumber:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        version:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        publishedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        supported:
+          type: boolean
+          const: true
+        baseRevisionId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        spaceId:
+          type: string
+          format: uuid
+        venueId:
+          type: string
+          format: uuid
+        venueName:
+          type: string
+        spaceName:
+          type: string
+        canManage:
+          type: boolean
+        document:
+          $ref: '#/components/schemas/NativeVenueDocument'
+    NativeVenueCreateBody:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - name
+      - timezoneName
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 2
+          maxLength: 200
+          description: Trimmed server-side; at least two characters after trimming.
+        timezoneName:
+          type: string
+          minLength: 2
+          maxLength: 80
+    NativeVenueCreateReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - venueId
+      - code
+      - name
+      - timezoneName
+      properties:
+        venueId:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        timezoneName:
+          type: string
+    NativeVenueSpaceCreateBody:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - name
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 2
+          maxLength: 200
+          description: Trimmed server-side; at least two characters after trimming.
+    NativeVenueSpaceCreateReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - spaceId
+      - venueId
+      - code
+      - name
+      properties:
+        spaceId:
+          type: string
+          format: uuid
+        venueId:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+    NativeVenueStartBody:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - sourceRevisionId
+      - expectedSourceVersion
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        sourceRevisionId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        expectedSourceVersion:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+          maximum: 2147483647
+    NativeVenueSaveBody:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - expectedVersion
+      - document
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        expectedVersion:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        document:
+          $ref: '#/components/schemas/NativeVenueDocument'
+    NativeVenueSaveReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - revisionId
+      - revisionNumber
+      - version
+      properties:
+        revisionId:
+          type: string
+          format: uuid
+        revisionNumber:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        version:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+    NativeVenueReviewBody:
+      type: object
+      additionalProperties: false
+      required:
+      - expectedVersion
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+    NativeVenueReview:
+      type: object
+      additionalProperties: false
+      required:
+      - revisionId
+      - version
+      - reviewId
+      - fingerprint
+      - venueName
+      - spaceName
+      - document
+      - warnings
+      properties:
+        revisionId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        reviewId:
+          type: string
+          format: uuid
+        fingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        venueName:
+          type: string
+        spaceName:
+          type: string
+        document:
+          $ref: '#/components/schemas/NativeVenueDocument'
+        warnings:
+          type: array
+          items:
+            type: string
+            enum:
+            - CAPACITY_NOT_APPROVED_BY_LAYOUT
+            - EVENT_PLANS_UNCHANGED
+            - STAFF_GEOMETRY_ONLY
+            - UNCALIBRATED_LOGICAL_COORDINATES
+            - EMPTY_LAYOUT
+            - NO_ENTRANCE_MARKED
+    NativeVenuePublishBody:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - expectedVersion
+      - reviewId
+      - fingerprint
+      - confirmed
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        expectedVersion:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        reviewId:
+          type: string
+          format: uuid
+        fingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        confirmed:
+          type: boolean
+          const: true
+    NativeVenuePublishReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - revisionId
+      - revisionNumber
+      - publishedAt
+      - contentHash
+      properties:
+        revisionId:
+          type: string
+          format: uuid
+        revisionNumber:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        publishedAt:
+          type: string
+          format: date-time
+        contentHash:
+          type: string
+          pattern: ^[a-f0-9]{64}$
     EventSetupInput:
       type: object
       additionalProperties: false

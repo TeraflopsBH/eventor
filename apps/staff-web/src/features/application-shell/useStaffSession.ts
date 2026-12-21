@@ -3,7 +3,7 @@ import { computed, reactive, ref, type Ref } from "vue";
 import { ApiError, type Principal } from "../../api";
 import { formatApiError } from "../../i18n/api-errors";
 
-export type StaffTab = "delivery" | "campaign" | "inquiries" | "approvals" | "prices" | "cancellations"
+export type StaffTab = "venues" | "delivery" | "campaign" | "inquiries" | "approvals" | "prices" | "cancellations"
   | "booking-changes" | "taxes" | "forms" | "guest-invitations" | "guest-registry" | "event-guests" | "events" | "settings";
 
 interface StaffSessionDependencies {

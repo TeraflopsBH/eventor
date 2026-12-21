@@ -374,3 +374,17 @@ node apps/api/scripts/event-setup-isolated.mjs --synthetic-only --fresh-database
 ```
 
 Preservation exercises both a populated donor clone upgraded to263 and an independently fresh seeded263 predecessor before applying264, comparing original data and security/schema identities. The complete runner uses a new empty database with --fresh-database, migrates/seeds it, then exercises native SQL, actual HTTP, observed contention and both pinned browsers. Without --fresh-database it requires an idle synthetic donor and clones that donor. --browser uses the existing pinned Playwright Docker tooling, not a product runtime dependency. Run each suite sequentially, keep API/web builds unchanged during acceptance, and inspect ignored `.eventor-dev/event-setup` logs on failure. Optional browser omission grants no browser credit. Temporary services are trap/finalizer-stopped; this does not start an owner preview. Never use private or production source data.
+
+## Native venue editing and reviewed publication (#105)
+
+Build API and staff web before acceptance. Configure the same synthetic role URLs as the setup runner and keep18180/4173 idle. Run sequentially:
+
+```bash
+node apps/api/scripts/venue-layout-preservation.mjs --synthetic-only
+node apps/api/scripts/venue-layout-preservation.mjs --synthetic-only --fresh-predecessor
+node apps/api/scripts/venue-layout-isolated.mjs --synthetic-only --fresh-database --browser
+```
+
+Preservation compares both a donor clone upgraded to264 and a fresh seeded264 predecessor against265, including old data, routine identities, ownership, RLS and effective privileges. Only the declared seven venue/spatial runtime DML removals are allowed. The workflow runner owns a random database, seeds synthetic data and exercises native SQL, actual HTTP, observed session/grant expiry, competing saves/publications, final rollback and both pinned browsers. It stops its temporary services and removes only its owned database. Private logs remain under `.eventor-dev/venue-layout`; optional synthetic screenshots must stay under `.eventor-dev/captures`. No owner preview or source upload is started.
+
+The older publication-trigger race uses controlled schema-owner mutations after265 removes direct runtime layout DML; its observer uses the same login to inspect the actual wait. Runtime read assertions remain unchanged. Separate native command contention exercises actual application authority. No monitoring grant or trigger assertion is weakened.

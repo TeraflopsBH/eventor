@@ -426,6 +426,12 @@ jobs:
       - name: Verify complete private resumable event setup with expiry rollback and both browsers
         run: node apps/api/scripts/event-setup-isolated.mjs --synthetic-only --fresh-database --browser
 
+      - name: Preserve populated schema264 through reviewed native venue layouts
+        run: node apps/api/scripts/venue-layout-preservation.mjs --synthetic-only --fresh-predecessor
+
+      - name: Verify native venue editing, reviewed publication, contention and both browsers
+        run: node apps/api/scripts/venue-layout-isolated.mjs --synthetic-only --fresh-database --browser
+
       - name: Start the built staff web preview for guest browser acceptance
         working-directory: apps/staff-web
         run: |

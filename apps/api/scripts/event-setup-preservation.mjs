@@ -44,7 +44,11 @@ try{
  $fixture$`);await clone.query('COMMIT');
  const oldRoutines=await routines(),oldTables=await tables(),oldColumns=await columns(),oldConstraints=await constraints(),before=await data(oldTables);
  const oldNames=new Set(oldTables.map(t=>t.relname)),ledger=(await clone.query('SELECT * FROM eogp.schema_migrations ORDER BY version')).rows;assert.equal(ledger.at(-1).version,'000263');
- await migrate();
+ // Preserve this exact migration boundary even after newer migrations are added.
+ const targetFiles=(await readdir('database/migrations')).filter(file=>/^000264_.*\.sql$/.test(file));
+ assert.equal(targetFiles.length,1,'Expected one exact forward migration');
+ await symlink(process.cwd()+'/database/migrations/'+targetFiles[0],folder+'/'+targetFiles[0]);
+ await migrate(folder);
  const nextRoutines=await routines();for(const old of oldRoutines)assert.deepEqual(nextRoutines.find(item=>item.oid===old.oid),old,`Existing routine changed: ${old.proname}`);
  const added=nextRoutines.filter(item=>!oldRoutines.some(old=>old.oid===item.oid));
  assert.deepEqual(added.map(item=>item.proname).sort(),['apply_event_setup','assert_event_setup_authority','assert_event_setup_final','discard_event_setup','read_event_setup','review_event_setup','save_event_setup','set_event_setup_preference','validate_event_setup_input']);

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+: "${MIGRATOR_URL:?Set MIGRATOR_URL to the eventor_migrator PostgreSQL connection string}"
 : "${DATABASE_URL_RUNTIME:?Set DATABASE_URL_RUNTIME to the eventor_runtime PostgreSQL connection string}"
 command -v psql >/dev/null 2>&1 || { echo "psql is required" >&2; exit 127; }
 
@@ -33,8 +34,12 @@ trap cleanup EXIT
 
 # Use an existing space from the committed tenant-isolation fixture, but create
 # a separate draft revision so this race test is isolated and repeatable.
-psql "$DATABASE_URL_RUNTIME" -X -v ON_ERROR_STOP=1 -qAt <<SQL
+# SQL265 removes direct runtime layout writes. These controlled owner mutations
+# exercise the original parent/child trigger race; application command authority
+# and competing runtime writers are covered by venue-layout-contention-smoke.
+psql "$MIGRATOR_URL" -X -v ON_ERROR_STOP=1 -qAt <<SQL
 BEGIN;
+SET LOCAL ROLE eventor_owner;
 SET LOCAL app.organization_id TO '$ORG';
 INSERT INTO eogp.venue_space_revisions
   (id, organization_id, venue_space_id, revision_number,
@@ -51,7 +56,7 @@ SQL
 # A named pipe lets the controller release it only after the child INSERT is
 # observed waiting on the parent's row lock.
 mkfifo "$TMP_DIR/publisher.fifo"
-PGAPPNAME=ci_revision_publisher psql "$DATABASE_URL_RUNTIME" \
+PGAPPNAME=ci_revision_publisher psql "$MIGRATOR_URL" \
   -X -v ON_ERROR_STOP=1 -qAt \
   <"$TMP_DIR/publisher.fifo" >"$TMP_DIR/publisher.log" 2>&1 &
 PUBLISHER_PID=$!
@@ -60,6 +65,7 @@ PUBLISHER_PIPE_OPEN=1
 
 cat >&3 <<SQL
 BEGIN;
+SET LOCAL ROLE eventor_owner;
 SET LOCAL app.organization_id TO '$ORG';
 UPDATE eogp.venue_space_revisions
    SET published_at = clock_timestamp()
@@ -87,9 +93,10 @@ if [[ "$ready" -ne 1 ]]; then
   exit 1
 fi
 
-PGAPPNAME=ci_revision_child_insert psql "$DATABASE_URL_RUNTIME" \
+PGAPPNAME=ci_revision_child_insert psql "$MIGRATOR_URL" \
   -X -v ON_ERROR_STOP=1 -qAt >"$TMP_DIR/child.log" 2>&1 <<SQL &
 BEGIN;
+SET LOCAL ROLE eventor_owner;
 SET LOCAL app.organization_id TO '$ORG';
 INSERT INTO eogp.spatial_layers
   (id, organization_id, venue_space_revision_id, code, label, layer_kind)
@@ -100,9 +107,11 @@ COMMIT;
 SQL
 CHILD_PID=$!
 
+# Observe through the same login as the controlled writers; runtime cannot inspect
+# another login's pg_stat_activity state. No monitoring grants are added.
 blocked=0
 for _ in $(seq 1 100); do
-  waiting="$(psql "$DATABASE_URL_RUNTIME" -X -qAt -v ON_ERROR_STOP=1 -c "
+  waiting="$(psql "$MIGRATOR_URL" -X -qAt -v ON_ERROR_STOP=1 -c "
     SELECT EXISTS (
       SELECT 1
         FROM pg_stat_activity
