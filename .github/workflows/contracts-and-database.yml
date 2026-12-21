@@ -432,6 +432,12 @@ jobs:
       - name: Verify native venue editing, reviewed publication, contention and both browsers
         run: node apps/api/scripts/venue-layout-isolated.mjs --synthetic-only --fresh-database --browser
 
+      - name: Preserve populated schema265 through explicit layout capacity
+        run: node apps/api/scripts/venue-capacity-preservation.mjs --synthetic-only --fresh-predecessor
+
+      - name: Verify explicit capacity confirmation, retained recovery, contention and both browsers
+        run: node apps/api/scripts/venue-layout-isolated.mjs --synthetic-only --fresh-database --capacity --browser
+
       - name: Start the built staff web preview for guest browser acceptance
         working-directory: apps/staff-web
         run: |

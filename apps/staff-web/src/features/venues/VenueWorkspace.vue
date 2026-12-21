@@ -5,6 +5,7 @@ import {api,ApiError,type VenueEditorWorkspace,type VenueEditorSpacePage,type Ve
 import {formatApiError} from '../../i18n/api-errors';
 import {formatDateTime} from '../../i18n/format';
 import NativePlanEditor from './NativePlanEditor.vue';
+import VenueCapacityPanel from './VenueCapacityPanel.vue';
 const props=defineProps<{organizationId:string}>();
 const {t,locale}=useI18n();
 const workspace=ref<VenueEditorWorkspace|null>(null),spaces=ref<VenueEditorSpacePage|null>(null),layouts=ref<VenueLayoutPage|null>(null);
@@ -14,6 +15,7 @@ const running=ref(false),error=ref(''),notice=ref(''),review=ref<VenueLayoutRevi
 const venueForm=ref(false),roomForm=ref(false),venueName=ref(''),timezone=ref(''),roomName=ref('');
 const heading=ref<HTMLElement|null>(null),reviewHeading=ref<HTMLElement|null>(null);
 const editorRef=ref<InstanceType<typeof NativePlanEditor>|null>(null);
+const capacityRef=ref<InstanceType<typeof VenueCapacityPanel>|null>(null);
 type Scope={organization:string;generation:number};
 type Pending={kind:string;run:(scope:Scope)=>Promise<void>};
 const pending=ref<Pending|null>(null);
@@ -34,8 +36,10 @@ function clearPrivate():void{
  venueOffset.value=0;spaceOffset.value=0;layoutOffset.value=0;notice.value='';error.value='';running.value=false;
 }
 function requestLeave():boolean{
+ if(capacityRef.value&&!capacityRef.value.requestLeave())return false;
  return !(localAnswers.value||pending.value)||window.confirm(t(pending.value?'nativeVenue.leaveUncertain':'nativeVenue.leave'));
 }
+function capacityAccessLost(message:string):void{clearPrivate();error.value=message;}
 defineExpose({requestLeave});
 async function perform(operation:(s:Scope)=>Promise<void>):Promise<void>{
  if(running.value)return;const s={organization:props.organizationId,generation:++generation};running.value=true;error.value='';notice.value='';
@@ -187,6 +191,7 @@ onBeforeUnmount(()=>{active=false;window.removeEventListener('beforeunload',befo
    <p v-if="dirty" role="status">{{t('nativeVenue.unsaved')}}</p>
    <div class="toolbar workspace-controls"><button v-if="editable" type="button" class="button button-primary" :disabled="frozen" @click="save">{{t('nativeVenue.save')}}</button><button type="button" class="button button-secondary" :disabled="frozen" @click="reload">{{t('nativeVenue.reload')}}</button><button v-if="editable" type="button" class="button button-primary" :disabled="frozen||dirty" @click="reviewSaved">{{t('nativeVenue.review')}}</button><button v-if="current.canManage" type="button" class="button button-secondary" :disabled="frozen" @click="start(true)">{{t('nativeVenue.copyRevision')}}</button><button type="button" class="button button-secondary" :disabled="frozen" @click="print">{{t('nativeVenue.print')}}</button></div>
    <NativePlanEditor ref="editorRef" :key="current.revisionId+':'+editorGeneration" :model-value="document" :disabled="frozen" :readonly="!editable" @update:model-value="edit" />
+   <VenueCapacityPanel v-if="current.publishedAt" ref="capacityRef" :key="current.revisionId+':capacity:'+editorGeneration" :organization-id="organizationId" :layout="current" :timezone="zone" @access-lost="capacityAccessLost" />
   </template>
   <section v-if="review" class="layout-review workspace-controls" :aria-label="t('nativeVenue.reviewTitle')"><h3 ref="reviewHeading" tabindex="-1">{{t('nativeVenue.reviewTitle')}}</h3><p>{{review.venueName}} / {{review.spaceName}} · {{t('nativeVenue.draftVersion',{version:review.version})}} · {{t('nativeVenue.objectsCount',{count:review.document.objects.length})}}</p><ul><li v-for="warning in review.warnings" :key="warning">{{t('nativeVenue.warnings.'+warning)}}</li></ul><label class="check"><input v-model="acknowledged" type="checkbox" :disabled="frozen">{{t('nativeVenue.acknowledge')}}</label><button type="button" class="button button-primary" :disabled="frozen||!acknowledged||dirty" @click="publish">{{t('nativeVenue.publish')}}</button></section>
   <p v-if="receipt" role="status">{{t('nativeVenue.originalPublication',{number:receipt.revisionNumber,date:date(receipt.publishedAt)})}}</p>

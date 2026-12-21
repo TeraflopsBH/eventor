@@ -41,6 +41,16 @@ for(const [index,engine] of [chromium,firefox].entries()){
   const login=await context.request.post(base+'/api/auth/session',{headers:{origin:base},data:{email:fixture.email,password:'CI-only-password-2026'}});assert.equal(login.status(),200);
   const csrf=(await login.json()).data.csrfToken;assert.equal((await context.request.patch(base+'/api/me/preferences',{headers:{origin:base,'x-csrf-token':csrf},data:{locale:'en'}})).status(),200);
   page.on('pageerror',error=>errors.push(error.message));page.setDefaultTimeout(15000);
+  const publicationReads=[];
+  page.on('response',response=>{
+   if(new URL(response.url()).pathname!==`/api/booking-offers/${fixture.offerId}/amendment-issue-review`)return;
+   const observation={status:response.status()};publicationReads.push(observation);
+   void response.json().then(body=>Object.assign(observation,{
+    expectedRecipient:body.data?.recipient?.displayName==='Synthetic recorded publication recipient',
+    expectedOffer:body.data?.reviewContext?.offerId===fixture.offerId,
+    code:body.code??body.error?.code??null,
+   })).catch(()=>{});
+  });
   const open=async()=>{
    await page.goto(base);await page.getByRole('button',{name:'Booking changes',exact:true}).click();
    const panel=page.locator('section[aria-labelledby="booking-disruption-heading"]');await panel.getByLabel('Booking reference search',{exact:true}).fill(fixture.bookingCode);await panel.getByRole('button',{name:'Search',exact:true}).click();await panel.getByLabel('Booking',{exact:true}).selectOption(fixture.bookingId);
@@ -48,8 +58,47 @@ for(const [index,engine] of [chromium,firefox].entries()){
    await date.locator('ol.booking-date-history > li').first().getByRole('button',{name:'Review an amendment proposal',exact:true}).click();await date.getByRole('button',{name:'Open proposal draft',exact:true}).click();
    return date.locator('.amendment-agreement');
   };
-  let panel=await open();await panel.getByRole('button',{name:'Review customer publication',exact:true}).click();
-  await panel.getByText('Synthetic recorded publication recipient',{exact:false}).waitFor();
+  // Deliver a real source response only after a staff member has focused an
+  // already-visible control. Initial reads must not steal that focus or expose
+  // an actionable publication control while the editor is still settling.
+  const sourcePath=`**/api/bookings/${fixture.bookingId}/commercial-source`;
+  let releaseSource;const sourceGate=new Promise(resolve=>releaseSource=resolve);
+  await page.route(sourcePath,async route=>{
+   const response=await route.fetch();assert.equal(response.status(),200);
+   await page.evaluate(()=>{window.__eventorAmendmentSourceHeld=true;});
+   await sourceGate;await route.fulfill({response});
+  });
+  let panel;
+  try{
+   panel=await open();await page.waitForFunction(()=>window.__eventorAmendmentSourceHeld===true);
+   const reviewButton=panel.getByRole('button',{name:'Review customer publication',exact:true});await reviewButton.waitFor();
+   const disabledDuringInitialSource=await reviewButton.isDisabled();
+   const focused=page.locator('.booking-draft-editor').getByRole('button',{name:'Close',exact:true});await focused.focus();
+   releaseSource();await page.locator('.booking-date-change .amendment-commercial-review[aria-busy="false"]').waitFor();
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   const preservedStaffFocus=await focused.evaluate(element=>element===document.activeElement);
+   assert.deepEqual({disabledDuringInitialSource,preservedStaffFocus},{disabledDuringInitialSource:true,preservedStaffFocus:true},'initial source delivery exposed premature publication or stole staff focus');
+  }finally{releaseSource();await page.unroute(sourcePath);}
+  const reviewStarted=Date.now();
+  try{
+   const [response]=await Promise.all([
+    page.waitForResponse(value=>new URL(value.url()).pathname===`/api/booking-offers/${fixture.offerId}/amendment-issue-review`&&value.request().method()==='GET'),
+    panel.getByRole('button',{name:'Review customer publication',exact:true}).click(),
+   ]);
+   assert.equal(response.status(),200,'publication review did not return its current authorized context');
+   const data=(await response.json()).data;
+   assert.equal(data?.recipient?.displayName,'Synthetic recorded publication recipient');
+   assert.equal(data?.reviewContext?.offerId,fixture.offerId);
+   await panel.getByText('Synthetic recorded publication recipient',{exact:false}).waitFor({timeout:Math.max(1,15000-(Date.now()-reviewStarted))});
+  }
+  catch(failure){
+   const attached=await panel.count();
+   console.error(JSON.stringify({engine:engine.name(),stage:'staff publication recipient',publicationReads,
+    alerts:await page.locator('section[aria-labelledby="booking-disruption-heading"]').getByRole('alert').allTextContents(),busy:attached?await panel.getAttribute('aria-busy'):null,
+    publicationButtons:await panel.getByRole('button',{name:'Publish customer link',exact:true}).count(),
+    pageErrors:errors}));
+   throw failure;
+  }
   const publish=panel.getByRole('button',{name:'Publish customer link',exact:true});assert.equal(await publish.isDisabled(),true);assert.equal(await panel.getByRole('checkbox').isChecked(),false);await panel.getByRole('checkbox').check();
   const attempts=[];let lost=false;await page.route(`**/api/booking-offers/${fixture.offerId}/amendment-issue`,async route=>{
    const request=route.request();attempts.push({body:request.postData(),key:request.headers()['idempotency-key']});
