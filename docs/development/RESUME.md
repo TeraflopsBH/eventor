@@ -1,4 +1,4 @@
-# Development resume —2026-12-20
+# Development resume —2026-12-21
 
 **Account transfer:** start with [ACCOUNT_HANDOVER](ACCOUNT_HANDOVER.md). The owner resumed development after transfer; current PROJECT_STATE supersedes the historical pause and pending checks. Finish any actual in-flight integration before continuing the next complete workflow. The handover contains the self-contained first prompt and private recovery instructions.
 
@@ -15,3 +15,5 @@ Existing authorization covers development, tests, PRs and verified squash merges
 Personal setup is now locally complete on the active branch, including both browser engines and observed expiry rollback. Reconcile unpublished files, current CI and PROJECT_STATE before integration; do not replay PR330 or treat local acceptance as post-merge credit. Private `.eventor-dev/AES_SETUP_CHECKPOINT.md` records exact logs and unfinished gates.
 
 **Superseding checkpoint —2026-12-20:** PR335 setup is fully integrated and verified through all five exact/actual post checks, complete tree equality and fresh durable receipt. PROJECT_STATE owns the SHA. Active codex/venue-layout-editor starts at that verified actual main for #105 native editing/revisions/review/publication. Owner approved existing venue.manage for reviewed geometry publication, venue.read read-only, no capacity approval or event adoption implied (ADR0082). SQL1–264 frozen,265+ only. Do not replay PR330/335. Preserve all104/112 obligations; preview off.
+
+**Active native-layout checkpoint —2026-12-21:** Continue codex/venue-layout-editor without replaying335. Venue/room creation, native SVG/numeric editing, saved revision resume, actual-session review and explicit immutable publication are implemented locally. Preservation and observed contention pass; consult PROJECT_STATE and ignored VENUE_LAYOUT_CHECKPOINT for final fresh-core/browser/integration results. SQL265 remains unpublished until the normal gates complete. Existing venue.manage publication policy is approved; no capacity approval or event adoption follows. Keep preview off and preserve donor, recovery package and stashes.

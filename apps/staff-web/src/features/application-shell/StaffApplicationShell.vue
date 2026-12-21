@@ -28,6 +28,7 @@ const {
 } = props.workspace;
 const canOpen = (tab: StaffTab) => props.workspace.workspaces.value.includes(tab);
 const sectionKeys: Record<StaffTab,string> = {
+  venues:"venues",
   delivery:"delivery",campaign:"campaigns",inquiries:"inquiries",approvals:"approvals",prices:"prices",
   cancellations:"cancellations",taxes:"taxes",forms:"bookingForms",events:"events",settings:"settings",
   "booking-changes":"bookingChanges","event-guests":"eventGuests","guest-registry":"guestRegistry","guest-invitations":"guestInvitations",
@@ -105,6 +106,7 @@ const selectedLocale = computed({
       </section>
 
       <nav v-if="!focusedView" class="tabs" :aria-label="$t('app.workspaceSections')">
+        <button v-if="canOpen('venues')" :disabled="busy" :class="{ active: activeTab === 'venues' }" @click="activeTab = 'venues'">{{ $t("navigation.venues") }}</button>
         <button v-if="canOpen('campaign')" :disabled="busy" :class="{ active: activeTab === 'campaign' }" @click="activeTab = 'campaign'">{{ $t("navigation.campaigns") }}</button>
         <button v-if="canOpen('event-guests')" :disabled="busy" :class="{ active: activeTab === 'event-guests' }" @click="activeTab = 'event-guests'">{{ $t("navigation.eventGuests") }}</button>
         <button v-if="canOpen('guest-registry')" :disabled="busy" :class="{ active: activeTab === 'guest-registry' }" @click="activeTab = 'guest-registry'">{{ $t("navigation.guestRegistry") }}</button>

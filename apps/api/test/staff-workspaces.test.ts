@@ -2,6 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { availableStaffCapabilities, availableStaffWorkspaces } from "../src/staff-workspaces.js";
 
+test('venue navigation requires existing venue authority in an owning scope',()=>{
+ for(const permission_code of ['venue.read','venue.manage']){
+  for(const scope_kind of ['organization','venue','space'])assert.deepEqual(availableStaffWorkspaces([{permission_code,scope_kind}]),['venues','settings']);
+  for(const scope_kind of ['event','booking','task'])assert.deepEqual(availableStaffWorkspaces([{permission_code,scope_kind}]),['settings']);
+ }
+});
+
 test("event-scoped staff can reach their roster without organization Registry/configuration", () => {
   assert.deepEqual(availableStaffWorkspaces([{permission_code:"guest.manage",scope_kind:"event"}]),["event-guests","settings"]);
 });
