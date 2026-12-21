@@ -42,6 +42,202 @@ tags:
   - name: Jobs
   - name: Audit
 paths:
+  /organizations/{organizationId}/layouts/{revisionId}/capacity:
+    get:
+      tags:
+      - Venue Inventory
+      operationId: readVenueCapacity
+      summary: Read current or historical explicit layout capacity
+      description: ADR0083. Current actual staff session and scoped venue authority. venue.read permits reading; venue.manage
+        is required for review, confirmation and retained command recovery. Only an exact published supported native plan
+        is eligible. Current confirmation ID prevents overwrites; review binds current session, source hash and complete
+        explicit document. Corrections append a new capacity version, preserving original evidence/reviewer/time. Exact
+        stable command recovery survives cache expiry and later corrections without changing the latest capacity. New geometry
+        requires fresh confirmation. No inferred capacity, physical inventory creation, booking mutation, event adoption,
+        assignment or guest map publication. Private no-store.
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/POrganizationId'
+      - name: revisionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: confirmationId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          default: 0
+      responses:
+        '200':
+          description: Authorized capacity result; retained command receipts describe original effects.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/VenueCapacityWorkspace'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/layouts/{revisionId}/capacity/review:
+    post:
+      tags:
+      - Venue Inventory
+      operationId: reviewVenueCapacity
+      summary: Review exact capacity evidence and overlap choices
+      description: ADR0083. Current actual staff session and scoped venue authority. venue.read permits reading; venue.manage
+        is required for review, confirmation and retained command recovery. Only an exact published supported native plan
+        is eligible. Current confirmation ID prevents overwrites; review binds current session, source hash and complete
+        explicit document. Corrections append a new capacity version, preserving original evidence/reviewer/time. Exact
+        stable command recovery survives cache expiry and later corrections without changing the latest capacity. New geometry
+        requires fresh confirmation. No inferred capacity, physical inventory creation, booking mutation, event adoption,
+        assignment or guest map publication. Private no-store.
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/POrganizationId'
+      - name: revisionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Authorized capacity result; retained command receipts describe original effects.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/VenueCapacityReview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VenueCapacityReviewBody'
+  /organizations/{organizationId}/layouts/{revisionId}/capacity/confirm:
+    post:
+      tags:
+      - Venue Inventory
+      operationId: confirmVenueCapacity
+      summary: Explicitly record a versioned capacity judgment
+      description: ADR0083. Current actual staff session and scoped venue authority. venue.read permits reading; venue.manage
+        is required for review, confirmation and retained command recovery. Only an exact published supported native plan
+        is eligible. Current confirmation ID prevents overwrites; review binds current session, source hash and complete
+        explicit document. Corrections append a new capacity version, preserving original evidence/reviewer/time. Exact
+        stable command recovery survives cache expiry and later corrections without changing the latest capacity. New geometry
+        requires fresh confirmation. No inferred capacity, physical inventory creation, booking mutation, event adoption,
+        assignment or guest map publication. Private no-store.
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/POrganizationId'
+      - name: revisionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Authorized capacity result; retained command receipts describe original effects.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/VenueCapacityReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VenueCapacityConfirmBody'
   /organizations/{organizationId}/venues:
     get:
       tags:
@@ -13307,6 +13503,260 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    VenueCapacityLimit:
+      type: object
+      additionalProperties: false
+      required:
+      - objectId
+      - capacity
+      - includedInObjectId
+      properties:
+        objectId:
+          type: string
+          format: uuid
+        capacity:
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        includedInObjectId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+    VenueCapacityDocument:
+      type: object
+      additionalProperties: false
+      required:
+      - schemaVersion
+      - overallCapacity
+      - sourceReference
+      - overlapTreatment
+      - limits
+      properties:
+        schemaVersion:
+          type: integer
+          const: 1
+        overallCapacity:
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        sourceReference:
+          type: string
+          minLength: 2
+          maxLength: 2000
+        overlapTreatment:
+          type: string
+          minLength: 2
+          maxLength: 2000
+        limits:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/VenueCapacityLimit'
+      description: Explicit venue judgment for one exact published native layout. Overall and included-object counts are
+        ceilings, never inferred sums of labels, areas or drawn positions. Inclusion is acyclic and references explicit eligible
+        object limits; individual seats/floor positions require explicit capacity1 approval. Source evidence and overlap
+        treatment are mandatory; no booking inventory or reservation is changed.
+    VenueCapacityReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - confirmationId
+      - revisionId
+      - capacityVersion
+      - confirmedAt
+      - confirmedByMembershipId
+      - confirmedByName
+      - sourceHash
+      - capacityHash
+      properties:
+        confirmationId:
+          type: string
+          format: uuid
+        revisionId:
+          type: string
+          format: uuid
+        capacityVersion:
+          type: integer
+          minimum: 1
+        confirmedAt:
+          type: string
+          format: date-time
+        confirmedByMembershipId:
+          type: string
+          format: uuid
+        confirmedByName:
+          type: string
+        sourceHash:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        capacityHash:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+    VenueCapacityConfirmation:
+      type: object
+      additionalProperties: false
+      required:
+      - confirmationId
+      - revisionId
+      - capacityVersion
+      - confirmedAt
+      - confirmedByMembershipId
+      - confirmedByName
+      - sourceHash
+      - capacityHash
+      - document
+      - previousConfirmationId
+      properties:
+        confirmationId:
+          type: string
+          format: uuid
+        revisionId:
+          type: string
+          format: uuid
+        capacityVersion:
+          type: integer
+          minimum: 1
+        confirmedAt:
+          type: string
+          format: date-time
+        confirmedByMembershipId:
+          type: string
+          format: uuid
+        confirmedByName:
+          type: string
+        sourceHash:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        capacityHash:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        document:
+          $ref: '#/components/schemas/VenueCapacityDocument'
+        previousConfirmationId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+    VenueCapacityWorkspace:
+      type: object
+      additionalProperties: false
+      required:
+      - revisionId
+      - sourceHash
+      - currentConfirmationId
+      - selected
+      - history
+      - nextOffset
+      - canManage
+      properties:
+        revisionId:
+          type: string
+          format: uuid
+        sourceHash:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        currentConfirmationId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        selected:
+          anyOf:
+          - $ref: '#/components/schemas/VenueCapacityConfirmation'
+          - type: 'null'
+        history:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/VenueCapacityReceipt'
+        nextOffset:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+        canManage:
+          type: boolean
+    VenueCapacityReviewBody:
+      type: object
+      additionalProperties: false
+      required:
+      - expectedConfirmationId
+      - document
+      properties:
+        expectedConfirmationId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        document:
+          $ref: '#/components/schemas/VenueCapacityDocument'
+    VenueCapacityReview:
+      type: object
+      additionalProperties: false
+      required:
+      - expectedConfirmationId
+      - document
+      - reviewId
+      - fingerprint
+      - revisionId
+      - sourceHash
+      - venueName
+      - spaceName
+      properties:
+        expectedConfirmationId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        document:
+          $ref: '#/components/schemas/VenueCapacityDocument'
+        reviewId:
+          type: string
+          format: uuid
+        fingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        revisionId:
+          type: string
+          format: uuid
+        sourceHash:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        venueName:
+          type: string
+        spaceName:
+          type: string
+    VenueCapacityConfirmBody:
+      type: object
+      additionalProperties: false
+      required:
+      - expectedConfirmationId
+      - document
+      - commandId
+      - reviewId
+      - fingerprint
+      - confirmed
+      properties:
+        expectedConfirmationId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        document:
+          $ref: '#/components/schemas/VenueCapacityDocument'
+        commandId:
+          type: string
+          format: uuid
+        reviewId:
+          type: string
+          format: uuid
+        fingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        confirmed:
+          type: boolean
+          const: true
     NativeVenuePoint:
       type: object
       additionalProperties: false

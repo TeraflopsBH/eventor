@@ -7,11 +7,14 @@ import pg from 'pg';
 import argon2 from 'argon2';
 import {runVenueLayoutHttpScenario} from './venue-layout-http-smoke.mjs';
 import {runVenueLayoutContention} from './venue-layout-contention-smoke.mjs';
+import {runVenueCapacityHttpScenario} from './venue-capacity-http-smoke.mjs';
+import {runVenueCapacityContention} from './venue-capacity-contention-smoke.mjs';
 
 assert.ok(process.argv.includes('--synthetic-only'),'Explicitly select an idle synthetic donor and pass --synthetic-only');
 const required=key=>{assert.ok(process.env[key],`Missing ${key}`);return process.env[key];};
 const donor=required('MIGRATOR_URL').split('/').at(-1);assert.match(donor,/^eventor(?:_[a-z0-9_]+)?$/);
-const database='eventor_venue_layout_'+randomBytes(8).toString('hex'),env={...process.env},directory='.eventor-dev/venue-layout';mkdirSync(directory,{recursive:true});
+const capacityMode=process.argv.includes('--capacity');
+const database=(capacityMode?'eventor_venue_capacity_':'eventor_venue_layout_')+randomBytes(8).toString('hex'),env={...process.env},directory=capacityMode?'.eventor-dev/venue-capacity':'.eventor-dev/venue-layout';mkdirSync(directory,{recursive:true});
 for(const key of ['ADMIN_URL','MIGRATOR_URL','AUTH_URL','WORKER_URL'])env[key]=required(key).replace(/\/[^/]*$/,'/'+database);
 const runtime=process.env.RUNTIME_URL??required('DATABASE_URL_RUNTIME');env.RUNTIME_URL=runtime.replace(/\/[^/]*$/,'/'+database);
 env.DATABASE_URL_RUNTIME=env.RUNTIME_URL;env.DATABASE_URL=env.MIGRATOR_URL;env.EVENTOR_RUNTIME_DATABASE_URL=env.RUNTIME_URL;env.EVENTOR_AUTH_DATABASE_URL=env.AUTH_URL;
@@ -39,6 +42,7 @@ try{
  await admin.query(fresh?`CREATE DATABASE "${database}" OWNER eventor_owner`:`CREATE DATABASE "${database}" TEMPLATE "${donor}" OWNER eventor_owner`);created=true;
  await run('bash',['scripts/db/migrate.sh']);
  await run('psql',[env.ADMIN_URL,'-X','-q','-v','ON_ERROR_STOP=1','-f','tests/database/venue_layout_runtime_smoke.sql']);
+ if(capacityMode)await run('psql',[env.ADMIN_URL,'-X','-q','-v','ON_ERROR_STOP=1','-f','tests/database/venue_capacity_runtime_smoke.sql']);
  owner=new pg.Client({connectionString:env.ADMIN_URL});await owner.connect();
  const fixture={kind:'eventor-native-layout-owned-v1',org:randomUUID(),otherOrg:randomUUID(),origin:'http://localhost:4173'};
  const tag=randomBytes(6).toString('hex'),password=await argon2.hash('CI-only-password-2026',{type:argon2.argon2id});
@@ -60,9 +64,10 @@ try{
  const api=service(process.execPath,['apps/api/dist/src/main.js'],'api');await ready(api,'http://127.0.0.1:18180/auth/session');
  const web=service(process.execPath,['apps/staff-web/node_modules/vite/bin/vite.js','preview','apps/staff-web','--host','127.0.0.1','--port','4173','--strictPort'],'web');await ready(web,'http://localhost:4173/api/auth/session');
  await runVenueLayoutHttpScenario({base:'http://127.0.0.1:18180',fixture,owner});
- await runVenueLayoutContention({base:'http://127.0.0.1:18180',fixture,owner,env});
- if(process.argv.includes('--browser')){env.EVENTOR_VENUE_LAYOUT_FIXTURE=JSON.stringify(fixture);await run('bash',['scripts/dev/run-browser-smoke.sh','venue-layout']);}
- console.log('PASS owned native-layout initial journey; only owned services and database are finalized');
+ if(capacityMode){await runVenueCapacityHttpScenario({base:'http://127.0.0.1:18180',fixture,owner});await runVenueCapacityContention({base:'http://127.0.0.1:18180',fixture,owner,env});}
+ else await runVenueLayoutContention({base:'http://127.0.0.1:18180',fixture,owner,env});
+ if(process.argv.includes('--browser')){env.EVENTOR_VENUE_LAYOUT_FIXTURE=JSON.stringify(fixture);await run('bash',['scripts/dev/run-browser-smoke.sh',capacityMode?'venue-capacity':'venue-layout']);}
+ console.log('PASS owned '+(capacityMode?'capacity initial':'native-layout initial')+' journey; only owned services and database are finalized');
 }finally{
  process.removeListener('SIGINT',cancel);process.removeListener('SIGTERM',cancel);await Promise.all(services.map(stop));
  if(owner){try{await owner.query('ROLLBACK');}finally{await owner.end();}}

@@ -1,6 +1,7 @@
 import { registerStaffEnrollmentRoutes } from './staff-enrollment-routes.js';
 import { registerEventSetupRoutes } from './event-setup-routes.js';
 import { registerVenueLayoutRoutes } from './venue-layout-routes.js';
+import { registerVenueCapacityRoutes } from './venue-capacity-routes.js';
 import { deriveStaffInvitationToken, hashStaffInvitationToken, normalizeStaffInvitationEmail, projectStaffInvitation, projectStaffInvitationList, projectStaffInvitationReview, projectStaffInvitationAcceptance, recoverStaffInvitationLink, StaffInvitationKeyMismatch, staffInvitationRecipientFingerprint, staffInvitationTokenPattern } from "./staff-invitations.js";
 import {projectBookingAmendmentFulfillmentReceipt,projectBookingAmendmentFulfillmentReview} from './booking-amendment-fulfillment.js';
 import { derivePartnerIntroductionToken, hashPartnerIntroductionToken, partnerIntroductionTokenPattern, projectPartnerIntroduction, projectPartnerIntroductionList, recoverPartnerIntroductionLink, projectBookingPartnerIntroductionReview, projectIntroducedCollaborationReceipt, type PartnerIntroductionIntent } from './partner-introductions.js';
@@ -1293,6 +1294,8 @@ function databaseError(error: unknown): ApiError {
     case "P2642": return new ApiError(409,"EVENT_SETUP_CHANGED","This setup or review changed. Reload its current answers and review again.");
     case "P2643": return new ApiError(409,"EVENT_SETUP_REQUEST_REUSED","This setup already records different applied choices.");
     case "P2644": return new ApiError(409,"EVENT_SETUP_CODE_UNAVAILABLE","This event reference is already used. Choose another and review again.");
+    case "P2661": return new ApiError(409,"VENUE_CAPACITY_CHANGED","This capacity or review changed. Reload it and review the current version.");
+    case "P2662": return new ApiError(409,"VENUE_CAPACITY_COMMAND_REUSED","This capacity command already records different choices. Retry its original submission.");
     case "P2651": return new ApiError(409,"VENUE_LAYOUT_CHANGED","This layout or review changed. Reload it and review the current version.");
     case "P2652": return new ApiError(409,"VENUE_LAYOUT_COMMAND_REUSED","This venue command already records different choices. Retry its original submission.");
     case "P2653": return new ApiError(409,"VENUE_LAYOUT_FORMAT_CHANGED","This layout format or its native contents cannot be used here. Reload it before continuing.");
@@ -9551,5 +9554,6 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
   registerStaffEnrollmentRoutes(server, dependencies, (status, code, title) => new ApiError(status, code, title));
   registerEventSetupRoutes(server, dependencies, (status, code, title) => new ApiError(status, code, title), withCommand, databaseError);
   registerVenueLayoutRoutes(server, dependencies, (status, code, title) => new ApiError(status, code, title), withCommand, databaseError);
+  registerVenueCapacityRoutes(server, dependencies, (status, code, title) => new ApiError(status, code, title), withCommand, databaseError);
   return server;
 }

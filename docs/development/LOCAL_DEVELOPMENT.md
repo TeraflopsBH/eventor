@@ -388,3 +388,17 @@ node apps/api/scripts/venue-layout-isolated.mjs --synthetic-only --fresh-databas
 Preservation compares both a donor clone upgraded to264 and a fresh seeded264 predecessor against265, including old data, routine identities, ownership, RLS and effective privileges. Only the declared seven venue/spatial runtime DML removals are allowed. The workflow runner owns a random database, seeds synthetic data and exercises native SQL, actual HTTP, observed session/grant expiry, competing saves/publications, final rollback and both pinned browsers. It stops its temporary services and removes only its owned database. Private logs remain under `.eventor-dev/venue-layout`; optional synthetic screenshots must stay under `.eventor-dev/captures`. No owner preview or source upload is started.
 
 The older publication-trigger race uses controlled schema-owner mutations after265 removes direct runtime layout DML; its observer uses the same login to inspect the actual wait. Runtime read assertions remain unchanged. Separate native command contention exercises actual application authority. No monitoring grant or trigger assertion is weakened.
+
+## Explicit capacity confirmation (#105 prerequisite for #106)
+
+Use the same synthetic role URLs and stable API/staff builds as native venue acceptance. These commands own random isolated databases and stop their own temporary services; keep18180/4173 idle and run browser suites sequentially:
+
+```bash
+node apps/api/scripts/venue-capacity-preservation.mjs --synthetic-only
+node apps/api/scripts/venue-capacity-preservation.mjs --synthetic-only --fresh-predecessor
+node apps/api/scripts/venue-layout-isolated.mjs --synthetic-only --fresh-database --capacity --browser
+```
+
+Preservation pins265→266 explicitly, populating both legacy source data and a genuinely published native plan with retained journals before comparison. It checks old data, routines, ACL/RLS, constraints/triggers/indexes/ledger and absence of inferred capacity. The capacity runner reuses native HTTP fixture creation, then exercises actual capacity SQL/HTTP, observed expiry/concurrency/final failures and both pinned browsers. Its dynamic prefix is eventor_venue_capacity_ plus a random suffix; controlled fixtures refuse other database names. Private service logs are in `.eventor-dev/venue-capacity`. Captures remain in ignored `.eventor-dev/captures` only. No owner preview, donor migration or real SMTP is started.
+
+Scoped business rollback snapshots include venue/native metadata, capacity reviews/confirmations, resources/reservations, event/snapshot/participation/attendance, audit/outbox and command cache. Auth activity/control fields are excluded; this is not a whole-database rollback claim. Retained command recovery after a later correction is tested separately from fresh-effect current-source checks. Source evidence and internal outcome metadata must not appear in guest projections.
