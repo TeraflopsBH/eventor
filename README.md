@@ -1,6 +1,6 @@
 # Eventor
 
-> **Current design navigation — 2026-11-27:** [Documentation authority register](docs/DOCUMENTATION_AUTHORITY.md) and [ADR status index](docs/decisions/README.md) distinguish the 24 ADRs embedded in the archived Blueprint v1.3 from all 82 current accepted/bounded decisions including ADR 0025–0082, approved TDS/PAC v1.1 and R1–R9. Older design references below are historical; see the authority register for current design and verified implementation boundaries.
+> **Current design navigation — 2026-11-27:** [Documentation authority register](docs/DOCUMENTATION_AUTHORITY.md) and [ADR status index](docs/decisions/README.md) distinguish the 24 ADRs embedded in the archived Blueprint v1.3 from all 83 current accepted/bounded decisions including ADR 0025–0083, approved TDS/PAC v1.1 and R1–R9. Older design references below are historical; see the authority register for current design and verified implementation boundaries.
 
 > **Approved technical design:** [Technical Blueprint v1.3](docs/blueprint/v1.3/README.md) consolidates Blueprint v1.2, all twelve approved specifications, all 24 accepted ADRs and the detailed repository designs. This is the approved product/engineering baseline, not a claim that the planned features are already implemented. Current delivery status and priorities remain in [Project state](docs/PROJECT_STATE.md) and [Roadmap](docs/ROADMAP.md).
 
@@ -10,7 +10,7 @@ Eventor is a self-hosted, API-first platform that can be used for venue booking/
 
 The first reference deployment is planned for **Gazi Husrev-beg's Library (GHB), Sarajevo**. The product is being designed as a reusable organization- and venue-aware platform rather than a one-off GHB application.
 
-> **Project status:** The Fastify API, notification worker and bilingual Vue staff workspace include booking workflows, event/session management, a persistent Guest Registry and organization access administration. Venue geometry, allocation, admission, the operations cockpit and both production installers remain under development. See [Project state](docs/PROJECT_STATE.md) for verified work and remaining acceptance.
+> **Project status:** The Fastify API, notification worker and bilingual Vue staff workspace include booking workflows, event/session management, a persistent Guest Registry and organization access administration. Native venue layout editing and explicit reviewed publication are verified. Capacity confirmation, event-plan adoption, allocation, admission, the operations cockpit and both production installers remain under development. See [Project state](docs/PROJECT_STATE.md) for verified work and remaining acceptance.
 
 ## Product goals
 
