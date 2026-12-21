@@ -72,7 +72,11 @@ try{
   assert.equal(t.acl.filter(a=>a.grantee==='eventor_runtime'&&['INSERT','UPDATE','DELETE'].includes(a.privilege)).length,3,`Unexpected predecessor writer ACL on ${t.relname}`);
   return {...t,acl:t.acl.filter(a=>!(a.grantee==='eventor_runtime'&&['INSERT','UPDATE','DELETE'].includes(a.privilege)))};
  });
- await migrate();
+ // Preserve this exact migration boundary even after newer migrations are added.
+ const targetFiles=(await readdir('database/migrations')).filter(file=>/^000265_.*\.sql$/.test(file));
+ assert.equal(targetFiles.length,1,'Expected one exact forward migration');
+ await symlink(process.cwd()+'/database/migrations/'+targetFiles[0],folder+'/'+targetFiles[0]);
+ await migrate(folder);
  const nextRoutines=await routines();for(const old of oldRoutines)assert.deepEqual(nextRoutines.find(r=>r.oid===old.oid),old,`Original routine changed: ${old.proname}`);
  const added=nextRoutines.filter(r=>!oldRoutines.some(o=>o.oid===r.oid));assert.deepEqual(added.map(r=>r.proname).sort(),addedNames);
  const nextTables=await tables();assert.deepEqual(nextTables.filter(t=>oldNames.has(t.relname)),expectedTables,'Table security changed beyond the seven declared runtime DML revokes');
