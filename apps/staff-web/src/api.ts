@@ -1,3 +1,5 @@
+import {createEventPlanApi} from './event-plan-api.ts';
+export type {EventPlanWorkspace,EventPlanReview,EventPlanChoices,EventPlanAdoptBody,EventPlanReceipt,EventPlanWithdrawal,EventPlanWithdrawBody,EventPlanSourceUses} from '../../../packages/contracts/event-plan.js';
 import type {VenueCapacityWorkspace,VenueCapacityReviewBody,VenueCapacityReview,VenueCapacityConfirmBody,VenueCapacityReceipt} from '../../../packages/contracts/venue-capacity.js';
 export type {VenueCapacityDocument,VenueCapacityLimit,VenueCapacityWorkspace,VenueCapacityReview,VenueCapacityConfirmBody,VenueCapacityReceipt} from '../../../packages/contracts/venue-capacity.js';
 import type {EventSetupWorkspace,EventSetupDraft,EventSetupSaveBody,EventSetupSaveReceipt,EventSetupMode,EventSetupReview,EventSetupApplyBody,EventSetupApplyReceipt,EventSetupDiscardReceipt} from '../../../packages/contracts/event-setup.js';
@@ -1931,6 +1933,7 @@ export interface GuestImportPreview {
 export interface RegistryLabel {labelId:string;label:string;retired:boolean}
 export interface RegistryPersonLabels {revision:number;canManage:boolean;labels:RegistryLabel[];assignedLabelIds:string[]}
 export const api = {
+  ...createEventPlanApi(request),
   getVenueCapacity:(organizationId:string,revisionId:string,confirmationId?:string,offset=0)=>request<Envelope<VenueCapacityWorkspace>>(`/organizations/${encodeURIComponent(organizationId)}/layouts/${encodeURIComponent(revisionId)}/capacity?offset=${offset}${confirmationId?'&confirmationId='+encodeURIComponent(confirmationId):''}`),
   reviewVenueCapacity:(organizationId:string,revisionId:string,body:VenueCapacityReviewBody)=>request<Envelope<VenueCapacityReview>>(`/organizations/${encodeURIComponent(organizationId)}/layouts/${encodeURIComponent(revisionId)}/capacity/review`,{method:'POST',body}),
   confirmVenueCapacity:(organizationId:string,revisionId:string,body:VenueCapacityConfirmBody,key:string)=>request<Envelope<VenueCapacityReceipt>>(`/organizations/${encodeURIComponent(organizationId)}/layouts/${encodeURIComponent(revisionId)}/capacity/confirm`,{method:'POST',body,idempotent:true,idempotencyKey:key}),

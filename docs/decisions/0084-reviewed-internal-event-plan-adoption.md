@@ -1,6 +1,6 @@
 # ADR0084 — Reviewed internal event-plan adoption
 
-- Status: owner-approved bounded authority and withdrawal policy,2026-12-21; implementation and integration pending. PROJECT_STATE owns verified behavior and receipts.
+- Status: owner-approved bounded authority and withdrawal policy,2026-12-21; bounded workflow locally complete; publication and exact-head/post-merge integration pending. PROJECT_STATE owns verified behavior and receipts.
 - Sources: owner-selected scoped adoption recommendation in this chat; #105/#106; Blueprint v1.3 B13-SPA-01/02 and original spatial/allocation sources; Implementation Design v0.2§5/6; OAC-10/13; ADR0004/0006/0082/0083. This extends existing aggregates rather than creating a new spatial engine or governance track.
 
 For the first internal workflow, the actual staff member must currently hold both scoped venue.manage for the source and event.manage for the target event. Staff explicitly review the exact layer selection, published source revision, separately recorded exact-plan capacity and current target event/session before human confirmation. Existing venue.read does not permit adoption or withdrawal, and event authority alone does not grant source authority. No new managed permission or PAC activation follows.

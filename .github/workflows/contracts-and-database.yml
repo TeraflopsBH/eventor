@@ -438,6 +438,9 @@ jobs:
       - name: Verify explicit capacity confirmation, retained recovery, contention and both browsers
         run: node apps/api/scripts/venue-layout-isolated.mjs --synthetic-only --fresh-database --capacity --browser
 
+      - name: Verify internal event-plan adoption, populated preservation, scoped recovery and both browsers
+        run: node apps/api/scripts/event-plan-isolated.mjs --synthetic-only --browser
+
       - name: Start the built staff web preview for guest browser acceptance
         working-directory: apps/staff-web
         run: |

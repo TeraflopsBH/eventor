@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import EventSetupWizard from './EventSetupWizard.vue';
+import EventPlanPanel from './EventPlanPanel.vue';
+import {api} from '../../api';
 import EventChangeControls from "./EventChangeControls.vue";
 import EventDisruptionInboxView from "./EventDisruptionInboxView.vue";
 import EventBookingLinksView from "./EventBookingLinksView.vue";
@@ -35,6 +37,11 @@ const lifecycleActions: Partial<Record<OrganizerEvent["status"], OrganizerEventA
 };
 const canEditEvent = (event: OrganizerEvent) =>
   !["ready_for_approval", "approved", "archived"].includes(event.status);
+const planError=ref(''),planSessionId=ref(''),planPanel=ref<InstanceType<typeof EventPlanPanel>|null>(null);
+function requestLeave():boolean{return !planPanel.value||planPanel.value.requestLeave();}
+defineExpose({requestLeave});
+function openPlan(sessionId:string):void{if(!requestLeave())return;planError.value='';planSessionId.value=sessionId;}
+function planDenied(message:string):void{props.workspace.reset();planSessionId.value='';planError.value=message;}
 const createOpen = ref(false);
 const setupOpen=ref(false),setupBusy=ref(false),setupPanel=ref<InstanceType<typeof EventSetupWizard>|null>(null);
 function startSetup():void {
@@ -77,6 +84,7 @@ watch(defaultTimezone, (value) => {
 });
 const editForm = reactive({ title: "", descriptionInternal: "" });
 watch(props.workspace.contextVersion, () => {
+  planSessionId.value='';planError.value='';
   setupOpen.value=false;setupBusy.value=false;
   portfolioIds.value = null;
   portfolioValid.value = true;
@@ -150,6 +158,7 @@ function resetSessionForm(): void {
 }
 
 async function toggleSessions(eventId: string): Promise<void> {
+  if(!requestLeave())return;planSessionId.value='';
   resetSessionForm();
   await showSessions(eventId);
 }
@@ -407,6 +416,7 @@ async function submitUpdate(): Promise<void> {
         </tbody>
       </table>
     </div>
+    <p v-if="planError" class="form-error" role="alert">{{planError}}</p>
     <EventDraftCopy v-if="copyEvent && canCreate" :key="organizationId + copyEvent.eventId" :organization-id="organizationId" :source-event-id="copyEvent.eventId" :disabled="busy" @close="copyEventId = ''" @created="refresh" @open="openCopiedEvent" />
     <EventChangeControls v-if="changeEvent" :key="changeEvent.eventId" :organization-id="organizationId" :event="changeEvent" :disabled="busy" :refresh-events="refresh" @busy="busy=$event" />
     <EventDisruptionInboxView v-if="disruptionEvent" :key="disruptionEvent.eventId" :organization-id="organizationId" :event-id="disruptionEvent.eventId" :event-title="disruptionEvent.title" />
@@ -422,7 +432,7 @@ async function submitUpdate(): Promise<void> {
               <th scope="col">{{ t("events.sessionTitle") }}</th>
               <th scope="col">{{ t("events.schedule") }}</th>
               <th scope="col">{{ t("events.statusLabel") }}</th>
-              <th v-if="canCreateSession || canTransitionSessions" scope="col">{{ t("common.actions") }}</th>
+              <th scope="col">{{ t("common.actions") }}</th>
             </tr>
           </thead>
           <tbody>
@@ -434,7 +444,8 @@ async function submitUpdate(): Promise<void> {
                 {{ formatDate(session.endsAt, session.timezoneName) }}
               </td>
               <td>{{ statusLabel(session.status) }}</td>
-              <td v-if="canCreateSession || canTransitionSessions">
+              <td>
+                <button class="button button-secondary button-small" type="button" :disabled="busy" @click="openPlan(session.sessionId)">{{t('eventPlan.title')}}</button>
                 <button
                   v-if="canCreateSession && session.status === 'planned'"
                   class="button button-secondary button-small"
@@ -457,6 +468,7 @@ async function submitUpdate(): Promise<void> {
         </table>
       </div>
       <p v-else-if="sessions" class="muted">{{ t("events.noSessions") }}</p>
+      <EventPlanPanel v-if="planSessionId" ref="planPanel" :key="organizationId+sessionsEvent.eventId+planSessionId" :organization-id="organizationId" :event-id="sessionsEvent.eventId" :session-id="planSessionId" :services="api" @close="planSessionId=''" @access-lost="planDenied" />
       <form v-if="sessions && canCreateSession" class="form-grid" @submit.prevent="submitSession(sessionsEvent)">
         <p v-if="!editingSession" class="muted form-wide">{{ t("events.draftRecoveryHelp") }}</p>
         <p v-if="sessionFormError" class="form-error form-wide" role="alert">{{ t(sessionFormError) }}</p>

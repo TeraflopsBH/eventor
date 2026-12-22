@@ -1,4 +1,17 @@
 export default {
+  eventPlan: {
+ usesTitle:'Source approvals for event plans',targetUnavailable:'Event details are not available with your current access.',approvalReference:'Approval reference',
+ title:'Event floor plan',scope:'Review a published venue plan and its recorded capacity before copying it into this session. This does not reserve space, assign guests or change a booking.',
+ current:'Current planning copy',none:'No planning copy has been recorded.',prepare:'Prepare planning copy',replace:'Prepare replacement',venue:'Venue',room:'Room',plan:'Published plan',choose:'Choose…',mode:'Allocation approach',zone:'Areas',precise_position:'Individual positions',capacity_pool:'Counted capacity',
+ layers:'Layers to copy',roomOnly:'Leave all layers unselected to copy only the room’s overall capacity. Required parent areas and shared capacity limits must be included explicitly.',review:'Review selected plan',reviewTitle:'Review this exact planning copy',ack:'I reviewed the target session, selected layers and recorded capacity.',confirm:'Record planning copy',confirmPrompt:'Record this reviewed plan for the session? Earlier copies will remain in history.',
+ overall:'Overall capacity',ceilings:'Recorded area and position limits',noGeometry:'Room-only copy; no geometry is included.',source:'Published venue source',confirmedBy:'Capacity confirmed by',recordedBy:'Planning copy recorded by',history:'Planning history',version:'Planning copy {version}',refresh:'Refresh',previous:'Previous',next:'Next',
+ withdrawn:'Source approval was withdrawn. This copy remains in history.',superseded:'This is an earlier planning copy.',capacity_changed:'The venue has recorded a later capacity decision. Review a new planning copy before operational use.',source_unavailable:'The source is unavailable for operational use. The copied plan remains in history.',
+ active_allocation:'Resolve the active allocation plan before replacing this copy.',legacy_bindings:'Existing space bindings need a separate reviewed correction before this workflow can be used.',
+ withdraw:'Withdraw source approval',reason:'Reason for source withdrawal',withdrawAck:'I understand this withdraws source approval and preserves the event and copied history.',withdrawPrompt:'Withdraw this source approval? This will not cancel the event or remove assignments.',withdrawnNotice:'Source approval withdrawn.',recorded:'Planning copy recorded.',
+ retry:'Retry original submission',stopRetry:'Stop retrying and refresh',uncertain:'The outcome may have been recorded. Retry the original submission to recover its receipt.',abandon:'Stop retrying this submission and reload recorded history? This cannot undo a recorded action.',leave:'Leave this planning form? Unsaved choices will be lost.',leaveUncertain:'Leave while the outcome is uncertain? Recorded history remains available when you return.',
+ close:'Close',cancel:'Cancel',failed:'The planning request could not be completed. Check the connection and retry.',invalid:'Select a published plan, current recorded capacity and allocation approach.',noCapacity:'Record capacity for this exact published plan before adopting it.',
+ moreVenues:'More venues',moreRooms:'More rooms',morePlans:'More published plans',original:'Original recovered receipt',noSourceAuthority:'Source approval requires current venue management authority.',
+},
   venueCapacity: {
     "title": "Capacity confirmations",
     "scope": "Capacity confirmation is separate from geometry publication. It does not change bookings, event plans or guest assignments.",
@@ -3146,6 +3159,10 @@ export default {
     "revision": "REVISION",
   },
   "apiErrors": {
+    eventPlanChanged: 'This planning context changed. Refresh and review it again.',
+    eventPlanCommandReused: 'This planning command records different choices. Retry its original submission.',
+    eventPlanFailed: 'The planning result is unavailable. Retry the original submission if its outcome is uncertain.',
+
     "mergeOperationalDependency": 'Restore the dependent operational correction first, then review restoration of this earlier profile merge.',
     "mergeOperationalOverlapReviewStale": "Operational records or prerequisites changed. Review the current choices again.",
     "mergeOperationalOverlapRequestReused": "This review already records different operational choices.",

@@ -103,6 +103,7 @@ if (!isPublicOfferPage && !isPublicBookingFormPage && !isGuestInvitationPage
 }
 const activeTab = ref<StaffTab>("events");
 const venueWorkspaceRef=ref<InstanceType<typeof VenueWorkspace>|null>(null);
+const eventWorkspaceRef=ref<InstanceType<typeof EventManagementView>|null>(null);
 const busy = ref(false);
 const pageError = ref("");
 const pageNotice = ref("");
@@ -140,6 +141,7 @@ function clearMessages(): void {
 }
 
 watch(activeTab,(next,previous)=>{
+  if(previous==='events'&&next!==previous&&!reconcilingWorkspaces&&eventWorkspaceRef.value&&!eventWorkspaceRef.value.requestLeave()){activeTab.value=previous;return;}
   if(previous==='venues'&&next!==previous&&!reconcilingWorkspaces&&venueWorkspaceRef.value&&!venueWorkspaceRef.value.requestLeave()){
     activeTab.value=previous;return;
   }
@@ -356,7 +358,7 @@ onBeforeUnmount(() => { window.removeEventListener("hashchange",changedEnrollmen
 
 
       <BookingFormsView v-else-if="activeTab === 'forms'" :workspace="bookingFormsWorkspace" />
-      <EventManagementView :can-create="staffSessionState.canCreateEvents.value" :organization-id="principal?.organizationId ?? ''" v-else-if="activeTab === 'events'" :workspace="organizerEventsWorkspace" :t="translate" />
+      <EventManagementView ref="eventWorkspaceRef" :key="(principal?.organizationId??'')+(principal?.membershipId??'')" :can-create="staffSessionState.canCreateEvents.value" :organization-id="principal?.organizationId ?? ''" v-else-if="activeTab === 'events'" :workspace="organizerEventsWorkspace" :t="translate" />
 
       <BookingPriceListsView v-else-if="activeTab === 'prices'" :workspace="bookingPriceListsWorkspace" />
 
