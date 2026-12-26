@@ -1,4 +1,6 @@
+import allocation from './allocation-bs-BA';
 export default {
+  allocation,
   eventPlan: {
  usesTitle:'Odobrenja izvora za tlocrte događaja',targetUnavailable:'Podaci o događaju nisu dostupni s vašim aktuelnim ovlaštenjima.',approvalReference:'Referenca odobrenja',
  title:'Tlocrt događaja',scope:'Pregledajte objavljeni tlocrt prostora i evidentirani kapacitet prije kopiranja u ovu sesiju. Ovim se ne rezerviše prostor, ne raspoređuju gosti i ne mijenja rezervacija.',
@@ -631,6 +633,7 @@ export default {
     "signedOut": "Uspješno ste se odjavili.",
   },
   navigation: {
+    allocation: allocation.title,
     venues: "Prostori i tlocrti",
     bookingChanges: "Promjene rezervacija",
     delivery: "Dostava e-pošte",
@@ -1420,6 +1423,7 @@ export default {
     organization: "RADNI PROSTOR ORGANIZACIJE",
     section: "Radni prostor: {section}",
     sections: {
+      allocation: allocation.scope,
       venues: "Kreirajte vlastite prostorije i pregledajte verzije izvornih tlocrta.",
       delivery: "Podesite dostavu e-pošte organizacije i provjerite spremnost veze.",
       campaigns: "Pregledajte primaoce, status dostave i potvrde slanja kampanja obavještenja.",
@@ -3160,6 +3164,13 @@ export default {
     "revision": "VERZIJA",
   },
   "apiErrors": {
+    manualAllocationChanged: "Plan ili njegovi preduslovi su izmijenjeni. Učitajte stanje, ponovo sačuvajte i pregledajte.",
+    manualAllocationUnsupported: "Ovaj plan zahtijeva zasebnu ispravku. Postojeća historija ostaje sačuvana.",
+    manualAllocationInvalid: "Riješite obavezne probleme kapaciteta, uslova, pravila rasporeda ili zaštite.",
+    manualAllocationAcknowledgementRequired: "Pregledajte i potvrdite tačnu listu neraspoređenih gostiju.",
+    manualAllocationRecoveryConflict: "Odgovor se razlikuje od zabilježene naredbe. Osvježite i pregledajte historiju.",
+    manualAllocationFailed: "Ishod je neizvjestan. Ponovite izvorni zahtjev.",
+
     eventPlanChanged: 'Kontekst planiranja je promijenjen. Osvježite podatke i ponovo ih pregledajte.',
     eventPlanCommandReused: 'Ova naredba već evidentira drugačiji izbor. Ponovite izvorno slanje.',
     eventPlanFailed: 'Ishod planiranja nije dostupan. Ako nije poznat, ponovite izvorno slanje.',

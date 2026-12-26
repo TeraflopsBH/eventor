@@ -2,6 +2,16 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { availableStaffCapabilities, availableStaffWorkspaces } from "../src/staff-workspaces.js";
 
+test('allocation navigation needs both existing operational scopes without event or venue management',()=>{
+ for(const scope_kind of ['organization','event']){
+  const allocation={permission_code:'allocation.manage',scope_kind},guest={permission_code:'guest.read',scope_kind};
+  assert.deepEqual(availableStaffWorkspaces([allocation]),['settings']);
+  assert.deepEqual(availableStaffWorkspaces([allocation,guest]),['allocation','event-guests','settings']);
+  assert.ok(!availableStaffWorkspaces([allocation,{...guest,scope_kind:'venue'}]).includes('allocation'));
+ }
+ assert.ok(!availableStaffWorkspaces([{permission_code:'event.manage',scope_kind:'event'}]).includes('allocation'));
+});
+
 test('venue navigation requires existing venue authority in an owning scope',()=>{
  for(const permission_code of ['venue.read','venue.manage']){
   for(const scope_kind of ['organization','venue','space'])assert.deepEqual(availableStaffWorkspaces([{permission_code,scope_kind}]),['venues','settings']);

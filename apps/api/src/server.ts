@@ -1,4 +1,5 @@
 import {registerEventPlanRoutes} from './event-plan-routes.js';
+import {registerManualAllocationRoutes} from './manual-allocation-routes.js';
 import { registerStaffEnrollmentRoutes } from './staff-enrollment-routes.js';
 import { registerEventSetupRoutes } from './event-setup-routes.js';
 import { registerVenueLayoutRoutes } from './venue-layout-routes.js';
@@ -1297,6 +1298,10 @@ function databaseError(error: unknown): ApiError {
     case "P2644": return new ApiError(409,"EVENT_SETUP_CODE_UNAVAILABLE","This event reference is already used. Choose another and review again.");
     case "P2671": return new ApiError(409,"EVENT_PLAN_CHANGED","This planning context changed. Reload and review it again.");
     case "P2672": return new ApiError(409,"EVENT_PLAN_COMMAND_REUSED","This planning command records different choices. Retry its original submission.");
+    case "P2681": return new ApiError(409,"MANUAL_ALLOCATION_CHANGED","This allocation context changed. Reload, save and review it again.");
+    case "P2682": return new ApiError(409,"MANUAL_ALLOCATION_UNSUPPORTED","This plan needs a supported current internal source or a separate correction.");
+    case "P2683": return new ApiError(409,"MANUAL_ALLOCATION_INVALID","Placements violate current capacity, eligibility, locks or required rules. Review the current diagnostics.");
+    case "P2684": return new ApiError(409,"MANUAL_ALLOCATION_ACKNOWLEDGEMENT_REQUIRED","Acknowledge the exact reviewed unassigned guest list before publication.");
     case "P2661": return new ApiError(409,"VENUE_CAPACITY_CHANGED","This capacity or review changed. Reload it and review the current version.");
     case "P2662": return new ApiError(409,"VENUE_CAPACITY_COMMAND_REUSED","This capacity command already records different choices. Retry its original submission.");
     case "P2651": return new ApiError(409,"VENUE_LAYOUT_CHANGED","This layout or review changed. Reload it and review the current version.");
@@ -9559,5 +9564,6 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
   registerVenueLayoutRoutes(server, dependencies, (status, code, title) => new ApiError(status, code, title), withCommand, databaseError);
   registerVenueCapacityRoutes(server, dependencies, (status, code, title) => new ApiError(status, code, title), withCommand, databaseError);
   registerEventPlanRoutes(server, dependencies, (status, code, title) => new ApiError(status, code, title), withCommand, databaseError);
+  registerManualAllocationRoutes(server, dependencies, (status, code, title) => new ApiError(status, code, title), withCommand, databaseError);
   return server;
 }

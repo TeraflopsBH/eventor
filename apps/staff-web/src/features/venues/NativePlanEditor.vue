@@ -3,7 +3,7 @@ import {computed,ref} from 'vue';
 import {useI18n} from 'vue-i18n';
 import type {VenueLayoutDocument,LayoutObject,LayoutObjectKind,LayoutFeatureKind,LayoutGeometry,LayoutPoint} from '../../api';
 const props=defineProps<{modelValue:VenueLayoutDocument;disabled:boolean;readonly:boolean;previewOnly?:boolean}>();
-const emit=defineEmits<{'update:modelValue':[value:VenueLayoutDocument]}>();
+const emit=defineEmits<{'update:modelValue':[value:VenueLayoutDocument];selectObject:[id:string]}>();
 const {t,locale}=useI18n();
 const svg=ref<SVGSVGElement|null>(null),selected=ref(''),layerId=ref(props.modelValue.layers[0]?.id??'');
 const kind=ref<LayoutObjectKind>('region'),tool=ref('rectangle'),snap=ref(false),zoom=ref(1),pan=ref({x:0,y:0});
@@ -32,7 +32,7 @@ function editObject(edit:(object:LayoutObject)=>void,unlock=false):void {
 }
 function undo():void{if(!canEdit.value||!past.value.length)return;const old=past.value.at(-1)!;future.value.push(copy());past.value=past.value.slice(0,-1);emit('update:modelValue',clone(old));}
 function redo():void{if(!canEdit.value||!future.value.length)return;const next=future.value.at(-1)!;past.value.push(copy());future.value=future.value.slice(0,-1);emit('update:modelValue',clone(next));}
-function choose(id:string):void{selected.value=id;const o=props.modelValue.objects.find(o=>o.id===id);if(o)layerId.value=o.layerId;}
+function choose(id:string):void{selected.value=id;const o=props.modelValue.objects.find(o=>o.id===id);if(o)layerId.value=o.layerId;if(props.previewOnly&&!props.disabled)emit('selectObject',id);}
 function chooseKind(value:LayoutObjectKind):void{kind.value=value;tool.value=value==='label'?'point':value==='path'?'polyline':'rectangle';vertices.value=[];}
 function chooseTool(value:string):void{tool.value=value;vertices.value=[];if(value==='point')kind.value='label';else if(value==='polyline')kind.value='path';else if(['label','path'].includes(kind.value)&&value!=='select')kind.value='region';}
 function bounds(g:LayoutGeometry):{x:number;y:number;width:number;height:number}{
