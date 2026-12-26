@@ -44,7 +44,12 @@ for(const engine of [chromium,firefox]){
   await view.getByRole('cell',{name:'Synthetic second-event VIP (VIP)',exact:true}).waitFor();await view.getByText('No category with this code exists in this event',{exact:true}).waitFor();await view.getByLabel('Resolve duplicate for row 2',{exact:true}).selectOption(existing.personId);
   await page.setViewportSize({width:390,height:844});await page.locator('.locale-picker select').selectOption('bs-BA');await view.getByRole('columnheader',{name:'Šifra postojeće kategorije',exact:true}).waitFor();
   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-  const scroll=view.locator('.table-scroll');await scroll.focus();await scroll.press('ArrowRight');await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));assert.ok(await scroll.evaluate(el=>el.scrollLeft>0));
+  const scroll=view.locator('.table-scroll');await scroll.focus();
+  assert.ok(await scroll.evaluate(el=>document.activeElement===el&&el.scrollWidth>el.clientWidth),'Mobile preview must focus an overflowing keyboard-scroll region');
+  await scroll.press('ArrowRight');
+  // Native keyboard scrolling may start after two animation frames in Firefox.
+  // Observe the user-visible result within the existing browser timeout instead.
+  await page.waitForFunction(el=>document.activeElement===el&&el.scrollLeft>0,await scroll.elementHandle(),{timeout:15000});
   await page.locator('.locale-picker select').selectOption('en');await view.getByRole('columnheader',{name:'Existing category code',exact:true}).waitFor();page.once('dialog',dialog=>dialog.accept());const secondCommit=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname.endsWith('/commit'));
   await view.getByRole('button',{name:'Import 2 rows',exact:true}).click();const secondResult=await secondCommit;assert.equal(secondResult.status(),200,await secondResult.text());assert.equal((await secondResult.json()).data.categorizedRows,1);
   const secondPeople=(await read(`/events/${second.eventId}/participations`)).people;assert.equal(secondPeople.length,2);assert.equal(secondPeople.filter(p=>p.categoryId===secondCategory.categoryId).length,1);
