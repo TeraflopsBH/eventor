@@ -53,12 +53,31 @@ for(const [index,engine] of [chromium,firefox].entries()) {
    else await route.continue();
   });
   page.once('dialog',dialog=>dialog.accept());await commit.click();await panel.getByRole('alert').waitFor();
+  const historyReads=[],historyFailures=[];
+  const historyPath=`/api/organizations/${fixture.org}/persons/merges`;
+  const observeHistory=response=>{if(response.request().method()==='GET'&&new URL(response.url()).pathname===historyPath)historyReads.push(response);};
+  const observeHistoryFailure=request=>{if(new URL(request.url()).pathname===historyPath)historyFailures.push(request.failure()?.errorText??'unknown');};
+  page.on('response',observeHistory);page.on('requestfailed',observeHistoryFailure);
   const saved=page.waitForResponse(response=>response.request().method()==='POST'&&new URL(response.url()).pathname.endsWith(`/persons/${scenario.source.personId}/operational-overlap-merge`));
   page.once('dialog',dialog=>dialog.accept());await commit.click();const response=await saved;assert.equal(response.status(),201);
   assert.equal((await response.request().allHeaders())['idempotency-key'],originalKey);assert.deepEqual(response.request().postDataJSON(),originalBody);
-  const merged=(await response.json()).data;await page.unroute(path);
+  const merged=(await response.json()).data;
   const historyRow=page.getByRole('row').filter({hasText:scenario.tag}).filter({has:page.getByRole('button',{name:'Restore source profile',exact:true})});
-  await historyRow.getByText('Reviewed operational records preserved in 1 ongoing events.',{exact:true}).waitFor();
+  // Response headers alone do not prove the client consumed its retry and
+  // finished loading/rendering history. Keep interception until that boundary.
+  try{
+   await historyRow.getByText('Reviewed operational records preserved in 1 ongoing events.',{exact:true}).waitFor();
+   assert.ok(historyReads.length>0,'Recovered merge must load fresh browser history');
+   const historyResponse=historyReads.at(-1);assert.equal(historyResponse.status(),200);
+   const history=(await historyResponse.json()).data;
+   const entry=history.merges.find(item=>item.mergeId===merged.mergeId);
+   assert.equal(entry?.operationalRecordsPreserved,true);assert.equal(entry.operationalOverlapEventCount,1);
+  }catch(failure){
+   console.error('Synthetic operational history failure',JSON.stringify({engine:engine.name(),errors,mergeId:merged.mergeId,
+    historyStatuses:historyReads.map(reply=>reply.status()),historyFailures,body:await page.locator('body').innerText()}));
+   throw failure;
+  }
+  await page.unroute(path);page.off('response',observeHistory);page.off('requestfailed',observeHistoryFailure);
   const roster=await read(`/events/${event.eventId}/participations?offset=0`);assert.equal(roster.people.length,2);
   assert.equal(roster.people.find(record=>record.participationId===loser.participationId).status,'withdrawn');
   const restored=page.waitForResponse(reply=>reply.request().method()==='POST'&&new URL(reply.url()).pathname.endsWith(`/merges/${merged.mergeId}/restore`));
