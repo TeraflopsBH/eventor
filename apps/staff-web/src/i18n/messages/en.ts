@@ -1,4 +1,6 @@
+import allocation from './allocation-en';
 export default {
+  allocation,
   eventPlan: {
  usesTitle:'Source approvals for event plans',targetUnavailable:'Event details are not available with your current access.',approvalReference:'Approval reference',
  title:'Event floor plan',scope:'Review a published venue plan and its recorded capacity before copying it into this session. This does not reserve space, assign guests or change a booking.',
@@ -631,6 +633,7 @@ export default {
     "signedOut": "You have been signed out.",
   },
   navigation: {
+    allocation: allocation.title,
     venues: "Venues & floor plans",
     bookingChanges: "Booking changes",
     delivery: "Email delivery",
@@ -1420,6 +1423,7 @@ export default {
     organization: "ORGANIZATION WORKSPACE",
     section: "{section} workspace",
     sections: {
+      allocation: allocation.scope,
       venues: "Create owned rooms and review versioned native floor plans.",
       delivery: "Configure organization email delivery and review connection readiness.",
       campaigns: "Review audiences, delivery status and send confirmations for notification campaigns.",
@@ -3159,6 +3163,13 @@ export default {
     "revision": "REVISION",
   },
   "apiErrors": {
+    manualAllocationChanged: "The plan or its prerequisites changed. Reload, save and review again.",
+    manualAllocationUnsupported: "This plan requires a separate correction. Existing history is retained.",
+    manualAllocationInvalid: "Resolve required capacity, eligibility, placement-rule or lock issues.",
+    manualAllocationAcknowledgementRequired: "Review and acknowledge the exact list of unassigned guests.",
+    manualAllocationRecoveryConflict: "The response differs from the recorded command. Refresh and review history.",
+    manualAllocationFailed: "The outcome is uncertain. Retry the original submission.",
+
     eventPlanChanged: 'This planning context changed. Refresh and review it again.',
     eventPlanCommandReused: 'This planning command records different choices. Retry its original submission.',
     eventPlanFailed: 'The planning result is unavailable. Retry the original submission if its outcome is uncertain.',

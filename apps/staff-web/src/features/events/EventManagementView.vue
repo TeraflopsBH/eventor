@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import EventSetupWizard from './EventSetupWizard.vue';
 import EventPlanPanel from './EventPlanPanel.vue';
+import EventSeatingPanel from './EventSeatingPanel.vue';
 import {api} from '../../api';
 import EventChangeControls from "./EventChangeControls.vue";
 import EventDisruptionInboxView from "./EventDisruptionInboxView.vue";
@@ -38,7 +39,8 @@ const lifecycleActions: Partial<Record<OrganizerEvent["status"], OrganizerEventA
 const canEditEvent = (event: OrganizerEvent) =>
   !["ready_for_approval", "approved", "archived"].includes(event.status);
 const planError=ref(''),planSessionId=ref(''),planPanel=ref<InstanceType<typeof EventPlanPanel>|null>(null);
-function requestLeave():boolean{return !planPanel.value||planPanel.value.requestLeave();}
+const seatingPanel=ref<InstanceType<typeof EventSeatingPanel>|null>(null);
+function requestLeave():boolean{return (!planPanel.value||planPanel.value.requestLeave())&&(!seatingPanel.value||seatingPanel.value.requestLeave());}
 defineExpose({requestLeave});
 function openPlan(sessionId:string):void{if(!requestLeave())return;planError.value='';planSessionId.value=sessionId;}
 function planDenied(message:string):void{props.workspace.reset();planSessionId.value='';planError.value=message;}
@@ -468,6 +470,7 @@ async function submitUpdate(): Promise<void> {
         </table>
       </div>
       <p v-else-if="sessions" class="muted">{{ t("events.noSessions") }}</p>
+      <EventSeatingPanel ref="seatingPanel" :key="organizationId+sessionsEvent.eventId" :organization-id="organizationId" :event-id="sessionsEvent.eventId" @access-lost="planDenied" />
       <EventPlanPanel v-if="planSessionId" ref="planPanel" :key="organizationId+sessionsEvent.eventId+planSessionId" :organization-id="organizationId" :event-id="sessionsEvent.eventId" :session-id="planSessionId" :services="api" @close="planSessionId=''" @access-lost="planDenied" />
       <form v-if="sessions && canCreateSession" class="form-grid" @submit.prevent="submitSession(sessionsEvent)">
         <p v-if="!editingSession" class="muted form-wide">{{ t("events.draftRecoveryHelp") }}</p>
