@@ -2,7 +2,7 @@
 import {computed,ref} from 'vue';
 import {useI18n} from 'vue-i18n';
 import type {VenueLayoutDocument,LayoutObject,LayoutObjectKind,LayoutFeatureKind,LayoutGeometry,LayoutPoint} from '../../api';
-const props=defineProps<{modelValue:VenueLayoutDocument;disabled:boolean;readonly:boolean}>();
+const props=defineProps<{modelValue:VenueLayoutDocument;disabled:boolean;readonly:boolean;previewOnly?:boolean}>();
 const emit=defineEmits<{'update:modelValue':[value:VenueLayoutDocument]}>();
 const {t,locale}=useI18n();
 const svg=ref<SVGSVGElement|null>(null),selected=ref(''),layerId=ref(props.modelValue.layers[0]?.id??'');
@@ -10,7 +10,7 @@ const kind=ref<LayoutObjectKind>('region'),tool=ref('rectangle'),snap=ref(false)
 const vertices=ref<LayoutPoint[]>([]),past=ref<VenueLayoutDocument[]>([]),future=ref<VenueLayoutDocument[]>([]);
 const localVisibility=ref<Record<string,boolean>>({});
 const drag=ref<{start:LayoutPoint;end:LayoutPoint;objectId:string|null;pointerId:number}|null>(null);
-const canEdit=computed(()=>!props.disabled&&!props.readonly);
+const canEdit=computed(()=>!props.disabled&&!props.readonly&&!props.previewOnly);
 const kinds:LayoutObjectKind[]=['space_boundary','region','feature','row','row_segment','table','seat','floor_position','capacity_pool','label','path'];
 const features:LayoutFeatureKind[]=['wall','column','entrance','exit','passage','stage','service','other'];
 const current=computed(()=>props.modelValue.objects.find(o=>o.id===selected.value));
@@ -119,21 +119,21 @@ defineExpose({fitPlan});
 
 <template>
  <section class="native-editor" :aria-label="t('nativeVenue.editor')">
-  <div class="editor-toolbar"><label>{{t('nativeVenue.planWidth')}}<input :value="modelValue.viewBox.width" :disabled="!canEdit" type="number" min="1" max="1000000" @change="change(d=>d.viewBox.width=Number(($event.target as HTMLInputElement).value))"></label><label>{{t('nativeVenue.planHeight')}}<input :value="modelValue.viewBox.height" :disabled="!canEdit" type="number" min="1" max="1000000" @change="change(d=>d.viewBox.height=Number(($event.target as HTMLInputElement).value))"></label></div>
-  <div class="editor-toolbar">
+  <div v-if="!previewOnly" class="editor-toolbar"><label>{{t('nativeVenue.planWidth')}}<input :value="modelValue.viewBox.width" :disabled="!canEdit" type="number" min="1" max="1000000" @change="change(d=>d.viewBox.width=Number(($event.target as HTMLInputElement).value))"></label><label>{{t('nativeVenue.planHeight')}}<input :value="modelValue.viewBox.height" :disabled="!canEdit" type="number" min="1" max="1000000" @change="change(d=>d.viewBox.height=Number(($event.target as HTMLInputElement).value))"></label></div>
+  <div v-if="!previewOnly" class="editor-toolbar">
    <label>{{t('nativeVenue.newObjectKind')}}<select :aria-label="t('nativeVenue.newObjectKind')" :value="kind" :disabled="!canEdit" @change="chooseKind(($event.target as HTMLSelectElement).value as LayoutObjectKind)"><option v-for="item in kinds" :key="item" :value="item">{{t('nativeVenue.kinds.'+item)}}</option></select></label>
    <label>{{t('nativeVenue.tool')}}<select :aria-label="t('nativeVenue.tool')" :value="tool" :disabled="!canEdit" @change="chooseTool(($event.target as HTMLSelectElement).value)"><option v-for="item in ['select','rectangle','ellipse','polygon','polyline','point']" :key="item" :value="item">{{t('nativeVenue.tools.'+item)}}</option></select></label>
    <button type="button" class="button button-secondary" :disabled="!canEdit||tool==='select'||!!layer?.locked||modelValue.objects.length>=1000" @click="add()">{{t('nativeVenue.addObject')}}</button>
    <button type="button" class="button button-secondary" :disabled="!canEdit||!past.length" @click="undo">{{t('nativeVenue.undo')}}</button><button type="button" class="button button-secondary" :disabled="!canEdit||!future.length" @click="redo">{{t('nativeVenue.redo')}}</button>
    <label class="check"><input v-model="snap" type="checkbox" :disabled="!canEdit">{{t('nativeVenue.snap')}}</label>
   </div>
-  <p class="canvas-help">{{t('nativeVenue.canvasHelp')}}</p>
+  <p v-if="!previewOnly" class="canvas-help">{{t('nativeVenue.canvasHelp')}}</p>
   <div v-if="vertices.length" class="editor-toolbar"><span>{{t('nativeVenue.pointsCount',{count:vertices.length})}}</span><button type="button" class="button button-primary" :disabled="!canEdit||vertices.length<(tool==='polygon'?3:2)" @click="finish">{{t('nativeVenue.finishShape')}}</button><button type="button" class="button button-secondary" @click="vertices=[]">{{t('nativeVenue.cancelShape')}}</button></div>
   <div class="editor-toolbar">
    <button type="button" class="button button-secondary" :disabled="disabled||zoom<=.5" @click="zoom=Math.max(.5,zoom/1.25)">{{t('nativeVenue.zoomOut')}}</button><button type="button" class="button button-secondary" :disabled="disabled||zoom>=8" @click="zoom=Math.min(8,zoom*1.25)">{{t('nativeVenue.zoomIn')}}</button><button type="button" class="button button-secondary" :disabled="disabled" @click="zoom=1;pan={x:0,y:0}">{{t('nativeVenue.fit')}}</button>
    <button v-for="direction in ['left','right','up','down']" :key="direction" type="button" class="button button-secondary" :disabled="disabled" @click="pan={x:pan.x+(direction==='left'?-1:direction==='right'?1:0)*modelValue.viewBox.width/10,y:pan.y+(direction==='up'?-1:direction==='down'?1:0)*modelValue.viewBox.height/10}">{{t('nativeVenue.pan.'+direction)}}</button>
   </div>
-  <div class="editor-grid">
+  <div class="editor-grid" :class="{'preview-grid':previewOnly}">
    <div class="canvas-wrap">
     <svg ref="svg" :viewBox="viewBox" :style="{aspectRatio:`${modelValue.viewBox.width}/${modelValue.viewBox.height}`}" role="img" tabindex="0" :aria-label="t('nativeVenue.canvas')" @pointerdown="begin($event)" @pointermove="pointerMove" @pointerup="pointerUp" @pointercancel="drag=null" @keydown="key">
      <title>{{t('nativeVenue.canvas')}}</title><rect x="0" y="0" :width="modelValue.viewBox.width" :height="modelValue.viewBox.height" fill="#ffffff" stroke="#64748b" stroke-width="2" />
@@ -148,7 +148,7 @@ defineExpose({fitPlan});
      <polyline v-if="vertices.length" :points="pointsText" fill="none" stroke="#1d4ed8" stroke-dasharray="15 10" />
     </svg>
    </div>
-   <aside class="inspector" :aria-label="t('nativeVenue.properties')">
+   <aside v-if="!previewOnly" class="inspector" :aria-label="t('nativeVenue.properties')">
     <label>{{t('nativeVenue.layer')}}<select :aria-label="t('nativeVenue.layer')" v-model="layerId" :disabled="disabled"><option v-for="item in modelValue.layers" :key="item.id" :value="item.id">{{item.label}}</option></select></label>
     <template v-if="layer"><label>{{t('nativeVenue.layerLabel')}}<input :value="layer.label" :disabled="!canEdit" maxlength="120" @change="layerProperty('label',($event.target as HTMLInputElement).value)"></label><label class="check"><input :checked="layerVisible(layer.id)" type="checkbox" :disabled="disabled" @change="visibility(($event.target as HTMLInputElement).checked)">{{t('nativeVenue.showLayer')}}</label><label class="check"><input :checked="layer.locked" type="checkbox" :disabled="!canEdit" @change="layerProperty('locked',($event.target as HTMLInputElement).checked)">{{t('nativeVenue.lockLayer')}}</label></template>
     <div class="editor-toolbar"><button type="button" class="button button-secondary" :disabled="!canEdit||modelValue.layers.length>=16" @click="addLayer">{{t('nativeVenue.addLayer')}}</button><button type="button" class="button button-secondary" :disabled="!canEdit" @click="reorderLayer(-1)">{{t('nativeVenue.layerEarlier')}}</button><button type="button" class="button button-secondary" :disabled="!canEdit" @click="reorderLayer(1)">{{t('nativeVenue.layerLater')}}</button></div>
@@ -172,7 +172,9 @@ defineExpose({fitPlan});
     </template>
    </aside>
   </div>
-  <fieldset class="measurement"><legend>{{t('nativeVenue.measurement')}}</legend><label class="check"><input :checked="modelValue.calibration!==null" type="checkbox" :disabled="!canEdit" @change="measure(($event.target as HTMLInputElement).checked)">{{t('nativeVenue.useMeasurement')}}</label>
+  <fieldset v-if="previewOnly" class="preview-layers"><legend>{{t('nativeVenue.layer')}}</legend><label v-for="item in modelValue.layers" :key="item.id" class="check"><input type="checkbox" :checked="layerVisible(item.id)" :disabled="disabled" @change="localVisibility={...localVisibility,[item.id]:($event.target as HTMLInputElement).checked}" />{{item.label}}</label></fieldset>
+  <p v-if="previewOnly">{{scale?t('nativeVenue.scale',{value:scale}):t('nativeVenue.unscaled')}}</p>
+  <fieldset v-if="!previewOnly" class="measurement"><legend>{{t('nativeVenue.measurement')}}</legend><label class="check"><input :checked="modelValue.calibration!==null" type="checkbox" :disabled="!canEdit" @change="measure(($event.target as HTMLInputElement).checked)">{{t('nativeVenue.useMeasurement')}}</label>
    <template v-if="modelValue.calibration"><template v-for="point in ['from','to'] as const" :key="point"><label v-for="axis in ['x','y'] as const" :key="axis">{{t('nativeVenue.measurePoint.'+point)}} {{axis.toUpperCase()}}<input :value="modelValue.calibration[point][axis]" :disabled="!canEdit" type="number" step="1" @change="measurement(point,axis,Number(($event.target as HTMLInputElement).value))"></label></template><label>{{t('nativeVenue.knownLength')}}<input :value="modelValue.calibration.distanceMillimetres||''" :disabled="!canEdit" type="number" min=".001" step=".001" @change="measurement('distance','x',Number(($event.target as HTMLInputElement).value))"></label></template>
    <p>{{scale?t('nativeVenue.scale',{value:scale}):t('nativeVenue.unscaled')}}</p>
   </fieldset>
@@ -180,7 +182,7 @@ defineExpose({fitPlan});
 </template>
 
 <style scoped>
-.native-editor,.editor-grid,.canvas-wrap,.inspector {min-width:0}.native-editor {display:grid;gap:1rem}.editor-toolbar {display:flex;gap:.5rem;flex-wrap:wrap;align-items:end}.editor-grid {display:grid;grid-template-columns:minmax(0,3fr) minmax(14rem,1fr);gap:1rem}.canvas-wrap {border:1px solid #94a3b8;background:#e2e8f0;border-radius:.4rem;overflow:hidden;align-self:start}.canvas-wrap svg {display:block;width:100%;height:60vh;min-height:20rem;touch-action:none;outline-offset:-3px}.canvas-wrap svg:focus-visible {outline:3px solid #2563eb}.canvas-wrap g {cursor:move}.canvas-wrap g>* {stroke-width:2;vector-effect:non-scaling-stroke}.canvas-wrap g.selected>* {stroke:#0f172a;stroke-width:3}.canvas-wrap text {stroke:none;paint-order:stroke;pointer-events:none}.inspector {display:grid;gap:.6rem;align-content:start;max-height:70vh;overflow:auto;padding:.5rem;border:1px solid var(--border-color,#cbd5e1)}label {display:grid;gap:.3rem;min-width:0}.check {display:flex;gap:.5rem;align-items:center}input:not([type=checkbox]),select {box-sizing:border-box;width:100%;min-width:0;max-width:100%}fieldset {min-width:0;border:1px solid var(--border-color,#cbd5e1);border-radius:.3rem}.measurement {display:flex;gap:.7rem;flex-wrap:wrap;align-items:end}.measurement label {max-width:12rem}button {white-space:normal;overflow-wrap:anywhere;max-width:100%}@media(max-width:900px){.editor-grid {grid-template-columns:minmax(0,1fr)}.inspector {max-height:none}.canvas-wrap svg {height:45vh;min-height:16rem}.editor-toolbar>* {max-width:100%}}
+.editor-grid.preview-grid{grid-template-columns:minmax(0,1fr)}.native-editor,.editor-grid,.canvas-wrap,.inspector {min-width:0}.native-editor {display:grid;gap:1rem}.editor-toolbar {display:flex;gap:.5rem;flex-wrap:wrap;align-items:end}.editor-grid {display:grid;grid-template-columns:minmax(0,3fr) minmax(14rem,1fr);gap:1rem}.canvas-wrap {border:1px solid #94a3b8;background:#e2e8f0;border-radius:.4rem;overflow:hidden;align-self:start}.canvas-wrap svg {display:block;width:100%;height:60vh;min-height:20rem;touch-action:none;outline-offset:-3px}.canvas-wrap svg:focus-visible {outline:3px solid #2563eb}.canvas-wrap g {cursor:move}.canvas-wrap g>* {stroke-width:2;vector-effect:non-scaling-stroke}.canvas-wrap g.selected>* {stroke:#0f172a;stroke-width:3}.canvas-wrap text {stroke:none;paint-order:stroke;pointer-events:none}.inspector {display:grid;gap:.6rem;align-content:start;max-height:70vh;overflow:auto;padding:.5rem;border:1px solid var(--border-color,#cbd5e1)}label {display:grid;gap:.3rem;min-width:0}.check {display:flex;gap:.5rem;align-items:center}input:not([type=checkbox]),select {box-sizing:border-box;width:100%;min-width:0;max-width:100%}fieldset {min-width:0;border:1px solid var(--border-color,#cbd5e1);border-radius:.3rem}.measurement {display:flex;gap:.7rem;flex-wrap:wrap;align-items:end}.measurement label {max-width:12rem}button {white-space:normal;overflow-wrap:anywhere;max-width:100%}@media(max-width:900px){.editor-grid {grid-template-columns:minmax(0,1fr)}.inspector {max-height:none}.canvas-wrap svg {height:45vh;min-height:16rem}.editor-toolbar>* {max-width:100%}}
 input[type=checkbox] {width:1rem;min-width:1rem;flex:0 0 auto;margin:.15rem 0 0}
 </style>
 <style scoped>

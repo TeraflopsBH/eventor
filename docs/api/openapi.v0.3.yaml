@@ -13204,6 +13204,361 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
 
+  /organizations/{organizationId}/events/{eventId}/sessions/{sessionId}/plan:
+    get:
+      tags:
+      - Events
+      operationId: readEventPlan
+      summary: Read a current or historical event-owned planning copy
+      description: ADR0084. Actual current staff session and selected tenant required.
+        Adoption and original recovery require scoped source venue.manage and target
+        event.manage; copied event reads require target event.manage. Source approval
+        listing and explicit withdrawal require source venue.manage without granting
+        target visibility. Review binds exact published native source, separately recorded
+        capacity, explicit layers, current target and expected pin. Replacement preserves
+        history and rejects active allocations or unsupported mixed bindings. Source
+        withdrawal never cancels the event or erases copies. Exact original commands
+        recover their receipts without overwriting later facts. No reservations, bookable
+        inventory, capability changes, assignments, admission or public map. Private
+        no-store.
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/POrganizationId'
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: approvalId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          default: 0
+      responses:
+        '200':
+          description: Current authorized result or original retained receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EventPlanWorkspace'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /organizations/{organizationId}/events/{eventId}/sessions/{sessionId}/plan/review:
+    post:
+      tags:
+      - Events
+      operationId: reviewEventPlan
+      summary: Review explicit internal event-plan adoption
+      description: ADR0084. Actual current staff session and selected tenant required.
+        Adoption and original recovery require scoped source venue.manage and target
+        event.manage; copied event reads require target event.manage. Source approval
+        listing and explicit withdrawal require source venue.manage without granting
+        target visibility. Review binds exact published native source, separately recorded
+        capacity, explicit layers, current target and expected pin. Replacement preserves
+        history and rejects active allocations or unsupported mixed bindings. Source
+        withdrawal never cancels the event or erases copies. Exact original commands
+        recover their receipts without overwriting later facts. No reservations, bookable
+        inventory, capability changes, assignments, admission or public map. Private
+        no-store.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/POrganizationId'
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Current authorized result or original retained receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EventPlanReview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventPlanChoices'
+  /organizations/{organizationId}/events/{eventId}/sessions/{sessionId}/plan/adopt:
+    post:
+      tags:
+      - Events
+      operationId: adoptEventPlan
+      summary: Explicitly adopt or replace a reviewed internal planning copy
+      description: ADR0084. Actual current staff session and selected tenant required.
+        Adoption and original recovery require scoped source venue.manage and target
+        event.manage; copied event reads require target event.manage. Source approval
+        listing and explicit withdrawal require source venue.manage without granting
+        target visibility. Review binds exact published native source, separately recorded
+        capacity, explicit layers, current target and expected pin. Replacement preserves
+        history and rejects active allocations or unsupported mixed bindings. Source
+        withdrawal never cancels the event or erases copies. Exact original commands
+        recover their receipts without overwriting later facts. No reservations, bookable
+        inventory, capability changes, assignments, admission or public map. Private
+        no-store.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/POrganizationId'
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Current authorized result or original retained receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EventPlanReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventPlanAdoptBody'
+  /organizations/{organizationId}/layouts/{revisionId}/plan-approvals:
+    get:
+      tags:
+      - Venue Snapshot Sharing
+      operationId: readEventPlanSourceUses
+      summary: List approvals for one managed source without granting event visibility
+      description: ADR0084. Actual current staff session and selected tenant required.
+        Adoption and original recovery require scoped source venue.manage and target
+        event.manage; copied event reads require target event.manage. Source approval
+        listing and explicit withdrawal require source venue.manage without granting
+        target visibility. Review binds exact published native source, separately recorded
+        capacity, explicit layers, current target and expected pin. Replacement preserves
+        history and rejects active allocations or unsupported mixed bindings. Source
+        withdrawal never cancels the event or erases copies. Exact original commands
+        recover their receipts without overwriting later facts. No reservations, bookable
+        inventory, capability changes, assignments, admission or public map. Private
+        no-store.
+      security:
+      - StaffSession: []
+      parameters:
+      - $ref: '#/components/parameters/POrganizationId'
+      - name: revisionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          default: 0
+      responses:
+        '200':
+          description: Current authorized result or original retained receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EventPlanSourceUses'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /organizations/{organizationId}/plan-approvals/{approvalId}/withdraw:
+    post:
+      tags:
+      - Venue Snapshot Sharing
+      operationId: withdrawEventPlanSourceApproval
+      summary: Explicitly withdraw source approval while preserving event history
+      description: ADR0084. Actual current staff session and selected tenant required.
+        Adoption and original recovery require scoped source venue.manage and target
+        event.manage; copied event reads require target event.manage. Source approval
+        listing and explicit withdrawal require source venue.manage without granting
+        target visibility. Review binds exact published native source, separately recorded
+        capacity, explicit layers, current target and expected pin. Replacement preserves
+        history and rejects active allocations or unsupported mixed bindings. Source
+        withdrawal never cancels the event or erases copies. Exact original commands
+        recover their receipts without overwriting later facts. No reservations, bookable
+        inventory, capability changes, assignments, admission or public map. Private
+        no-store.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - $ref: '#/components/parameters/POrganizationId'
+      - name: approvalId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Current authorized result or original retained receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EventPlanWithdrawal'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventPlanWithdrawBody'
 components:
   securitySchemes:
     StaffSession:
@@ -13503,6 +13858,545 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    EventPlanTarget:
+      type: object
+      additionalProperties: false
+      required:
+      - eventId
+      - sessionId
+      - eventCode
+      - eventTitle
+      - eventStatus
+      - eventTimezoneName
+      - sessionCode
+      - sessionTitle
+      - sessionStatus
+      - sessionTimezoneName
+      - eventDetailsRevision
+      - scheduleRevision
+      - sessionDetailsRevision
+      - scheduleRevisionId
+      - eventStartsAt
+      - eventEndsAt
+      - sessionStartsAt
+      - sessionEndsAt
+      - guestRegistryEnabled
+      - capabilitiesHash
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        sessionId:
+          type: string
+          format: uuid
+        eventCode:
+          type: string
+        eventTitle:
+          type: string
+        eventStatus:
+          type: string
+        eventTimezoneName:
+          type: string
+        sessionCode:
+          type: string
+        sessionTitle:
+          type: string
+        sessionStatus:
+          type: string
+        sessionTimezoneName:
+          type: string
+        eventDetailsRevision:
+          type: integer
+        scheduleRevision:
+          type: integer
+        sessionDetailsRevision:
+          type: integer
+        scheduleRevisionId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        eventStartsAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        eventEndsAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        sessionStartsAt:
+          type: string
+          format: date-time
+        sessionEndsAt:
+          type: string
+          format: date-time
+        guestRegistryEnabled:
+          type: boolean
+        capabilitiesHash:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+    EventPlanProjection:
+      type: object
+      additionalProperties: false
+      required:
+      - schemaVersion
+      - document
+      - capacity
+      properties:
+        schemaVersion:
+          type: integer
+          const: 1
+        document:
+          anyOf:
+          - $ref: '#/components/schemas/NativeVenueDocument'
+          - type: 'null'
+        capacity:
+          type: object
+          additionalProperties: false
+          required:
+          - overallCapacity
+          - limits
+          properties:
+            overallCapacity:
+              type: integer
+              minimum: 0
+              maximum: 1000000
+            limits:
+              type: array
+              items:
+                $ref: '#/components/schemas/VenueCapacityLimit'
+    EventPlanChoices:
+      type: object
+      additionalProperties: false
+      required:
+      - revisionId
+      - capacityConfirmationId
+      - layerIds
+      - allocationMode
+      - expectedApprovalId
+      properties:
+        revisionId:
+          type: string
+          format: uuid
+        capacityConfirmationId:
+          type: string
+          format: uuid
+        layerIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 16
+          uniqueItems: true
+        allocationMode:
+          type: string
+          enum:
+          - zone
+          - precise_position
+          - capacity_pool
+        expectedApprovalId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+    EventPlanProposal:
+      type: object
+      additionalProperties: false
+      required:
+      - schemaVersion
+      - target
+      - expectedApprovalId
+      - allocationMode
+      - layerIds
+      - source
+      - projection
+      properties:
+        schemaVersion:
+          type: integer
+          const: 1
+        target:
+          $ref: '#/components/schemas/EventPlanTarget'
+        expectedApprovalId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        allocationMode:
+          type: string
+          enum:
+          - zone
+          - precise_position
+          - capacity_pool
+        layerIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        source:
+          type: object
+          additionalProperties: false
+          required:
+          - venueId
+          - spaceId
+          - revisionId
+          - capacityConfirmationId
+          - venueName
+          - spaceName
+          - capacityConfirmedByName
+          - sourceHash
+          - capacityHash
+          - capacityConfirmedAt
+          properties:
+            venueId:
+              type: string
+              format: uuid
+            spaceId:
+              type: string
+              format: uuid
+            revisionId:
+              type: string
+              format: uuid
+            capacityConfirmationId:
+              type: string
+              format: uuid
+            venueName:
+              type: string
+            spaceName:
+              type: string
+            capacityConfirmedByName:
+              type: string
+            sourceHash:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+            capacityHash:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+            capacityConfirmedAt:
+              type: string
+              format: date-time
+        projection:
+          $ref: '#/components/schemas/EventPlanProjection'
+    EventPlanReview:
+      type: object
+      additionalProperties: false
+      required:
+      - reviewId
+      - fingerprint
+      - proposal
+      properties:
+        reviewId:
+          type: string
+          format: uuid
+        fingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        proposal:
+          $ref: '#/components/schemas/EventPlanProposal'
+    EventPlanAdoptBody:
+      type: object
+      additionalProperties: false
+      required:
+      - revisionId
+      - capacityConfirmationId
+      - layerIds
+      - allocationMode
+      - expectedApprovalId
+      - commandId
+      - reviewId
+      - fingerprint
+      - confirmed
+      properties:
+        revisionId:
+          type: string
+          format: uuid
+        capacityConfirmationId:
+          type: string
+          format: uuid
+        layerIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 16
+          uniqueItems: true
+        allocationMode:
+          type: string
+          enum:
+          - zone
+          - precise_position
+          - capacity_pool
+        expectedApprovalId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        commandId:
+          type: string
+          format: uuid
+        reviewId:
+          type: string
+          format: uuid
+        fingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        confirmed:
+          type: boolean
+          const: true
+    EventPlanReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - approvalId
+      - snapshotId
+      - bindingId
+      - sourceRevisionId
+      - capacityConfirmationId
+      - approvedByMembershipId
+      - planVersion
+      - previousApprovalId
+      - approvedAt
+      - approvedByName
+      - status
+      properties:
+        approvalId:
+          type: string
+          format: uuid
+        snapshotId:
+          type: string
+          format: uuid
+        bindingId:
+          type: string
+          format: uuid
+        sourceRevisionId:
+          type: string
+          format: uuid
+        capacityConfirmationId:
+          type: string
+          format: uuid
+        approvedByMembershipId:
+          type: string
+          format: uuid
+        planVersion:
+          type: integer
+        previousApprovalId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        approvedAt:
+          type: string
+          format: date-time
+        approvedByName:
+          type: string
+        status:
+          type: string
+          const: recorded
+    EventPlanWithdrawal:
+      type: object
+      additionalProperties: false
+      required:
+      - approvalId
+      - withdrawnAt
+      - withdrawnByMembershipId
+      - withdrawnByName
+      - status
+      properties:
+        approvalId:
+          type: string
+          format: uuid
+        withdrawnAt:
+          type: string
+          format: date-time
+        withdrawnByMembershipId:
+          type: string
+          format: uuid
+        withdrawnByName:
+          type: string
+        status:
+          type: string
+          const: withdrawn
+    EventPlanWithdrawBody:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - reason
+      - confirmed
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+        confirmed:
+          type: boolean
+          const: true
+    EventPlanHistoryItem:
+      type: object
+      additionalProperties: false
+      required:
+      - receipt
+      - withdrawal
+      properties:
+        receipt:
+          $ref: '#/components/schemas/EventPlanReceipt'
+        withdrawal:
+          anyOf:
+          - $ref: '#/components/schemas/EventPlanWithdrawal'
+          - type: 'null'
+    EventPlanSelection:
+      type: object
+      additionalProperties: false
+      required:
+      - receipt
+      - withdrawal
+      - proposal
+      - objectBindings
+      - sourceState
+      - isCurrent
+      - canWithdraw
+      properties:
+        receipt:
+          $ref: '#/components/schemas/EventPlanReceipt'
+        withdrawal:
+          anyOf:
+          - $ref: '#/components/schemas/EventPlanWithdrawal'
+          - type: 'null'
+        proposal:
+          $ref: '#/components/schemas/EventPlanProposal'
+        objectBindings:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - nativeObjectId
+            - snapshotObjectId
+            properties:
+              nativeObjectId:
+                type: string
+                format: uuid
+              snapshotObjectId:
+                type: string
+                format: uuid
+        sourceState:
+          type: string
+          enum:
+          - current
+          - withdrawn
+          - superseded
+          - capacity_changed
+          - source_unavailable
+        isCurrent:
+          type: boolean
+        canWithdraw:
+          type: boolean
+    EventPlanWorkspace:
+      type: object
+      additionalProperties: false
+      required:
+      - target
+      - currentApprovalId
+      - selected
+      - history
+      - nextOffset
+      - replacementBlockedReason
+      - canAdopt
+      properties:
+        target:
+          $ref: '#/components/schemas/EventPlanTarget'
+        currentApprovalId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        selected:
+          anyOf:
+          - $ref: '#/components/schemas/EventPlanSelection'
+          - type: 'null'
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventPlanHistoryItem'
+        nextOffset:
+          anyOf:
+          - type: integer
+          - type: 'null'
+        replacementBlockedReason:
+          anyOf:
+          - type: string
+            enum:
+            - legacy_bindings
+            - active_allocation
+          - type: 'null'
+        canAdopt:
+          type: boolean
+    EventPlanSourceApproval:
+      type: object
+      additionalProperties: false
+      required:
+      - receipt
+      - withdrawal
+      - withdrawalReason
+      - isCurrent
+      - target
+      properties:
+        receipt:
+          $ref: '#/components/schemas/EventPlanReceipt'
+        withdrawal:
+          anyOf:
+          - $ref: '#/components/schemas/EventPlanWithdrawal'
+          - type: 'null'
+        withdrawalReason:
+          anyOf:
+          - type: string
+          - type: 'null'
+        isCurrent:
+          type: boolean
+        target:
+          anyOf:
+          - type: object
+            additionalProperties: false
+            required:
+            - eventId
+            - sessionId
+            - eventTitle
+            - sessionTitle
+            properties:
+              eventId:
+                type: string
+                format: uuid
+              sessionId:
+                type: string
+                format: uuid
+              eventTitle:
+                type: string
+              sessionTitle:
+                type: string
+          - type: 'null'
+    EventPlanSourceUses:
+      type: object
+      additionalProperties: false
+      required:
+      - revisionId
+      - approvals
+      - nextOffset
+      properties:
+        revisionId:
+          type: string
+          format: uuid
+        approvals:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventPlanSourceApproval'
+        nextOffset:
+          anyOf:
+          - type: integer
+          - type: 'null'
     VenueCapacityLimit:
       type: object
       additionalProperties: false

@@ -1,4 +1,17 @@
 export default {
+  eventPlan: {
+ usesTitle:'Odobrenja izvora za tlocrte događaja',targetUnavailable:'Podaci o događaju nisu dostupni s vašim aktuelnim ovlaštenjima.',approvalReference:'Referenca odobrenja',
+ title:'Tlocrt događaja',scope:'Pregledajte objavljeni tlocrt prostora i evidentirani kapacitet prije kopiranja u ovu sesiju. Ovim se ne rezerviše prostor, ne raspoređuju gosti i ne mijenja rezervacija.',
+ current:'Aktuelna planska kopija',none:'Planska kopija još nije evidentirana.',prepare:'Pripremi plansku kopiju',replace:'Pripremi zamjenu',venue:'Objekat',room:'Prostorija',plan:'Objavljeni tlocrt',choose:'Odaberite…',mode:'Način raspoređivanja',zone:'Područja',precise_position:'Pojedinačna mjesta',capacity_pool:'Brojčani kapacitet',
+ layers:'Slojevi za kopiranje',roomOnly:'Ako ne odaberete slojeve, kopira se samo ukupni kapacitet prostorije. Nadređena područja i zajednička ograničenja kapaciteta moraju biti izričito odabrani.',review:'Pregledaj odabrani tlocrt',reviewTitle:'Pregled ove tačne planske kopije',ack:'Pregledao/la sam ciljnu sesiju, odabrane slojeve i evidentirani kapacitet.',confirm:'Evidentiraj plansku kopiju',confirmPrompt:'Evidentirati pregledani tlocrt za ovu sesiju? Ranije kopije ostaju u historiji.',
+ overall:'Ukupni kapacitet',ceilings:'Evidentirana ograničenja područja i mjesta',noGeometry:'Kopija samo za prostoriju; geometrija nije uključena.',source:'Objavljeni izvorni tlocrt',confirmedBy:'Kapacitet potvrdio/la',recordedBy:'Plansku kopiju evidentirao/la',history:'Historija planskih kopija',version:'Planska kopija {version}',refresh:'Osvježi',previous:'Prethodno',next:'Sljedeće',
+ withdrawn:'Odobrenje izvora je povučeno. Kopija ostaje u historiji.',superseded:'Ovo je ranija planska kopija.',capacity_changed:'Objekat ima noviju odluku o kapacitetu. Pregledajte novu plansku kopiju prije operativne upotrebe.',source_unavailable:'Izvor nije dostupan za operativnu upotrebu. Kopirani tlocrt ostaje u historiji.',
+ active_allocation:'Razriješite aktivni plan rasporeda prije zamjene ove kopije.',legacy_bindings:'Postojeće veze s prostorima zahtijevaju zasebnu pregledanu ispravku prije korištenja ovog postupka.',
+ withdraw:'Povuci odobrenje izvora',reason:'Razlog povlačenja odobrenja izvora',withdrawAck:'Razumijem da se povlači odobrenje izvora, a događaj i historija kopija ostaju sačuvani.',withdrawPrompt:'Povući odobrenje izvora? Ovim se ne otkazuje događaj i ne uklanja raspored gostiju.',withdrawnNotice:'Odobrenje izvora je povučeno.',recorded:'Planska kopija je evidentirana.',
+ retry:'Ponovi izvorno slanje',stopRetry:'Prekini ponavljanje i osvježi',uncertain:'Ishod je možda već evidentiran. Ponovite izvorno slanje da preuzmete potvrdu.',abandon:'Prekinuti ponavljanje i učitati evidentiranu historiju? Ovim se ne poništava evidentirana radnja.',leave:'Napustiti obrazac? Nespremljeni izbori će biti izgubljeni.',leaveUncertain:'Napustiti obrazac dok ishod nije poznat? Evidentirana historija bit će dostupna pri povratku.',
+ close:'Zatvori',cancel:'Odustani',failed:'Zahtjev nije dovršen. Provjerite vezu i pokušajte ponovo.',invalid:'Odaberite objavljeni tlocrt, aktuelni evidentirani kapacitet i način raspoređivanja.',noCapacity:'Prije preuzimanja evidentirajte kapacitet za ovaj tačan objavljeni tlocrt.',
+ moreVenues:'Još objekata',moreRooms:'Još prostorija',morePlans:'Još objavljenih tlocrta',original:'Izvorna preuzeta potvrda',noSourceAuthority:'Odobrenje izvora zahtijeva aktuelno ovlaštenje za upravljanje prostorom.',
+},
   venueCapacity: {
     "title": "Potvrde kapaciteta",
     "scope": "Potvrda kapaciteta odvojena je od objave tlocrta. Ne mijenja rezervacije, tlocrte događaja ni raspored gostiju.",
@@ -3147,6 +3160,10 @@ export default {
     "revision": "VERZIJA",
   },
   "apiErrors": {
+    eventPlanChanged: 'Kontekst planiranja je promijenjen. Osvježite podatke i ponovo ih pregledajte.',
+    eventPlanCommandReused: 'Ova naredba već evidentira drugačiji izbor. Ponovite izvorno slanje.',
+    eventPlanFailed: 'Ishod planiranja nije dostupan. Ako nije poznat, ponovite izvorno slanje.',
+
     "mergeOperationalDependency": 'Prvo vratite zavisnu operativnu ispravku, pa ponovo pregledajte vraćanje ovog ranijeg spajanja profila.',
     "mergeOperationalOverlapReviewStale": "Operativni zapisi ili preduvjeti su izmijenjeni. Ponovo pregledajte trenutne odabire.",
     "mergeOperationalOverlapRequestReused": "Ovaj pregled već bilježi drugačije operativne odabire.",

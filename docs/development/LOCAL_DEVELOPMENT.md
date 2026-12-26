@@ -415,3 +415,16 @@ node apps/api/scripts/booking-amendment-publication-isolated.mjs --synthetic-onl
 The runner clones into a generated `eventor_capacity_amendment_` database, rewrites all child database URLs and migrates only that clone. It requires idle loopback ports8081/4174, runs the full publication SQL/HTTP and Chromium/Firefox journey, and finalizes its own services/database after success or failure. It never migrates or writes fixtures into the donor. Existing pinned browser tooling is reused; this is no owner preview or real SMTP activation.
 
 The publication regression controls delivery of a real initial commercial-source response, verifies publication remains disabled while that response is held and preserves a staff-focused control after delivery. It then checks exact HTTP review recipient/offer and visible UI within the unchanged15-second budget, retaining unchecked publication, lost-reply recovery, refresh/history/revocation and Bosnian mobile checks. Failure diagnostics contain response status, match booleans and safe synthetic errors, never customer-link tokens. Original failed CI results must remain recorded; a blind rerun grants no verification credit.
+
+
+## Complete internal event-plan adoption acceptance
+
+After selecting the development PostgreSQL cluster and building API/staff assets, keep4173 idle and run:
+
+```bash
+node apps/api/scripts/event-plan-isolated.mjs --synthetic-only --browser
+```
+
+The runner creates only a random owned eventor_event_plan_ database. It explicitly pins populated266→267 preservation, including legacy cross-organization fixtures and genuine native/capacity history, checks the exact ledger/routine/permission deltas, then exercises the current schema with real authenticated runtime HTTP, observed competing commands and natural authority expiry. The built staff workspace covers exact source/layer review, human confirmation, independent resume, retained replacement history, source-only withdrawal/privacy, committed lost-reply recovery, Bosnian390px dates, cancelled navigation and actual delivered-late-read cleanup after logout. Existing booking/resource/event/capability/guest/allocation facts outside the planning workflow remain unchanged; scoped failure snapshots exclude authentication activity and test-controlled authorization deadlines. This is not whole-database rollback or Phase9 acceptance.
+
+Omit --browser for focused SQL/HTTP regression. Published migration preservation stays pinned when later migrations are added; the workflow then upgrades the owned database to the current schema. The original donor is neither migrated nor cleaned. Temporary API/preview, connections, database and predecessor symlink directory are finalized. The shared pinned browser runner supports event-plan; optional synthetic captures use an existing ignored .eventor-dev/captures subdirectory through EVENTOR_REVIEW_CAPTURE_DIR. Owner preview, real SMTP and public guest maps remain off.

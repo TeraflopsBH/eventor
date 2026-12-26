@@ -1,7 +1,7 @@
 # ADR0083 — Explicit published-plan capacity confirmation
 
-- Status: owner-approved bounded authority and evidence policy,2026-12-21; bounded workflow locally complete; exact-head integration pending. PROJECT_STATE records the evidence.
-- Sources: owner-selected recommendation in this development chat, #105/#106, Blueprint v1.3 B13-SPA-01/02 and original Implementation Design v0.2§5.4, OAC-10, engineering registers ER-01/02 and ADR0004/0006/0082. SQL1–265 is published/frozen.
+- Status: owner-approved bounded authority and evidence policy,2026-12-21; bounded workflow verified through PR337 exact-head and actual post-merge checks. PROJECT_STATE records the evidence.
+- Sources: owner-selected recommendation in this development chat, #105/#106, Blueprint v1.3 B13-SPA-01/02 and original Implementation Design v0.2§5.4, OAC-10, engineering registers ER-01/02 and ADR0004/0006/0082. SQL1–266 is published/frozen.
 
 Staff with current scoped venue.manage may separately confirm explicit capacity for the exact published plan. Record the actual reviewer, confirmation time, source evidence and how overlapping areas are counted. This is an explicit venue judgment supported by recorded evidence; the software must not invent physical measurements, legal/safety facts or capacities.
 
