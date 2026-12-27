@@ -24,6 +24,8 @@ try{
  await symlink(process.cwd()+'/database/migrations/000268_reviewed_manual_event_allocation.sql',folder+'/000268_reviewed_manual_event_allocation.sql');
  await run('bash',['scripts/db/migrate.sh'],{MIGRATIONS_DIR:folder});const after=await captureManual(owner);await verifyManualPreservation(owner,before,after);
  assert.equal(after.ledger.find(r=>r.version==='000268').checksum_sha256,createHash('sha256').update(await readFile('database/migrations/000268_reviewed_manual_event_allocation.sql')).digest('hex'));
+ // Preservation is pinned to exact268; current HTTP code needs subsequent forwards.
+ if((await readdir('database/migrations')).some(file=>/^\d{6}_.*\.sql$/.test(file)&&file.slice(0,6)>'000268'))await run('bash',['scripts/db/migrate.sh'],{MIGRATIONS_DIR:process.cwd()+'/database/migrations'});
  await run(process.execPath,['apps/api/scripts/manual-allocation-analysis-smoke.mjs']);await verifyManualContention(owner,env);await verifyManualHttp(owner,env);
  console.log('PASS owned manual preservation/core/HTTP'+(process.argv.includes('--browser')?'/both built browsers':'')+'; final integration/remaining acceptance gates are separate');
 }finally{process.removeListener('SIGINT',cancel);process.removeListener('SIGTERM',cancel);if(owner){await owner.query('ROLLBACK').catch(()=>{});await owner.end();}if(created)await admin.query(`DROP DATABASE "${name}" WITH (FORCE)`);await admin.end();await rm(folder,{recursive:true,force:true});}
