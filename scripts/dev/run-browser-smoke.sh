@@ -6,6 +6,10 @@ repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 playwright_image='mcr.microsoft.com/playwright:v1.56.1-noble@sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a'
 
 case "${1:-}" in
+  online-admission)
+    script='admission-browser-smoke.mjs'
+    base_url_env='EVENTOR_ADMISSION_BROWSER_BASE_URL'
+    ;;
   manual-allocation)
     script='manual-allocation-browser-smoke.mjs'
     base_url_env='EVENTOR_MANUAL_BROWSER_BASE_URL'
@@ -223,7 +227,7 @@ case "${1:-}" in
     base_url_env='EVENTOR_RESTORATION_BROWSER_BASE_URL'
     ;;
   *)
-    printf 'Usage: bash scripts/dev/run-browser-smoke.sh {manual-allocation|event-plan|venue-capacity|venue-layout|event-setup|operational-event-registry-overlap|closed-event-registry-overlap|bulk-guest-fields|organization-contact-profile|ongoing-registry-merge|tenant-access-inspection|email-enrollment|current-relationship-restoration|current-label-restoration|guest-import-categories|operational-roles|event-portfolio|event-draft-copy|event-local-time|event-draft-recovery|registry-matching-contacts|staff-invitation|booking-amendment-fulfillment|booking-amendment-approval|booking-amendment-publication|booking-amendment|booking-notice-email|booking-date-change|disruption-completion|reviewed-event-change|disruption-response-plan|partner-notice-transfer|event-partner-booking|collaboration-grants|event-disruption-inbox|event-booking-links|registry-label-filter|registry-relationship-merge|registry-label-merge|event-guest-bulk-name-reset|event-rsvp-settings|workspace-access|registry-labels|staff-shell|session|guest-invitation|organization-access|booking-disruption|public-booking-cancellation|registry-contact-merge|registry-reference-merge|registry-restoration|event-guest-bulk-groups}\n' >&2
+    printf 'Usage: bash scripts/dev/run-browser-smoke.sh {online-admission|manual-allocation|event-plan|venue-capacity|venue-layout|event-setup|operational-event-registry-overlap|closed-event-registry-overlap|bulk-guest-fields|organization-contact-profile|ongoing-registry-merge|tenant-access-inspection|email-enrollment|current-relationship-restoration|current-label-restoration|guest-import-categories|operational-roles|event-portfolio|event-draft-copy|event-local-time|event-draft-recovery|registry-matching-contacts|staff-invitation|booking-amendment-fulfillment|booking-amendment-approval|booking-amendment-publication|booking-amendment|booking-notice-email|booking-date-change|disruption-completion|reviewed-event-change|disruption-response-plan|partner-notice-transfer|event-partner-booking|collaboration-grants|event-disruption-inbox|event-booking-links|registry-label-filter|registry-relationship-merge|registry-label-merge|event-guest-bulk-name-reset|event-rsvp-settings|workspace-access|registry-labels|staff-shell|session|guest-invitation|organization-access|booking-disruption|public-booking-cancellation|registry-contact-merge|registry-reference-merge|registry-restoration|event-guest-bulk-groups}\n' >&2
     exit 2
     ;;
 esac
@@ -254,6 +258,13 @@ if [[ "${1:-}" == booking-amendment-fulfillment ]]; then
   browser_env+=(--env "EVENTOR_FULFILLMENT_FIXTURE=${EVENTOR_FULFILLMENT_FIXTURE:?Prepare synthetic fulfillment fixtures}")
 fi
 browser_mounts=()
+if [[ "${1:-}" == online-admission ]]; then
+  browser_env+=(--env "EVENTOR_ADMISSION_BROWSER_FIXTURES=${EVENTOR_ADMISSION_BROWSER_FIXTURES:?Prepare owned admission fixtures}")
+  browser_mounts+=(--mount "type=bind,source=$repo/apps/staff-web/node_modules/@zxing/browser,target=/work/zxing-browser,readonly")
+  browser_mounts+=(--mount "type=bind,source=$repo/apps/staff-web/node_modules/jsqr,target=/work/jsqr,readonly")
+  browser_mounts+=(--mount "type=bind,source=$repo/apps/staff-web/dist/assets,target=/work/admission-assets,readonly")
+  browser_env+=(--env EVENTOR_ADMISSION_QR_BUILT_DIR=/work/admission-assets)
+fi
 if [[ "${1:-}" == manual-allocation ]]; then
   browser_env+=(--env "EVENTOR_MANUAL_BROWSER_FIXTURES=${EVENTOR_MANUAL_BROWSER_FIXTURES:?Prepare owned manual allocation fixtures}")
 fi

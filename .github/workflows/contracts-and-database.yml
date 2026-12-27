@@ -444,6 +444,9 @@ jobs:
       - name: Verify reviewed manual allocation, populated preservation, final expiry rollback and both browsers
         run: node apps/api/scripts/manual-allocation-isolated.mjs --synthetic-only --browser
 
+      - name: Verify complete online admission, populated preservation, final expiry rollback and both browsers
+        run: node apps/api/scripts/admission-isolated.mjs --synthetic-only --browser --final-probes
+
       - name: Start the built staff web preview for guest browser acceptance
         working-directory: apps/staff-web
         run: |

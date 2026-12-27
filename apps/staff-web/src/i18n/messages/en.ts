@@ -1,6 +1,7 @@
 import allocation from './allocation-en';
 export default {
   allocation,
+  admission:{title:'Admission'},
   eventPlan: {
  usesTitle:'Source approvals for event plans',targetUnavailable:'Event details are not available with your current access.',approvalReference:'Approval reference',
  title:'Event floor plan',scope:'Review a published venue plan and its recorded capacity before copying it into this session. This does not reserve space, assign guests or change a booking.',
@@ -634,6 +635,7 @@ export default {
   },
   navigation: {
     allocation: allocation.title,
+    admission: 'Admission',
     venues: "Venues & floor plans",
     bookingChanges: "Booking changes",
     delivery: "Email delivery",
@@ -1424,6 +1426,7 @@ export default {
     section: "{section} workspace",
     sections: {
       allocation: allocation.scope,
+      admission: 'Operate assigned gates and issue explicitly authorized admission passes.',
       venues: "Create owned rooms and review versioned native floor plans.",
       delivery: "Configure organization email delivery and review connection readiness.",
       campaigns: "Review audiences, delivery status and send confirmations for notification campaigns.",

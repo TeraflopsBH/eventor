@@ -13,6 +13,9 @@
     "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
+    "@zxing/browser": "0.1.5",
+    "@zxing/library": "0.21.3",
+    "jsqr": "1.4.0",
     "vue": "3.5.45",
     "vue-i18n": "11.4.19",
     "write-excel-file": "4.1.1"

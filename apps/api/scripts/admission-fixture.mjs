@@ -3,8 +3,9 @@ import {randomUUID,randomBytes,createHash} from 'node:crypto';
 import argon2 from 'argon2';
 
 /** Synthetic staff with independent event-scoped issuer and gate qualification. */
-export async function admissionFixture(client){
+export async function admissionFixture(client,{live=false}={}){
  assert.match((await client.query('SELECT current_database() name')).rows[0].name,/^eventor_admission_[a-f0-9]{16}$/);
+ const startsAt=live?new Date(Date.now()-60_000).toISOString():'2032-01-01T10:00:00Z',endsAt=live?new Date(Date.now()+30*60_000).toISOString():'2032-01-01T12:00:00Z';
  const org=randomUUID(),members={},password='CI-only-admission-password-2026';
  const passwordHash=await argon2.hash(password,{type:argon2.argon2id});
  await client.query('BEGIN');
@@ -26,14 +27,19 @@ export async function admissionFixture(client){
   await client.query("SELECT set_config('app.actor_membership_id',$1,true)",[supervisor.member]);
   // Only fixture provisioning uses an organization-scoped preparer grant.
   await client.query("INSERT INTO eogp.user_role_grants(organization_id,membership_id,role_id,scope_kind,granted_by_membership_id) VALUES($1,$2,$3,'organization',$2)",[org,supervisor.member,supervisor.role]);
-  const event=(await client.query("SELECT eogp.create_organizer_event($1,$2,'SYN-ADMISSION','Synthetic admission event',NULL,'2032-01-01 10:00Z','2032-01-01 12:00Z','Europe/Sarajevo','{}','{}') result",[org,supervisor.member])).rows[0].result;
+  const event=(await client.query("SELECT eogp.create_organizer_event($1,$2,'SYN-ADMISSION','Synthetic admission event',NULL,$3,$4,'Europe/Sarajevo','{}','{}') result",[org,supervisor.member,startsAt,endsAt])).rows[0].result;
   const eventId=event.eventId;
-  const sessionId=(await client.query("SELECT eogp.create_organizer_event_session($1,$2,$3,'SYN-ADMISSION','Synthetic admission session','2032-01-01 10:00Z','2032-01-01 12:00Z') result",[org,eventId,supervisor.member])).rows[0].result.sessionId;
+  const sessionId=(await client.query("SELECT eogp.create_organizer_event_session($1,$2,$3,'SYN-ADMISSION','Synthetic admission session',$4,$5) result",[org,eventId,supervisor.member,startsAt,endsAt])).rows[0].result.sessionId;
   await client.query('DELETE FROM eogp.user_role_grants WHERE organization_id=$1 AND membership_id=$2',[org,supervisor.member]);
   for(const person of Object.values(members)){
    person.grant=(await client.query("INSERT INTO eogp.user_role_grants(organization_id,membership_id,role_id,scope_kind,scope_event_id,granted_by_membership_id,expires_at) VALUES($1,$2,$3,'event',$4,$5,clock_timestamp()+interval '45 minutes') RETURNING id",[org,person.member,person.role,eventId,supervisor.member])).rows[0].id;
   }
+  if(live){
+   await client.query("UPDATE eogp.events SET status='active' WHERE organization_id=$1 AND id=$2",[org,eventId]);
+   await client.query("UPDATE eogp.event_sessions SET status='active' WHERE organization_id=$1 AND id=$2",[org,sessionId]);
+   for(const code of ['guest_registry','checkin'])await client.query("INSERT INTO eogp.event_capability_overrides(organization_id,event_id,capability_code,enabled,changed_by_membership_id) VALUES($1,$2,$3,true,$4)",[org,eventId,code,supervisor.member]);
+  }
   await client.query('COMMIT');
-  return{org,eventId,sessionId,members,password};
+  return{org,eventId,sessionId,members,password,startsAt,endsAt};
  }catch(error){await client.query('ROLLBACK');throw error;}
 }
