@@ -441,6 +441,9 @@ jobs:
       - name: Verify internal event-plan adoption, populated preservation, scoped recovery and both browsers
         run: node apps/api/scripts/event-plan-isolated.mjs --synthetic-only --browser
 
+      - name: Verify reviewed manual allocation, populated preservation, final expiry rollback and both browsers
+        run: node apps/api/scripts/manual-allocation-isolated.mjs --synthetic-only --browser
+
       - name: Start the built staff web preview for guest browser acceptance
         working-directory: apps/staff-web
         run: |

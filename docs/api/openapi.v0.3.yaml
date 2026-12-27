@@ -13559,6 +13559,944 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/EventPlanWithdrawBody'
+  /organizations/{organizationId}/allocation/events:
+    get:
+      tags:
+      - Allocation
+      operationId: listManualAllocationEvents
+      summary: List events in both current allocation and roster scopes
+      description: 'ADR0085. Current actual selected staff session and event-scoped allocation.manage AND guest.read on every
+        read, command, original recovery and final commit. Private no-store. Complete resulting assignments count against overall,
+        selected target and explicit capacity-inclusion chain; unexplained containment is blocked. Only eligible roster records
+        and supported current internally adopted plan. Required rules and protected placements cannot be waived. No inferred
+        seats, resource booking, guest map, RSVP, admission or roster mutation. Review binds exact saved draft, current context
+        and actual session for15 minutes. Publication requires exact unassigned list acknowledgement. Separate immutable draft/publication
+        copies and retained history. Reasoned explicit discard/withdraw/lock/release. Unsupported legacy, externally shared
+        or ambiguous contexts remain blocked. '
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          default: 0
+      responses:
+        '200':
+          description: Recorded result; private no-store.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ManualAllocationEventPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/allocation/sessions:
+    get:
+      tags:
+      - Allocation
+      operationId: listManualAllocationSessions
+      summary: List sessions for manual allocation
+      description: 'ADR0085. Current actual selected staff session and event-scoped allocation.manage AND guest.read on every
+        read, command, original recovery and final commit. Private no-store. Complete resulting assignments count against overall,
+        selected target and explicit capacity-inclusion chain; unexplained containment is blocked. Only eligible roster records
+        and supported current internally adopted plan. Required rules and protected placements cannot be waived. No inferred
+        seats, resource booking, guest map, RSVP, admission or roster mutation. Review binds exact saved draft, current context
+        and actual session for15 minutes. Publication requires exact unassigned list acknowledgement. Separate immutable draft/publication
+        copies and retained history. Reasoned explicit discard/withdraw/lock/release. Unsupported legacy, externally shared
+        or ambiguous contexts remain blocked. '
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          default: 0
+      responses:
+        '200':
+          description: Recorded result; private no-store.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ManualAllocationSessionPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/sessions/{sessionId}/manual-allocation:
+    get:
+      tags:
+      - Allocation
+      operationId: readManualAllocationWorkspace
+      summary: Read current model, draft, publication and history
+      description: 'ADR0085. Current actual selected staff session and event-scoped allocation.manage AND guest.read on every
+        read, command, original recovery and final commit. Private no-store. Complete resulting assignments count against overall,
+        selected target and explicit capacity-inclusion chain; unexplained containment is blocked. Only eligible roster records
+        and supported current internally adopted plan. Required rules and protected placements cannot be waived. No inferred
+        seats, resource booking, guest map, RSVP, admission or roster mutation. Review binds exact saved draft, current context
+        and actual session for15 minutes. Publication requires exact unassigned list acknowledgement. Separate immutable draft/publication
+        copies and retained history. Reasoned explicit discard/withdraw/lock/release. Unsupported legacy, externally shared
+        or ambiguous contexts remain blocked. '
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          default: 0
+      responses:
+        '200':
+          description: Recorded result; private no-store.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ManualAllocationWorkspace'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/sessions/{sessionId}/manual-allocation/revisions/{revisionId}:
+    get:
+      tags:
+      - Allocation
+      operationId: readManualAllocationRevision
+      summary: Read an immutable manual revision and later action history
+      description: 'ADR0085. Current actual selected staff session and event-scoped allocation.manage AND guest.read on every
+        read, command, original recovery and final commit. Private no-store. Complete resulting assignments count against overall,
+        selected target and explicit capacity-inclusion chain; unexplained containment is blocked. Only eligible roster records
+        and supported current internally adopted plan. Required rules and protected placements cannot be waived. No inferred
+        seats, resource booking, guest map, RSVP, admission or roster mutation. Review binds exact saved draft, current context
+        and actual session for15 minutes. Publication requires exact unassigned list acknowledgement. Separate immutable draft/publication
+        copies and retained history. Reasoned explicit discard/withdraw/lock/release. Unsupported legacy, externally shared
+        or ambiguous contexts remain blocked. '
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: revisionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Recorded result; private no-store.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ManualAllocationRevision'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/sessions/{sessionId}/manual-allocation/preview:
+    post:
+      tags:
+      - Allocation
+      operationId: previewManualAllocation
+      summary: Check the complete working assignment set
+      description: 'ADR0085. Current actual selected staff session and event-scoped allocation.manage AND guest.read on every
+        read, command, original recovery and final commit. Private no-store. Complete resulting assignments count against overall,
+        selected target and explicit capacity-inclusion chain; unexplained containment is blocked. Only eligible roster records
+        and supported current internally adopted plan. Required rules and protected placements cannot be waived. No inferred
+        seats, resource booking, guest map, RSVP, admission or roster mutation. Review binds exact saved draft, current context
+        and actual session for15 minutes. Publication requires exact unassigned list acknowledgement. Separate immutable draft/publication
+        copies and retained history. Reasoned explicit discard/withdraw/lock/release. Unsupported legacy, externally shared
+        or ambiguous contexts remain blocked. Complete placement requests use a route-specific1MiB limit and at most5000 placements. '
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Recorded result; private no-store.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ManualAllocationAnalysis'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManualAllocationPreviewRequest'
+  /organizations/{organizationId}/events/{eventId}/sessions/{sessionId}/manual-allocation/draft:
+    post:
+      tags:
+      - Allocation
+      operationId: saveManualAllocation
+      summary: Save a reasoned immutable draft revision
+      description: 'ADR0085. Current actual selected staff session and event-scoped allocation.manage AND guest.read on every
+        read, command, original recovery and final commit. Private no-store. Complete resulting assignments count against overall,
+        selected target and explicit capacity-inclusion chain; unexplained containment is blocked. Only eligible roster records
+        and supported current internally adopted plan. Required rules and protected placements cannot be waived. No inferred
+        seats, resource booking, guest map, RSVP, admission or roster mutation. Review binds exact saved draft, current context
+        and actual session for15 minutes. Publication requires exact unassigned list acknowledgement. Separate immutable draft/publication
+        copies and retained history. Reasoned explicit discard/withdraw/lock/release. Unsupported legacy, externally shared
+        or ambiguous contexts remain blocked. Stable commandId plus Idempotency-Key. Exact durable original recovery after later
+        facts or cache expiry checks current authority and returns only the original receipt without repeating effects. Context/head
+        comparisons apply to new effects. SQL UUID scalars canonicalize case; JSON arrays retain exact original meaning. Fresh
+        final checks follow audit/outbox/deferred/cache effects. Complete placement requests use a route-specific1MiB limit
+        and at most5000 placements. '
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Recorded result; private no-store.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ManualAllocationRevisionReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManualAllocationSaveRequest'
+  /organizations/{organizationId}/events/{eventId}/sessions/{sessionId}/manual-allocation/review:
+    post:
+      tags:
+      - Allocation
+      operationId: reviewManualAllocation
+      summary: Review the exact saved draft and current context
+      description: 'ADR0085. Current actual selected staff session and event-scoped allocation.manage AND guest.read on every
+        read, command, original recovery and final commit. Private no-store. Complete resulting assignments count against overall,
+        selected target and explicit capacity-inclusion chain; unexplained containment is blocked. Only eligible roster records
+        and supported current internally adopted plan. Required rules and protected placements cannot be waived. No inferred
+        seats, resource booking, guest map, RSVP, admission or roster mutation. Review binds exact saved draft, current context
+        and actual session for15 minutes. Publication requires exact unassigned list acknowledgement. Separate immutable draft/publication
+        copies and retained history. Reasoned explicit discard/withdraw/lock/release. Unsupported legacy, externally shared
+        or ambiguous contexts remain blocked. '
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Recorded result; private no-store.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ManualAllocationReview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManualAllocationReviewRequest'
+  /organizations/{organizationId}/events/{eventId}/sessions/{sessionId}/manual-allocation/publish:
+    post:
+      tags:
+      - Allocation
+      operationId: publishManualAllocation
+      summary: Explicitly publish the reviewed staff allocation
+      description: 'ADR0085. Current actual selected staff session and event-scoped allocation.manage AND guest.read on every
+        read, command, original recovery and final commit. Private no-store. Complete resulting assignments count against overall,
+        selected target and explicit capacity-inclusion chain; unexplained containment is blocked. Only eligible roster records
+        and supported current internally adopted plan. Required rules and protected placements cannot be waived. No inferred
+        seats, resource booking, guest map, RSVP, admission or roster mutation. Review binds exact saved draft, current context
+        and actual session for15 minutes. Publication requires exact unassigned list acknowledgement. Separate immutable draft/publication
+        copies and retained history. Reasoned explicit discard/withdraw/lock/release. Unsupported legacy, externally shared
+        or ambiguous contexts remain blocked. Stable commandId plus Idempotency-Key. Exact durable original recovery after later
+        facts or cache expiry checks current authority and returns only the original receipt without repeating effects. Context/head
+        comparisons apply to new effects. SQL UUID scalars canonicalize case; JSON arrays retain exact original meaning. Fresh
+        final checks follow audit/outbox/deferred/cache effects. Complete placement requests use a route-specific1MiB limit
+        and at most5000 placements. '
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Recorded result; private no-store.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ManualAllocationRevisionReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManualAllocationPublishRequest'
+  /organizations/{organizationId}/events/{eventId}/sessions/{sessionId}/manual-allocation/draft/discard:
+    post:
+      tags:
+      - Allocation
+      operationId: discardManualAllocation
+      summary: Discard a draft with history retained
+      description: 'ADR0085. Current actual selected staff session and event-scoped allocation.manage AND guest.read on every
+        read, command, original recovery and final commit. Private no-store. Complete resulting assignments count against overall,
+        selected target and explicit capacity-inclusion chain; unexplained containment is blocked. Only eligible roster records
+        and supported current internally adopted plan. Required rules and protected placements cannot be waived. No inferred
+        seats, resource booking, guest map, RSVP, admission or roster mutation. Review binds exact saved draft, current context
+        and actual session for15 minutes. Publication requires exact unassigned list acknowledgement. Separate immutable draft/publication
+        copies and retained history. Reasoned explicit discard/withdraw/lock/release. Unsupported legacy, externally shared
+        or ambiguous contexts remain blocked. Stable commandId plus Idempotency-Key. Exact durable original recovery after later
+        facts or cache expiry checks current authority and returns only the original receipt without repeating effects. Context/head
+        comparisons apply to new effects. SQL UUID scalars canonicalize case; JSON arrays retain exact original meaning. Fresh
+        final checks follow audit/outbox/deferred/cache effects. '
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Recorded result; private no-store.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ManualAllocationStateReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManualAllocationStateRequest'
+  /organizations/{organizationId}/events/{eventId}/sessions/{sessionId}/manual-allocation/publication/withdraw:
+    post:
+      tags:
+      - Allocation
+      operationId: withdrawManualAllocation
+      summary: Withdraw a published plan with history retained
+      description: 'ADR0085. Current actual selected staff session and event-scoped allocation.manage AND guest.read on every
+        read, command, original recovery and final commit. Private no-store. Complete resulting assignments count against overall,
+        selected target and explicit capacity-inclusion chain; unexplained containment is blocked. Only eligible roster records
+        and supported current internally adopted plan. Required rules and protected placements cannot be waived. No inferred
+        seats, resource booking, guest map, RSVP, admission or roster mutation. Review binds exact saved draft, current context
+        and actual session for15 minutes. Publication requires exact unassigned list acknowledgement. Separate immutable draft/publication
+        copies and retained history. Reasoned explicit discard/withdraw/lock/release. Unsupported legacy, externally shared
+        or ambiguous contexts remain blocked. Stable commandId plus Idempotency-Key. Exact durable original recovery after later
+        facts or cache expiry checks current authority and returns only the original receipt without repeating effects. Context/head
+        comparisons apply to new effects. SQL UUID scalars canonicalize case; JSON arrays retain exact original meaning. Fresh
+        final checks follow audit/outbox/deferred/cache effects. '
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Recorded result; private no-store.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ManualAllocationStateReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManualAllocationStateRequest'
+  /organizations/{organizationId}/events/{eventId}/sessions/{sessionId}/manual-allocation/placements/lock:
+    post:
+      tags:
+      - Allocation
+      operationId: lockManualAllocation
+      summary: Protect a published placement with a recorded reason
+      description: 'ADR0085. Current actual selected staff session and event-scoped allocation.manage AND guest.read on every
+        read, command, original recovery and final commit. Private no-store. Complete resulting assignments count against overall,
+        selected target and explicit capacity-inclusion chain; unexplained containment is blocked. Only eligible roster records
+        and supported current internally adopted plan. Required rules and protected placements cannot be waived. No inferred
+        seats, resource booking, guest map, RSVP, admission or roster mutation. Review binds exact saved draft, current context
+        and actual session for15 minutes. Publication requires exact unassigned list acknowledgement. Separate immutable draft/publication
+        copies and retained history. Reasoned explicit discard/withdraw/lock/release. Unsupported legacy, externally shared
+        or ambiguous contexts remain blocked. Stable commandId plus Idempotency-Key. Exact durable original recovery after later
+        facts or cache expiry checks current authority and returns only the original receipt without repeating effects. Context/head
+        comparisons apply to new effects. SQL UUID scalars canonicalize case; JSON arrays retain exact original meaning. Fresh
+        final checks follow audit/outbox/deferred/cache effects. '
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Recorded result; private no-store.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ManualAllocationLockReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManualAllocationLockRequest'
+  /organizations/{organizationId}/events/{eventId}/sessions/{sessionId}/manual-allocation/placements/unlock:
+    post:
+      tags:
+      - Allocation
+      operationId: unlockManualAllocation
+      summary: Explicitly release placement protection
+      description: 'ADR0085. Current actual selected staff session and event-scoped allocation.manage AND guest.read on every
+        read, command, original recovery and final commit. Private no-store. Complete resulting assignments count against overall,
+        selected target and explicit capacity-inclusion chain; unexplained containment is blocked. Only eligible roster records
+        and supported current internally adopted plan. Required rules and protected placements cannot be waived. No inferred
+        seats, resource booking, guest map, RSVP, admission or roster mutation. Review binds exact saved draft, current context
+        and actual session for15 minutes. Publication requires exact unassigned list acknowledgement. Separate immutable draft/publication
+        copies and retained history. Reasoned explicit discard/withdraw/lock/release. Unsupported legacy, externally shared
+        or ambiguous contexts remain blocked. Stable commandId plus Idempotency-Key. Exact durable original recovery after later
+        facts or cache expiry checks current authority and returns only the original receipt without repeating effects. Context/head
+        comparisons apply to new effects. SQL UUID scalars canonicalize case; JSON arrays retain exact original meaning. Fresh
+        final checks follow audit/outbox/deferred/cache effects. '
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Recorded result; private no-store.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ManualAllocationLockReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManualAllocationLockRequest'
+  /organizations/{organizationId}/events/{eventId}/seating:
+    get:
+      tags:
+      - Allocation
+      operationId: readEventSeatingState
+      summary: Read separate optional seating enablement
+      description: ADR0085. Current actual staff session and scoped event.manage. Separate explicit seating enablement; Manual
+        placement additionally requires an enabled optional guest registry. No allocation/venue/roster authority, publication,
+        guest map or admission follows. Private no-store. Stable original command recovery preserves later facts. Current authority
+        is checked after final effects.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Recorded result; private no-store.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EventSeatingState'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/seating/enable:
+    post:
+      tags:
+      - Allocation
+      operationId: enableEventSeating
+      summary: Explicitly enable seating with event management authority
+      description: ADR0085. Current actual staff session and scoped event.manage. Separate explicit seating enablement; Manual
+        placement additionally requires an enabled optional guest registry. No allocation/venue/roster authority, publication,
+        guest map or admission follows. Private no-store. Stable original command recovery preserves later facts. Current authority
+        is checked after final effects.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Recorded result; private no-store.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EventSeatingReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventSeatingEnableRequest'
 components:
   securitySchemes:
     StaffSession:
@@ -22302,3 +23240,1171 @@ components:
             originalExpiresAt: { type: [string, 'null'], format: date-time }
             revokedAt: { type: string, format: date-time }
             retiredAt: { type: string, format: date-time }
+    ManualPlacement:
+      type: object
+      additionalProperties: false
+      required:
+      - participationId
+      - targetId
+      properties:
+        participationId:
+          type: string
+          format: uuid
+        targetId:
+          type: string
+          pattern: ^(?:room|[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12})$
+    ManualGuest:
+      type: object
+      additionalProperties: false
+      required:
+      - participationId
+      - participationCode
+      - displayName
+      - status
+      - groupIds
+      - revision
+      properties:
+        participationId:
+          type: string
+          format: uuid
+        participationCode:
+          type: string
+        displayName:
+          type: string
+        status:
+          type: string
+          enum:
+          - eligible
+          - waitlisted
+          - withdrawn
+          - cancelled
+          - ineligible
+        groupIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        revision:
+          type: integer
+          minimum: 0
+    ManualTarget:
+      type: object
+      additionalProperties: false
+      required:
+      - targetId
+      - snapshotObjectId
+      - kind
+      - label
+      - number
+      - capacity
+      - countingLimitIds
+      - scopes
+      - blockedReason
+      properties:
+        targetId:
+          type: string
+          pattern: ^(?:room|[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12})$
+        snapshotObjectId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        kind:
+          type: string
+          enum:
+          - room
+          - region
+          - row
+          - row_segment
+          - table
+          - seat
+          - floor_position
+          - capacity_pool
+        label:
+          type: string
+        number:
+          type: string
+        capacity:
+          type: integer
+          minimum: 0
+        countingLimitIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        scopes:
+          type: object
+          additionalProperties: false
+          required:
+          - room
+          - zone
+          - table
+          properties:
+            room:
+              type: string
+              format: uuid
+            zone:
+              anyOf:
+              - type: string
+                format: uuid
+              - type: 'null'
+            table:
+              anyOf:
+              - type: string
+                format: uuid
+              - type: 'null'
+        blockedReason:
+          anyOf:
+          - type: string
+            enum:
+            - capacity_ancestry
+          - type: 'null'
+    ManualAllocationIssue:
+      type: object
+      additionalProperties: false
+      required:
+      - severity
+      - code
+      properties:
+        severity:
+          type: string
+          enum:
+          - error
+          - warning
+        code:
+          type: string
+          enum:
+          - guest_ineligible
+          - target_unavailable
+          - capacity_ancestry
+          - overlapping_guest
+          - overlapping_room
+          - overall_capacity
+          - target_capacity
+          - locked_placement
+          - group_hierarchy_unavailable
+          - rule_scope_unavailable
+          - placement_rule
+          - group_preference_unmodeled
+          - group_preference
+        participationId:
+          type: string
+          format: uuid
+        targetId:
+          type: string
+          pattern: ^(?:room|[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12})$
+        ruleId:
+          type: string
+          format: uuid
+        limitId:
+          type: string
+          format: uuid
+        groupId:
+          type: string
+          format: uuid
+    ManualAllocationAnalysis:
+      type: object
+      additionalProperties: false
+      required:
+      - valid
+      - assignments
+      - issues
+      - unassigned
+      - usage
+      properties:
+        valid:
+          type: boolean
+        assignments:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManualPlacement'
+          maxItems: 5000
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManualAllocationIssue'
+        unassigned:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManualGuest'
+          maxItems: 5000
+        usage:
+          type: object
+          additionalProperties: false
+          required:
+          - overall
+          - limits
+          properties:
+            overall:
+              type: object
+              additionalProperties: false
+              required:
+              - count
+              - capacity
+              properties:
+                count:
+                  type: integer
+                  minimum: 0
+                capacity:
+                  type: integer
+                  minimum: 0
+            limits:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required:
+                - objectId
+                - count
+                - capacity
+                properties:
+                  objectId:
+                    type: string
+                    format: uuid
+                  count:
+                    type: integer
+                    minimum: 0
+                  capacity:
+                    type: integer
+                    minimum: 0
+    ManualAllocationLock:
+      type: object
+      additionalProperties: false
+      required:
+      - lockId
+      - participationId
+      - targetId
+      - reason
+      - lockedAt
+      - lockedByName
+      properties:
+        lockId:
+          type: string
+          format: uuid
+        participationId:
+          type: string
+          format: uuid
+        targetId:
+          type: string
+          pattern: ^(?:room|[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12})$
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]+$
+        lockedAt:
+          type: string
+          format: date-time
+        lockedByName:
+          type: string
+    ManualAllocationRule:
+      type: object
+      additionalProperties: false
+      required:
+      - ruleId
+      - firstGroupId
+      - secondGroupId
+      - scope
+      - condition
+      - priority
+      properties:
+        ruleId:
+          type: string
+          format: uuid
+        firstGroupId:
+          type: string
+          format: uuid
+        secondGroupId:
+          type: string
+          format: uuid
+        scope:
+          type: string
+          enum:
+          - table
+          - zone
+          - room
+        condition:
+          type: string
+          enum:
+          - together
+          - apart
+        priority:
+          type: string
+          enum:
+          - required
+          - preferred
+    ManualAllocationGroup:
+      type: object
+      additionalProperties: false
+      required:
+      - groupId
+      - code
+      - label
+      - revision
+      - parentGroupId
+      - placementPreference
+      - expectedSize
+      properties:
+        groupId:
+          type: string
+          format: uuid
+        code:
+          type: string
+        label:
+          type: string
+        revision:
+          type: integer
+          minimum: 0
+        parentGroupId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        placementPreference:
+          anyOf:
+          - type: string
+            enum:
+            - same_table
+            - same_zone
+            - nearby
+            - separate
+          - type: 'null'
+        expectedSize:
+          anyOf:
+          - type: integer
+            minimum: 0
+          - type: 'null'
+    ManualAllocationModel:
+      type: object
+      additionalProperties: false
+      required:
+      - eventId
+      - eventTitle
+      - eventStatus
+      - sessionId
+      - sessionTitle
+      - sessionStatus
+      - startsAt
+      - endsAt
+      - timezoneName
+      - seatingEnabled
+      - guestRegistryEnabled
+      - source
+      - targets
+      - roster
+      - rules
+      - groups
+      - locks
+      - contextHash
+      - sourceCurrent
+      - operationalBlock
+      - overlappingRoom
+      - blockedGuestIds
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        eventTitle:
+          type: string
+        eventStatus:
+          type: string
+        sessionId:
+          type: string
+          format: uuid
+        sessionTitle:
+          type: string
+        sessionStatus:
+          type: string
+        startsAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        endsAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        timezoneName:
+          type: string
+        seatingEnabled:
+          type: boolean
+        guestRegistryEnabled:
+          type: boolean
+        source:
+          type: object
+          additionalProperties: false
+          required:
+          - approvalId
+          - snapshotId
+          - sourceRevisionId
+          - spaceId
+          - spaceName
+          - allocationMode
+          - projection
+          properties:
+            approvalId:
+              type: string
+              format: uuid
+            snapshotId:
+              type: string
+              format: uuid
+            sourceRevisionId:
+              type: string
+              format: uuid
+            spaceId:
+              type: string
+              format: uuid
+            spaceName:
+              type: string
+            allocationMode:
+              type: string
+              enum:
+              - zone
+              - precise_position
+              - capacity_pool
+            projection:
+              $ref: '#/components/schemas/EventPlanProjection'
+        targets:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManualTarget'
+        roster:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManualGuest'
+          maxItems: 5000
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManualAllocationRule'
+          maxItems: 200
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManualAllocationGroup'
+        locks:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManualAllocationLock'
+        contextHash:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        sourceCurrent:
+          type: boolean
+        operationalBlock:
+          anyOf:
+          - type: string
+          - type: 'null'
+        overlappingRoom:
+          type: boolean
+        blockedGuestIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+    ManualAllocationPreviewRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - expectedHeadRevisionId
+      - expectedPublishedRevisionId
+      - expectedContextHash
+      - assignments
+      properties:
+        expectedHeadRevisionId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        expectedPublishedRevisionId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        expectedContextHash:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        assignments:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManualPlacement'
+          maxItems: 5000
+    ManualAllocationSaveRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - expectedHeadRevisionId
+      - expectedPublishedRevisionId
+      - expectedContextHash
+      - assignments
+      - commandId
+      - reason
+      properties:
+        expectedHeadRevisionId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        expectedPublishedRevisionId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        expectedContextHash:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        assignments:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManualPlacement'
+          maxItems: 5000
+        commandId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]+$
+    ManualAllocationReviewRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - expectedHeadRevisionId
+      - expectedPublishedRevisionId
+      - expectedContextHash
+      properties:
+        expectedHeadRevisionId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        expectedPublishedRevisionId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        expectedContextHash:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+    ManualAllocationPublishRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - expectedHeadRevisionId
+      - expectedPublishedRevisionId
+      - expectedContextHash
+      - commandId
+      - reviewId
+      - fingerprint
+      - acknowledgedUnassignedIds
+      - confirmed
+      properties:
+        expectedHeadRevisionId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        expectedPublishedRevisionId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        expectedContextHash:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        commandId:
+          type: string
+          format: uuid
+        reviewId:
+          type: string
+          format: uuid
+        fingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        acknowledgedUnassignedIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 5000
+          uniqueItems: true
+        confirmed:
+          type: boolean
+          const: true
+    ManualAllocationStateRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - expectedHeadRevisionId
+      - expectedPublishedRevisionId
+      - commandId
+      - reason
+      - confirmed
+      properties:
+        expectedHeadRevisionId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        expectedPublishedRevisionId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        commandId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]+$
+        confirmed:
+          type: boolean
+          const: true
+    ManualAllocationLockRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - expectedHeadRevisionId
+      - expectedPublishedRevisionId
+      - commandId
+      - reason
+      - confirmed
+      - participationId
+      - targetId
+      - expectedLockId
+      properties:
+        expectedHeadRevisionId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        expectedPublishedRevisionId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        commandId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]+$
+        confirmed:
+          type: boolean
+          const: true
+        participationId:
+          type: string
+          format: uuid
+        targetId:
+          type: string
+          pattern: ^(?:room|[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12})$
+        expectedLockId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+    ManualAllocationRevisionReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - eventId
+      - sessionId
+      - action
+      - revisionId
+      - revisionNumber
+      - sourceApprovalId
+      - assignedCount
+      - unassignedCount
+      - recordedAt
+      - recordedByName
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        sessionId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          enum:
+          - draft.save
+          - plan.publish
+        revisionId:
+          type: string
+          format: uuid
+        revisionNumber:
+          type: integer
+          minimum: 0
+        sourceApprovalId:
+          type: string
+          format: uuid
+        assignedCount:
+          type: integer
+          minimum: 0
+        unassignedCount:
+          type: integer
+          minimum: 0
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+    ManualAllocationStateReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - eventId
+      - sessionId
+      - action
+      - revisionId
+      - recordedAt
+      - recordedByName
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        sessionId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          enum:
+          - draft.discard
+          - plan.withdraw
+        revisionId:
+          type: string
+          format: uuid
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+    ManualAllocationLockReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - eventId
+      - sessionId
+      - action
+      - recordedAt
+      - recordedByName
+      - lockId
+      - participationId
+      - targetId
+      - lockedByName
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        sessionId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          enum:
+          - placement.lock
+          - placement.unlock
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+        lockId:
+          type: string
+          format: uuid
+        participationId:
+          type: string
+          format: uuid
+        targetId:
+          type: string
+          pattern: ^(?:room|[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12})$
+        lockedByName:
+          type: string
+    ManualAllocationRevisionSummary:
+      type: object
+      additionalProperties: false
+      required:
+      - revisionId
+      - revisionNumber
+      - kind
+      - state
+      - recordedAt
+      - recordedByName
+      properties:
+        revisionId:
+          type: string
+          format: uuid
+        revisionNumber:
+          type: integer
+          minimum: 0
+        kind:
+          type: string
+          enum:
+          - draft
+          - published
+        state:
+          type: string
+          enum:
+          - draft
+          - published
+          - superseded
+          - withdrawn
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+    ManualAllocationChange:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - action
+      - recordedAt
+      - recordedByName
+      - reason
+      - revisionId
+      - participationId
+      - targetId
+      - lockId
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+        revisionId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        participationId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        targetId:
+          anyOf:
+          - type: string
+            pattern: ^(?:room|[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12})$
+          - type: 'null'
+        lockId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+    ManualAllocationRevision:
+      type: object
+      additionalProperties: false
+      required:
+      - revisionId
+      - revisionNumber
+      - kind
+      - state
+      - recordedAt
+      - recordedByName
+      - modelSnapshot
+      - changes
+      - analysis
+      - acknowledgedUnassignedIds
+      properties:
+        revisionId:
+          type: string
+          format: uuid
+        revisionNumber:
+          type: integer
+          minimum: 0
+        kind:
+          type: string
+          enum:
+          - draft
+          - published
+        state:
+          type: string
+          enum:
+          - draft
+          - published
+          - superseded
+          - withdrawn
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+        modelSnapshot:
+          $ref: '#/components/schemas/ManualAllocationModel'
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManualAllocationChange'
+        analysis:
+          $ref: '#/components/schemas/ManualAllocationAnalysis'
+        acknowledgedUnassignedIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+    ManualAllocationReview:
+      type: object
+      additionalProperties: false
+      required:
+      - reviewId
+      - fingerprint
+      - draftRevisionId
+      - expectedPublishedRevisionId
+      - contextHash
+      - analysis
+      - before
+      - after
+      - reviewedAt
+      properties:
+        reviewId:
+          type: string
+          format: uuid
+        fingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        draftRevisionId:
+          type: string
+          format: uuid
+        expectedPublishedRevisionId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        contextHash:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        analysis:
+          $ref: '#/components/schemas/ManualAllocationAnalysis'
+        before:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManualPlacement'
+          maxItems: 5000
+        after:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManualPlacement'
+          maxItems: 5000
+        reviewedAt:
+          type: string
+          format: date-time
+    ManualAllocationWorkspace:
+      type: object
+      additionalProperties: false
+      required:
+      - expectedHeadRevisionId
+      - expectedPublishedRevisionId
+      - model
+      - blockedReason
+      - draft
+      - published
+      - history
+      - nextOffset
+      properties:
+        expectedHeadRevisionId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        expectedPublishedRevisionId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        model:
+          anyOf:
+          - $ref: '#/components/schemas/ManualAllocationModel'
+          - type: 'null'
+        blockedReason:
+          anyOf:
+          - type: string
+          - type: 'null'
+        draft:
+          anyOf:
+          - $ref: '#/components/schemas/ManualAllocationRevision'
+          - type: 'null'
+        published:
+          anyOf:
+          - $ref: '#/components/schemas/ManualAllocationRevision'
+          - type: 'null'
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManualAllocationRevisionSummary'
+          maxItems: 50
+        nextOffset:
+          anyOf:
+          - type: integer
+            minimum: 0
+          - type: 'null'
+    ManualAllocationEvent:
+      type: object
+      additionalProperties: false
+      required:
+      - eventId
+      - eventCode
+      - title
+      - status
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        eventCode:
+          type: string
+        title:
+          type: string
+        status:
+          type: string
+    ManualAllocationSession:
+      type: object
+      additionalProperties: false
+      required:
+      - sessionId
+      - title
+      - status
+      - startsAt
+      - endsAt
+      - timezoneName
+      properties:
+        sessionId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        status:
+          type: string
+        startsAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        endsAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        timezoneName:
+          type: string
+    ManualAllocationEventPage:
+      type: object
+      additionalProperties: false
+      required:
+      - events
+      - nextOffset
+      properties:
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManualAllocationEvent'
+          maxItems: 50
+        nextOffset:
+          anyOf:
+          - type: integer
+            minimum: 0
+          - type: 'null'
+    ManualAllocationSessionPage:
+      type: object
+      additionalProperties: false
+      required:
+      - sessions
+      - nextOffset
+      properties:
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManualAllocationSession'
+          maxItems: 50
+        nextOffset:
+          anyOf:
+          - type: integer
+            minimum: 0
+          - type: 'null'
+    EventSeatingState:
+      type: object
+      additionalProperties: false
+      required:
+      - eventId
+      - enabled
+      - canEnable
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        enabled:
+          type: boolean
+        canEnable:
+          type: boolean
+    EventSeatingEnableRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - confirmed
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        confirmed:
+          type: boolean
+          const: true
+    EventSeatingReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - eventId
+      - action
+      - enabled
+      - changed
+      - recordedAt
+      - recordedByName
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          enum:
+          - seating.enable
+        enabled:
+          type: boolean
+          const: true
+        changed:
+          type: boolean
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string

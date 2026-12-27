@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import VenueWorkspace from './features/venues/VenueWorkspace.vue';
+import ManualAllocationWorkspace from './features/allocation/ManualAllocationWorkspace.vue';
 import StaffEnrollmentPage from './features/staff-invitations/StaffEnrollmentPage.vue';
 import {consumeStaffEnrollment,staffEnrollmentPath,staffEnrollmentResumePath} from './features/staff-invitations/staff-enrollment-link';
 import StaffInvitationPage from "./features/staff-invitations/StaffInvitationPage.vue";
@@ -103,6 +104,7 @@ if (!isPublicOfferPage && !isPublicBookingFormPage && !isGuestInvitationPage
 }
 const activeTab = ref<StaffTab>("events");
 const venueWorkspaceRef=ref<InstanceType<typeof VenueWorkspace>|null>(null);
+const allocationWorkspaceRef=ref<InstanceType<typeof ManualAllocationWorkspace>|null>(null);
 const eventWorkspaceRef=ref<InstanceType<typeof EventManagementView>|null>(null);
 const busy = ref(false);
 const pageError = ref("");
@@ -141,6 +143,7 @@ function clearMessages(): void {
 }
 
 watch(activeTab,(next,previous)=>{
+  if(previous==='allocation'&&next!==previous&&!reconcilingWorkspaces&&allocationWorkspaceRef.value&&!allocationWorkspaceRef.value.requestLeave()){activeTab.value=previous;return;}
   if(previous==='events'&&next!==previous&&!reconcilingWorkspaces&&eventWorkspaceRef.value&&!eventWorkspaceRef.value.requestLeave()){activeTab.value=previous;return;}
   if(previous==='venues'&&next!==previous&&!reconcilingWorkspaces&&venueWorkspaceRef.value&&!venueWorkspaceRef.value.requestLeave()){
     activeTab.value=previous;return;
@@ -340,6 +343,7 @@ onBeforeUnmount(() => { window.removeEventListener("hashchange",changedEnrollmen
     <BookingAmendmentApprovalPage v-else-if="approvalOfferId&&principal" :key="principal.organizationId+principal.membershipId" :organization-id="principal.organizationId" :membership-id="principal.membershipId" :offer-id="approvalOfferId" :issue-id="approvalIssueId" :disabled="busy" @busy="busy=$event"/>
     <EmailDeliveryView v-else-if="activeTab === 'delivery'" :workspace="emailDeliveryWorkspace" />
     <VenueWorkspace v-else-if="activeTab==='venues'&&principal" ref="venueWorkspaceRef" :key="principal.organizationId+principal.membershipId" :organization-id="principal.organizationId" />
+    <ManualAllocationWorkspace v-else-if="activeTab==='allocation'&&principal" ref="allocationWorkspaceRef" :key="principal.organizationId+principal.membershipId" :organization-id="principal.organizationId" />
     <EventGuestListView v-else-if="activeTab === 'event-guests'" :organization-id="principal?.organizationId ?? ''" />
     <GuestRegistryView v-else-if="activeTab === 'guest-registry'" :organization-id="principal?.organizationId ?? ''" />
     <GuestInvitationManagementView v-else-if="activeTab === 'guest-invitations'" :organization-id="principal?.organizationId ?? ''" />
