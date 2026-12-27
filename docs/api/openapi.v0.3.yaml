@@ -14497,6 +14497,1054 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/EventSeatingEnableRequest'
+  /organizations/{organizationId}/admission/events:
+    get:
+      tags:
+      - Check-in
+      operationId: listOnlineAdmissionEvents
+      summary: List events in current admission scope
+      description: ADR0086. Actual active staff session and current event scope on every read, command, original recovery and
+        final effects/cache commit. Separate explicit qualified-other-member issuer/gate purposes add no base grant. Gate views
+        expose no roster, contacts or private allocation geometry. Admission is distinct from invitations and RSVP. One initial
+        arrival per participation/session; explicit two-minute validation review before confirmation. Registered device and
+        renewable at-most15-minute personal lease pin exact station revision and reviewed window. Thirty-second idle privacy
+        reset. Pass issue/revoke/replacement requires sign-in within15 minutes. Digests at rest; raw pass only in immediate
+        fresh restricted response, never journal/cache/audit/outbox/URLs. Exact retry returns original metadata and no raw output.
+        Legacy/other-session credential cases, departure/reentry/manual corrections, offline, printing and guest-safe maps remain
+        separately unsupported. Publication, preview/deployment and whole107 acceptance are separate.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Authoritative result after commit; private no-store. Acceptance is a historical fact, not proof of current
+            pass validity.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required:
+                    - events
+                    - nextOffset
+                    properties:
+                      events:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: false
+                          required:
+                          - eventId
+                          - title
+                          - status
+                          properties:
+                            eventId:
+                              type: string
+                              format: uuid
+                            title:
+                              type: string
+                            status:
+                              type: string
+                      nextOffset:
+                        anyOf:
+                        - type: integer
+                        - type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /organizations/{organizationId}/events/{eventId}/admission/sessions:
+    get:
+      tags:
+      - Check-in
+      operationId: listOnlineAdmissionSessions
+      summary: List admission session contexts
+      description: ADR0086. Actual active staff session and current event scope on every read, command, original recovery and
+        final effects/cache commit. Separate explicit qualified-other-member issuer/gate purposes add no base grant. Gate views
+        expose no roster, contacts or private allocation geometry. Admission is distinct from invitations and RSVP. One initial
+        arrival per participation/session; explicit two-minute validation review before confirmation. Registered device and
+        renewable at-most15-minute personal lease pin exact station revision and reviewed window. Thirty-second idle privacy
+        reset. Pass issue/revoke/replacement requires sign-in within15 minutes. Digests at rest; raw pass only in immediate
+        fresh restricted response, never journal/cache/audit/outbox/URLs. Exact retry returns original metadata and no raw output.
+        Legacy/other-session credential cases, departure/reentry/manual corrections, offline, printing and guest-safe maps remain
+        separately unsupported. Publication, preview/deployment and whole107 acceptance are separate.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Authoritative result after commit; private no-store. Acceptance is a historical fact, not proof of current
+            pass validity.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required:
+                    - sessions
+                    - nextOffset
+                    properties:
+                      sessions:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: false
+                          required:
+                          - sessionId
+                          - title
+                          - status
+                          - startsAt
+                          - endsAt
+                          properties:
+                            sessionId:
+                              type: string
+                              format: uuid
+                            title:
+                              type: string
+                            status:
+                              type: string
+                            startsAt:
+                              anyOf:
+                              - type: string
+                                format: date-time
+                              - type: 'null'
+                            endsAt:
+                              anyOf:
+                              - type: string
+                                format: date-time
+                              - type: 'null'
+                      nextOffset:
+                        anyOf:
+                        - type: integer
+                        - type: 'null'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /organizations/{organizationId}/events/{eventId}/sessions/{sessionId}/admission:
+    get:
+      tags:
+      - Check-in
+      operationId: readOnlineAdmissionWorkspace
+      summary: Read purpose-scoped staff admission workspace
+      description: ADR0086. Actual active staff session and current event scope on every read, command, original recovery and
+        final effects/cache commit. Separate explicit qualified-other-member issuer/gate purposes add no base grant. Gate views
+        expose no roster, contacts or private allocation geometry. Admission is distinct from invitations and RSVP. One initial
+        arrival per participation/session; explicit two-minute validation review before confirmation. Registered device and
+        renewable at-most15-minute personal lease pin exact station revision and reviewed window. Thirty-second idle privacy
+        reset. Pass issue/revoke/replacement requires sign-in within15 minutes. Digests at rest; raw pass only in immediate
+        fresh restricted response, never journal/cache/audit/outbox/URLs. Exact retry returns original metadata and no raw output.
+        Legacy/other-session credential cases, departure/reentry/manual corrections, offline, printing and guest-safe maps remain
+        separately unsupported. Publication, preview/deployment and whole107 acceptance are separate.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Authoritative result after commit; private no-store. Acceptance is a historical fact, not proof of current
+            pass validity.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OnlineAdmissionWorkspace'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /organizations/{organizationId}/events/{eventId}/sessions/{sessionId}/admission/gate:
+    get:
+      tags:
+      - Check-in
+      operationId: readOnlineGateWorkspace
+      summary: Read narrow gate-only context even for independently broader staff
+      description: ADR0086. Actual active staff session and current event scope on every read, command, original recovery and
+        final effects/cache commit. Separate explicit qualified-other-member issuer/gate purposes add no base grant. Gate views
+        expose no roster, contacts or private allocation geometry. Admission is distinct from invitations and RSVP. One initial
+        arrival per participation/session; explicit two-minute validation review before confirmation. Registered device and
+        renewable at-most15-minute personal lease pin exact station revision and reviewed window. Thirty-second idle privacy
+        reset. Pass issue/revoke/replacement requires sign-in within15 minutes. Digests at rest; raw pass only in immediate
+        fresh restricted response, never journal/cache/audit/outbox/URLs. Exact retry returns original metadata and no raw output.
+        Legacy/other-session credential cases, departure/reentry/manual corrections, offline, printing and guest-safe maps remain
+        separately unsupported. Publication, preview/deployment and whole107 acceptance are separate.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Authoritative result after commit; private no-store. Acceptance is a historical fact, not proof of current
+            pass validity.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OnlineAdmissionWorkspace'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /organizations/{organizationId}/events/{eventId}/sessions/{sessionId}/admission/purpose.assign:
+    post:
+      tags:
+      - Check-in
+      operationId: commandPurposeAssignOnlineAdmission
+      summary: Explicit purpose assign with original receipt recovery
+      description: ADR0086. Actual active staff session and current event scope on every read, command, original recovery and
+        final effects/cache commit. Separate explicit qualified-other-member issuer/gate purposes add no base grant. Gate views
+        expose no roster, contacts or private allocation geometry. Admission is distinct from invitations and RSVP. One initial
+        arrival per participation/session; explicit two-minute validation review before confirmation. Registered device and
+        renewable at-most15-minute personal lease pin exact station revision and reviewed window. Thirty-second idle privacy
+        reset. Pass issue/revoke/replacement requires sign-in within15 minutes. Digests at rest; raw pass only in immediate
+        fresh restricted response, never journal/cache/audit/outbox/URLs. Exact retry returns original metadata and no raw output.
+        Legacy/other-session credential cases, departure/reentry/manual corrections, offline, printing and guest-safe maps remain
+        separately unsupported. Publication, preview/deployment and whole107 acceptance are separate.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Authoritative result after commit; private no-store. Acceptance is a historical fact, not proof of current
+            pass validity.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnlineAdmissionCommandResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OnlineAdmissionPurposeAssignBody'
+  /organizations/{organizationId}/events/{eventId}/sessions/{sessionId}/admission/purpose.revoke:
+    post:
+      tags:
+      - Check-in
+      operationId: commandPurposeRevokeOnlineAdmission
+      summary: Explicit purpose revoke with original receipt recovery
+      description: ADR0086. Actual active staff session and current event scope on every read, command, original recovery and
+        final effects/cache commit. Separate explicit qualified-other-member issuer/gate purposes add no base grant. Gate views
+        expose no roster, contacts or private allocation geometry. Admission is distinct from invitations and RSVP. One initial
+        arrival per participation/session; explicit two-minute validation review before confirmation. Registered device and
+        renewable at-most15-minute personal lease pin exact station revision and reviewed window. Thirty-second idle privacy
+        reset. Pass issue/revoke/replacement requires sign-in within15 minutes. Digests at rest; raw pass only in immediate
+        fresh restricted response, never journal/cache/audit/outbox/URLs. Exact retry returns original metadata and no raw output.
+        Legacy/other-session credential cases, departure/reentry/manual corrections, offline, printing and guest-safe maps remain
+        separately unsupported. Publication, preview/deployment and whole107 acceptance are separate.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Authoritative result after commit; private no-store. Acceptance is a historical fact, not proof of current
+            pass validity.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnlineAdmissionCommandResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OnlineAdmissionPurposeRevokeBody'
+  /organizations/{organizationId}/events/{eventId}/sessions/{sessionId}/admission/station.configure:
+    post:
+      tags:
+      - Check-in
+      operationId: commandStationConfigureOnlineAdmission
+      summary: Explicit station configure with original receipt recovery
+      description: ADR0086. Actual active staff session and current event scope on every read, command, original recovery and
+        final effects/cache commit. Separate explicit qualified-other-member issuer/gate purposes add no base grant. Gate views
+        expose no roster, contacts or private allocation geometry. Admission is distinct from invitations and RSVP. One initial
+        arrival per participation/session; explicit two-minute validation review before confirmation. Registered device and
+        renewable at-most15-minute personal lease pin exact station revision and reviewed window. Thirty-second idle privacy
+        reset. Pass issue/revoke/replacement requires sign-in within15 minutes. Digests at rest; raw pass only in immediate
+        fresh restricted response, never journal/cache/audit/outbox/URLs. Exact retry returns original metadata and no raw output.
+        Legacy/other-session credential cases, departure/reentry/manual corrections, offline, printing and guest-safe maps remain
+        separately unsupported. Publication, preview/deployment and whole107 acceptance are separate.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Authoritative result after commit; private no-store. Acceptance is a historical fact, not proof of current
+            pass validity.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnlineAdmissionCommandResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OnlineAdmissionStationConfigureBody'
+  /organizations/{organizationId}/events/{eventId}/sessions/{sessionId}/admission/device.enroll:
+    post:
+      tags:
+      - Check-in
+      operationId: commandDeviceEnrollOnlineAdmission
+      summary: Explicit device enroll with original receipt recovery
+      description: ADR0086. Actual active staff session and current event scope on every read, command, original recovery and
+        final effects/cache commit. Separate explicit qualified-other-member issuer/gate purposes add no base grant. Gate views
+        expose no roster, contacts or private allocation geometry. Admission is distinct from invitations and RSVP. One initial
+        arrival per participation/session; explicit two-minute validation review before confirmation. Registered device and
+        renewable at-most15-minute personal lease pin exact station revision and reviewed window. Thirty-second idle privacy
+        reset. Pass issue/revoke/replacement requires sign-in within15 minutes. Digests at rest; raw pass only in immediate
+        fresh restricted response, never journal/cache/audit/outbox/URLs. Exact retry returns original metadata and no raw output.
+        Legacy/other-session credential cases, departure/reentry/manual corrections, offline, printing and guest-safe maps remain
+        separately unsupported. Publication, preview/deployment and whole107 acceptance are separate.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Authoritative result after commit; private no-store. Acceptance is a historical fact, not proof of current
+            pass validity.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnlineAdmissionCommandResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OnlineAdmissionDeviceEnrollBody'
+  /organizations/{organizationId}/events/{eventId}/sessions/{sessionId}/admission/device.revoke:
+    post:
+      tags:
+      - Check-in
+      operationId: commandDeviceRevokeOnlineAdmission
+      summary: Explicit device revoke with original receipt recovery
+      description: ADR0086. Actual active staff session and current event scope on every read, command, original recovery and
+        final effects/cache commit. Separate explicit qualified-other-member issuer/gate purposes add no base grant. Gate views
+        expose no roster, contacts or private allocation geometry. Admission is distinct from invitations and RSVP. One initial
+        arrival per participation/session; explicit two-minute validation review before confirmation. Registered device and
+        renewable at-most15-minute personal lease pin exact station revision and reviewed window. Thirty-second idle privacy
+        reset. Pass issue/revoke/replacement requires sign-in within15 minutes. Digests at rest; raw pass only in immediate
+        fresh restricted response, never journal/cache/audit/outbox/URLs. Exact retry returns original metadata and no raw output.
+        Legacy/other-session credential cases, departure/reentry/manual corrections, offline, printing and guest-safe maps remain
+        separately unsupported. Publication, preview/deployment and whole107 acceptance are separate.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Authoritative result after commit; private no-store. Acceptance is a historical fact, not proof of current
+            pass validity.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnlineAdmissionCommandResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OnlineAdmissionDeviceRevokeBody'
+  /organizations/{organizationId}/events/{eventId}/sessions/{sessionId}/admission/lease.open:
+    post:
+      tags:
+      - Check-in
+      operationId: commandLeaseOpenOnlineAdmission
+      summary: Explicit lease open with original receipt recovery
+      description: ADR0086. Actual active staff session and current event scope on every read, command, original recovery and
+        final effects/cache commit. Separate explicit qualified-other-member issuer/gate purposes add no base grant. Gate views
+        expose no roster, contacts or private allocation geometry. Admission is distinct from invitations and RSVP. One initial
+        arrival per participation/session; explicit two-minute validation review before confirmation. Registered device and
+        renewable at-most15-minute personal lease pin exact station revision and reviewed window. Thirty-second idle privacy
+        reset. Pass issue/revoke/replacement requires sign-in within15 minutes. Digests at rest; raw pass only in immediate
+        fresh restricted response, never journal/cache/audit/outbox/URLs. Exact retry returns original metadata and no raw output.
+        Legacy/other-session credential cases, departure/reentry/manual corrections, offline, printing and guest-safe maps remain
+        separately unsupported. Publication, preview/deployment and whole107 acceptance are separate.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+        AdmissionDevice: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Authoritative result after commit; private no-store. Acceptance is a historical fact, not proof of current
+            pass validity.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnlineAdmissionCommandResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OnlineAdmissionLeaseOpenBody'
+  /organizations/{organizationId}/events/{eventId}/sessions/{sessionId}/admission/lease.end:
+    post:
+      tags:
+      - Check-in
+      operationId: commandLeaseEndOnlineAdmission
+      summary: Explicit lease end with original receipt recovery
+      description: ADR0086. Actual active staff session and current event scope on every read, command, original recovery and
+        final effects/cache commit. Separate explicit qualified-other-member issuer/gate purposes add no base grant. Gate views
+        expose no roster, contacts or private allocation geometry. Admission is distinct from invitations and RSVP. One initial
+        arrival per participation/session; explicit two-minute validation review before confirmation. Registered device and
+        renewable at-most15-minute personal lease pin exact station revision and reviewed window. Thirty-second idle privacy
+        reset. Pass issue/revoke/replacement requires sign-in within15 minutes. Digests at rest; raw pass only in immediate
+        fresh restricted response, never journal/cache/audit/outbox/URLs. Exact retry returns original metadata and no raw output.
+        Legacy/other-session credential cases, departure/reentry/manual corrections, offline, printing and guest-safe maps remain
+        separately unsupported. Publication, preview/deployment and whole107 acceptance are separate.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+        AdmissionDevice: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Authoritative result after commit; private no-store. Acceptance is a historical fact, not proof of current
+            pass validity.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnlineAdmissionCommandResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OnlineAdmissionLeaseEndBody'
+  /organizations/{organizationId}/events/{eventId}/sessions/{sessionId}/admission/pass.issue:
+    post:
+      tags:
+      - Check-in
+      operationId: commandPassIssueOnlineAdmission
+      summary: Explicit pass issue with original receipt recovery
+      description: ADR0086. Actual active staff session and current event scope on every read, command, original recovery and
+        final effects/cache commit. Separate explicit qualified-other-member issuer/gate purposes add no base grant. Gate views
+        expose no roster, contacts or private allocation geometry. Admission is distinct from invitations and RSVP. One initial
+        arrival per participation/session; explicit two-minute validation review before confirmation. Registered device and
+        renewable at-most15-minute personal lease pin exact station revision and reviewed window. Thirty-second idle privacy
+        reset. Pass issue/revoke/replacement requires sign-in within15 minutes. Digests at rest; raw pass only in immediate
+        fresh restricted response, never journal/cache/audit/outbox/URLs. Exact retry returns original metadata and no raw output.
+        Legacy/other-session credential cases, departure/reentry/manual corrections, offline, printing and guest-safe maps remain
+        separately unsupported. Publication, preview/deployment and whole107 acceptance are separate.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Authoritative result after commit; private no-store. Acceptance is a historical fact, not proof of current
+            pass validity.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnlineAdmissionCommandResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OnlineAdmissionPassIssueBody'
+  /organizations/{organizationId}/events/{eventId}/sessions/{sessionId}/admission/pass.replace:
+    post:
+      tags:
+      - Check-in
+      operationId: commandPassReplaceOnlineAdmission
+      summary: Explicit pass replace with original receipt recovery
+      description: ADR0086. Actual active staff session and current event scope on every read, command, original recovery and
+        final effects/cache commit. Separate explicit qualified-other-member issuer/gate purposes add no base grant. Gate views
+        expose no roster, contacts or private allocation geometry. Admission is distinct from invitations and RSVP. One initial
+        arrival per participation/session; explicit two-minute validation review before confirmation. Registered device and
+        renewable at-most15-minute personal lease pin exact station revision and reviewed window. Thirty-second idle privacy
+        reset. Pass issue/revoke/replacement requires sign-in within15 minutes. Digests at rest; raw pass only in immediate
+        fresh restricted response, never journal/cache/audit/outbox/URLs. Exact retry returns original metadata and no raw output.
+        Legacy/other-session credential cases, departure/reentry/manual corrections, offline, printing and guest-safe maps remain
+        separately unsupported. Publication, preview/deployment and whole107 acceptance are separate.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Authoritative result after commit; private no-store. Acceptance is a historical fact, not proof of current
+            pass validity.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnlineAdmissionCommandResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OnlineAdmissionPassReplaceBody'
+  /organizations/{organizationId}/events/{eventId}/sessions/{sessionId}/admission/pass.revoke:
+    post:
+      tags:
+      - Check-in
+      operationId: commandPassRevokeOnlineAdmission
+      summary: Explicit pass revoke with original receipt recovery
+      description: ADR0086. Actual active staff session and current event scope on every read, command, original recovery and
+        final effects/cache commit. Separate explicit qualified-other-member issuer/gate purposes add no base grant. Gate views
+        expose no roster, contacts or private allocation geometry. Admission is distinct from invitations and RSVP. One initial
+        arrival per participation/session; explicit two-minute validation review before confirmation. Registered device and
+        renewable at-most15-minute personal lease pin exact station revision and reviewed window. Thirty-second idle privacy
+        reset. Pass issue/revoke/replacement requires sign-in within15 minutes. Digests at rest; raw pass only in immediate
+        fresh restricted response, never journal/cache/audit/outbox/URLs. Exact retry returns original metadata and no raw output.
+        Legacy/other-session credential cases, departure/reentry/manual corrections, offline, printing and guest-safe maps remain
+        separately unsupported. Publication, preview/deployment and whole107 acceptance are separate.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Authoritative result after commit; private no-store. Acceptance is a historical fact, not proof of current
+            pass validity.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnlineAdmissionCommandResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OnlineAdmissionPassRevokeBody'
+  /organizations/{organizationId}/events/{eventId}/sessions/{sessionId}/admission/gate.arrive:
+    post:
+      tags:
+      - Check-in
+      operationId: commandGateArriveOnlineAdmission
+      summary: Explicit gate arrive with original receipt recovery
+      description: ADR0086. Actual active staff session and current event scope on every read, command, original recovery and
+        final effects/cache commit. Separate explicit qualified-other-member issuer/gate purposes add no base grant. Gate views
+        expose no roster, contacts or private allocation geometry. Admission is distinct from invitations and RSVP. One initial
+        arrival per participation/session; explicit two-minute validation review before confirmation. Registered device and
+        renewable at-most15-minute personal lease pin exact station revision and reviewed window. Thirty-second idle privacy
+        reset. Pass issue/revoke/replacement requires sign-in within15 minutes. Digests at rest; raw pass only in immediate
+        fresh restricted response, never journal/cache/audit/outbox/URLs. Exact retry returns original metadata and no raw output.
+        Legacy/other-session credential cases, departure/reentry/manual corrections, offline, printing and guest-safe maps remain
+        separately unsupported. Publication, preview/deployment and whole107 acceptance are separate.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+        AdmissionDevice: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Authoritative result after commit; private no-store. Acceptance is a historical fact, not proof of current
+            pass validity.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OnlineAdmissionCommandResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OnlineAdmissionGateArriveBody'
+  /organizations/{organizationId}/events/{eventId}/sessions/{sessionId}/admission/validate:
+    post:
+      tags:
+      - Check-in
+      operationId: validateOnlineAdmission
+      summary: Validate a presented pass without recording attendance
+      description: ADR0086. Actual active staff session and current event scope on every read, command, original recovery and
+        final effects/cache commit. Separate explicit qualified-other-member issuer/gate purposes add no base grant. Gate views
+        expose no roster, contacts or private allocation geometry. Admission is distinct from invitations and RSVP. One initial
+        arrival per participation/session; explicit two-minute validation review before confirmation. Registered device and
+        renewable at-most15-minute personal lease pin exact station revision and reviewed window. Thirty-second idle privacy
+        reset. Pass issue/revoke/replacement requires sign-in within15 minutes. Digests at rest; raw pass only in immediate
+        fresh restricted response, never journal/cache/audit/outbox/URLs. Exact retry returns original metadata and no raw output.
+        Legacy/other-session credential cases, departure/reentry/manual corrections, offline, printing and guest-safe maps remain
+        separately unsupported. Publication, preview/deployment and whole107 acceptance are separate.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+        AdmissionDevice: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Authoritative result after commit; private no-store. Acceptance is a historical fact, not proof of current
+            pass validity.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OnlineAdmissionValidation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - requestId
+              - leaseId
+              - credential
+              properties:
+                requestId:
+                  type: string
+                  format: uuid
+                leaseId:
+                  type: string
+                  format: uuid
+                credential:
+                  type: string
+                  maxLength: 256
+                  description: Opaque presented value in POST body only; never a URL navigation.
+
 components:
   securitySchemes:
     StaffSession:
@@ -14539,6 +15587,12 @@ components:
       in: header
       name: X-Guest-Portal-Access-Token
       description: Resolve a personal portal token into a limited context; resolution is non-consuming.
+    AdmissionDevice:
+      type: apiKey
+      in: cookie
+      name: __Host-eventor_gate_device
+      description: Restricted registered device cookie; never substitutes for an actual staff session, assigned purpose or lease.
+
   parameters:
     PAllocationRevisionId:
       name: allocationRevisionId
@@ -14796,6 +15850,821 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    OnlineAdmissionPurpose:
+      type: object
+      additionalProperties: false
+      required:
+      - purposeId
+      - purpose
+      - actions
+      - expiresAt
+      properties:
+        purposeId:
+          type: string
+          format: uuid
+        purpose:
+          type: string
+          enum:
+          - pass_issuer
+          - gate_operator
+        actions:
+          type: array
+          items:
+            type: string
+        expiresAt:
+          type: string
+          format: date-time
+        membershipId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        revoked:
+          type: boolean
+    OnlineAdmissionReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - action
+      - eventId
+      - sessionId
+      - recordedAt
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          enum:
+          - purpose.assign
+          - purpose.revoke
+          - station.configure
+          - device.enroll
+          - device.revoke
+          - lease.open
+          - lease.end
+          - pass.issue
+          - pass.replace
+          - pass.revoke
+          - gate.arrive
+        eventId:
+          type: string
+          format: uuid
+        sessionId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        recordedAt:
+          type: string
+          format: date-time
+        purposeId:
+          type: string
+          format: uuid
+        stationId:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+        deviceId:
+          type: string
+          format: uuid
+        leaseId:
+          type: string
+          format: uuid
+        expiresAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        credentialId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        previousCredentialId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        participationId:
+          type: string
+          format: uuid
+        attemptId:
+          type: string
+          format: uuid
+        attendanceId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        disposition:
+          type: string
+          enum:
+          - accepted
+          - duplicate
+        firstArrivedAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+    OnlineAdmissionStation:
+      type: object
+      additionalProperties: false
+      required:
+      - stationId
+      - name
+      - revision
+      - enabled
+      - opensAt
+      - closesAt
+      - operatorPurposeIds
+      - activeLeaseIds
+      - validationLimitPerMinute
+      properties:
+        stationId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        revision:
+          type: integer
+        enabled:
+          type: boolean
+        opensAt:
+          type: string
+          format: date-time
+        closesAt:
+          type: string
+          format: date-time
+        operatorPurposeIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        activeLeaseIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        validationLimitPerMinute:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+    OnlineAdmissionDevice:
+      type: object
+      additionalProperties: false
+      required:
+      - deviceId
+      - stationId
+      - label
+      - expiresAt
+      - revoked
+      - thisDevice
+      - previousLeaseId
+      - ownLease
+      properties:
+        deviceId:
+          type: string
+          format: uuid
+        stationId:
+          type: string
+          format: uuid
+        label:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        revoked:
+          type: boolean
+        thisDevice:
+          type: boolean
+        previousLeaseId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        ownLease:
+          anyOf:
+          - type: object
+            additionalProperties: false
+            required:
+            - leaseId
+            - expiresAt
+            - purposeId
+            properties:
+              leaseId:
+                type: string
+                format: uuid
+              expiresAt:
+                type: string
+                format: date-time
+              purposeId:
+                type: string
+                format: uuid
+          - type: 'null'
+    OnlineAdmissionGuest:
+      type: object
+      additionalProperties: false
+      required:
+      - participationId
+      - name
+      - status
+      - activeCredentialId
+      - credentialKind
+      - supportedCredential
+      - expiresAt
+      properties:
+        participationId:
+          type: string
+          format: uuid
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+        status:
+          type: string
+        activeCredentialId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        credentialKind:
+          anyOf:
+          - type: string
+          - type: 'null'
+        supportedCredential:
+          type: boolean
+        expiresAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+    OnlineAdmissionWorkspace:
+      type: object
+      additionalProperties: false
+      required:
+      - supervisor
+      - ownPurposes
+      - purposes
+      - members
+      - stations
+      - devices
+      - guests
+      - history
+      - nextGuestOffset
+      - session
+      - serverTime
+      - privacyResetSeconds
+      - canAssignIssuer
+      properties:
+        supervisor:
+          type: boolean
+        ownPurposes:
+          type: array
+          items:
+            $ref: '#/components/schemas/OnlineAdmissionPurpose'
+        purposes:
+          type: array
+          items:
+            $ref: '#/components/schemas/OnlineAdmissionPurpose'
+        members:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - membershipId
+            - name
+            - canIssue
+            properties:
+              membershipId:
+                type: string
+                format: uuid
+              name:
+                type: string
+              canIssue:
+                type: boolean
+        stations:
+          type: array
+          items:
+            $ref: '#/components/schemas/OnlineAdmissionStation'
+        devices:
+          type: array
+          items:
+            $ref: '#/components/schemas/OnlineAdmissionDevice'
+        guests:
+          type: array
+          items:
+            $ref: '#/components/schemas/OnlineAdmissionGuest'
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/OnlineAdmissionReceipt'
+        nextGuestOffset:
+          anyOf:
+          - type: integer
+          - type: 'null'
+        session:
+          type: object
+          additionalProperties: false
+          required:
+          - sessionId
+          - title
+          - startsAt
+          - endsAt
+          - timezoneName
+          properties:
+            sessionId:
+              type: string
+              format: uuid
+            title:
+              type: string
+            startsAt:
+              type: string
+              format: date-time
+            endsAt:
+              type: string
+              format: date-time
+            timezoneName:
+              type: string
+        serverTime:
+          type: string
+          format: date-time
+        privacyResetSeconds:
+          type: integer
+          const: 30
+        canAssignIssuer:
+          type: boolean
+    OnlineAdmissionValidation:
+      type: object
+      additionalProperties: false
+      required:
+      - outcome
+      - reviewId
+      - expiresAt
+      - guestName
+      - firstArrivedAt
+      properties:
+        outcome:
+          type: string
+          enum:
+          - ready
+          - duplicate
+          - invalid
+        reviewId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        expiresAt:
+          type: string
+          format: date-time
+        guestName:
+          anyOf:
+          - type: string
+          - type: 'null'
+        firstArrivedAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+    OnlineAdmissionCommandResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - data
+      - oneShotCredential
+      - oneShotUnavailable
+      properties:
+        data:
+          $ref: '#/components/schemas/OnlineAdmissionReceipt'
+        oneShotCredential:
+          anyOf:
+          - type: string
+            pattern: ^eventor:admission:v1:[A-Za-z0-9_-]{43}$
+            description: Immediate restricted one-time output only. Never cached or recoverable as plaintext.
+          - type: 'null'
+        oneShotUnavailable:
+          type: boolean
+    OnlineAdmissionPurposeAssignBody:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - details
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        details:
+          type: object
+          additionalProperties: false
+          required:
+          - membershipId
+          - purpose
+          - actions
+          - expiresAt
+          properties:
+            membershipId:
+              type: string
+              pattern: ^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$
+            purpose:
+              type: string
+              enum:
+              - pass_issuer
+              - gate_operator
+            actions:
+              type: array
+              minItems: 1
+              maxItems: 3
+              uniqueItems: true
+              items:
+                type: string
+                enum:
+                - issue
+                - revoke
+                - replace
+                - validate
+                - arrive
+            expiresAt:
+              type: string
+              format: date-time
+    OnlineAdmissionPurposeRevokeBody:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - details
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        details:
+          type: object
+          additionalProperties: false
+          required:
+          - purposeId
+          - reason
+          properties:
+            purposeId:
+              type: string
+              pattern: ^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]+$
+    OnlineAdmissionStationConfigureBody:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - details
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        details:
+          type: object
+          additionalProperties: false
+          required:
+          - stationId
+          - expectedRevision
+          - name
+          - opensAt
+          - closesAt
+          - operatorPurposeIds
+          - acknowledgedLeaseIds
+          - reason
+          - enabled
+          - confirmed
+          - validationLimitPerMinute
+          properties:
+            stationId:
+              anyOf:
+              - type: string
+                pattern: ^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$
+              - type: 'null'
+            expectedRevision:
+              type: integer
+              minimum: 0
+            name:
+              type: string
+              minLength: 2
+              maxLength: 120
+              pattern: ^[^\u0000-\u001f\u007f]+$
+            opensAt:
+              type: string
+              format: date-time
+            closesAt:
+              type: string
+              format: date-time
+            operatorPurposeIds:
+              type: array
+              maxItems: 100
+              uniqueItems: true
+              items:
+                type: string
+                pattern: ^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$
+            acknowledgedLeaseIds:
+              type: array
+              maxItems: 100
+              uniqueItems: true
+              items:
+                type: string
+                pattern: ^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]+$
+            enabled:
+              type: boolean
+            confirmed:
+              type: boolean
+              const: true
+            validationLimitPerMinute:
+              type: integer
+              minimum: 1
+              maximum: 2147483647
+    OnlineAdmissionDeviceEnrollBody:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - details
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        details:
+          type: object
+          additionalProperties: false
+          required:
+          - stationId
+          - expectedRevision
+          - label
+          - expiresAt
+          - confirmed
+          properties:
+            stationId:
+              type: string
+              pattern: ^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$
+            expectedRevision:
+              type: integer
+              minimum: 1
+            label:
+              type: string
+              minLength: 2
+              maxLength: 120
+              pattern: ^[^\u0000-\u001f\u007f]+$
+            expiresAt:
+              type: string
+              format: date-time
+            confirmed:
+              type: boolean
+              const: true
+    OnlineAdmissionDeviceRevokeBody:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - details
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        details:
+          type: object
+          additionalProperties: false
+          required:
+          - deviceId
+          - reason
+          - confirmed
+          properties:
+            deviceId:
+              type: string
+              pattern: ^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]+$
+            confirmed:
+              type: boolean
+              const: true
+    OnlineAdmissionLeaseOpenBody:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - details
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        details:
+          type: object
+          additionalProperties: false
+          required:
+          - stationId
+          - deviceId
+          - purposeId
+          - expectedPreviousLeaseId
+          - durationSeconds
+          properties:
+            stationId:
+              type: string
+              pattern: ^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$
+            deviceId:
+              type: string
+              pattern: ^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$
+            purposeId:
+              type: string
+              pattern: ^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$
+            expectedPreviousLeaseId:
+              anyOf:
+              - type: string
+                pattern: ^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$
+              - type: 'null'
+            durationSeconds:
+              type: integer
+              minimum: 1
+              maximum: 900
+    OnlineAdmissionLeaseEndBody:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - details
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        details:
+          type: object
+          additionalProperties: false
+          required:
+          - leaseId
+          properties:
+            leaseId:
+              type: string
+              pattern: ^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$
+    OnlineAdmissionPassIssueBody:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - details
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        details:
+          type: object
+          additionalProperties: false
+          required:
+          - purposeId
+          - participationId
+          - expectedCredentialId
+          - validFrom
+          - expiresAt
+          - reason
+          - confirmed
+          properties:
+            purposeId:
+              type: string
+              pattern: ^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$
+            participationId:
+              type: string
+              pattern: ^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$
+            expectedCredentialId:
+              type: 'null'
+            validFrom:
+              type: string
+              format: date-time
+            expiresAt:
+              type: string
+              format: date-time
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]+$
+            confirmed:
+              type: boolean
+              const: true
+    OnlineAdmissionPassReplaceBody:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - details
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        details:
+          type: object
+          additionalProperties: false
+          required:
+          - purposeId
+          - participationId
+          - expectedCredentialId
+          - validFrom
+          - expiresAt
+          - reason
+          - confirmed
+          properties:
+            purposeId:
+              type: string
+              pattern: ^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$
+            participationId:
+              type: string
+              pattern: ^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$
+            expectedCredentialId:
+              type: string
+              pattern: ^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$
+            validFrom:
+              type: string
+              format: date-time
+            expiresAt:
+              type: string
+              format: date-time
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]+$
+            confirmed:
+              type: boolean
+              const: true
+    OnlineAdmissionPassRevokeBody:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - details
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        details:
+          type: object
+          additionalProperties: false
+          required:
+          - purposeId
+          - participationId
+          - expectedCredentialId
+          - reason
+          - confirmed
+          properties:
+            purposeId:
+              type: string
+              pattern: ^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$
+            participationId:
+              type: string
+              pattern: ^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$
+            expectedCredentialId:
+              type: string
+              pattern: ^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]+$
+            confirmed:
+              type: boolean
+              const: true
+    OnlineAdmissionGateArriveBody:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - details
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        details:
+          type: object
+          additionalProperties: false
+          required:
+          - leaseId
+          - reviewId
+          - confirmed
+          properties:
+            leaseId:
+              type: string
+              pattern: ^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$
+            reviewId:
+              type: string
+              pattern: ^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$
+            confirmed:
+              type: boolean
+              const: true
     EventPlanTarget:
       type: object
       additionalProperties: false

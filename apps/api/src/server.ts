@@ -1,3 +1,4 @@
+import {registerOnlineAdmissionRoutes} from './online-admission-routes.js';
 import {registerEventPlanRoutes} from './event-plan-routes.js';
 import {registerManualAllocationRoutes} from './manual-allocation-routes.js';
 import { registerStaffEnrollmentRoutes } from './staff-enrollment-routes.js';
@@ -1289,6 +1290,7 @@ function databaseError(error: unknown): ApiError {
   const code = typeof error === "object" && error !== null && "code" in error
     ? String((error as { code?: unknown }).code ?? "") : "";
   switch (code) {
+    case "P2691": return new ApiError(429,"ADMISSION_RATE_LIMITED","The reviewed gate validation budget is reached. Wait before scanning again; no arrival was recorded.");
     case "P2591": return new ApiError(409,"MERGE_ONGOING_REVIEW_STALE","Ongoing event references changed. Review the current profiles and events again.");
     case "P2621": return new ApiError(412,"MERGE_CLOSED_OVERLAP_REVIEW_STALE","The closed-event records changed. Review them again.");
     case "P2622": return new ApiError(409,"MERGE_CLOSED_OVERLAP_REQUEST_REUSED","This review already records different preservation choices.");
@@ -9565,5 +9567,10 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
   registerVenueCapacityRoutes(server, dependencies, (status, code, title) => new ApiError(status, code, title), withCommand, databaseError);
   registerEventPlanRoutes(server, dependencies, (status, code, title) => new ApiError(status, code, title), withCommand, databaseError);
   registerManualAllocationRoutes(server, dependencies, (status, code, title) => new ApiError(status, code, title), withCommand, databaseError);
+  registerOnlineAdmissionRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),async(request,operation,body,command,replay,commit)=>{
+    const principal=request.staffPrincipal;if(!principal)throw new ApiError(401,'UNAUTHENTICATED','Sign in again.');
+    const key=request.headers['idempotency-key'];if(typeof key!=='string')throw new ApiError(400,'IDEMPOTENCY_KEY_REQUIRED','A valid Idempotency-Key is required.');
+    return runIdempotentCommand(dependencies,principal,operation,key,body,command,replay,200,commit);
+  },databaseError);
   return server;
 }

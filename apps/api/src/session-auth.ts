@@ -404,7 +404,7 @@ export class PostgresStaffSessionAuth {
     return result.rows;
   }
 
-  private async issueStaffSession(request:FastifyRequest,row:Pick<AuthIdentityRow,"user_id"|"organization_id"|"membership_id">,database:Pick<Pool,"query">=this.authPool,recordAuthentication=true,existingExpiry?:Date):Promise<CreatedStaffSession> {
+  private async issueStaffSession(request:FastifyRequest,row:Pick<AuthIdentityRow,"user_id"|"organization_id"|"membership_id">,database:Pick<Pool,"query">=this.authPool,recordAuthentication=true,existingExpiry?:Date,existingAuthentication:string|null=null):Promise<CreatedStaffSession> {
     const sessionToken = randomBytes(32).toString("base64url");
     const csrfToken = randomBytes(32).toString("base64url");
     const expiresAt = existingExpiry ?? new Date(Date.now() + this.ttlSeconds * 1000);
@@ -418,8 +418,9 @@ export class PostgresStaffSessionAuth {
       `INSERT INTO eogp.user_sessions (
          user_id, organization_id, membership_id,
          session_token_sha256, csrf_token_sha256, expires_at,
-         source_fingerprint, user_agent_fingerprint
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+         source_fingerprint, user_agent_fingerprint, authenticated_at
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,
+           CASE WHEN $9::boolean THEN statement_timestamp() ELSE $10::timestamptz END)
        RETURNING id`,
       [
         row.user_id,
@@ -430,6 +431,8 @@ export class PostgresStaffSessionAuth {
         expiresAt,
         sourceHash,
         userAgentFingerprint,
+        recordAuthentication,
+        existingAuthentication,
       ],
     );
     const sessionId = created.rows[0]?.id;
@@ -466,10 +469,10 @@ export class PostgresStaffSessionAuth {
       const target=await client.query<AuthIdentityRow>("SELECT user_id,membership_id,organization_id FROM eogp.lock_staff_workspace_membership($1::uuid,$2::uuid)",[principal.userId,organizationId]);
       const row=target.rows[0];
       if (!row) throw new SessionAuthError(403,"FORBIDDEN","This workspace is not available to your account.");
-      const current=await client.query<QueryResultRow & {expires_at:Date}>(`SELECT id,expires_at FROM eogp.user_sessions WHERE id=$1 AND user_id=$2 AND organization_id=$3 AND membership_id=$4 AND revoked_at IS NULL AND expires_at>clock_timestamp() FOR UPDATE`,
+      const current=await client.query<QueryResultRow & {expires_at:Date;authenticated_at:string|null}>(`SELECT id,expires_at,authenticated_at::text FROM eogp.user_sessions WHERE id=$1 AND user_id=$2 AND organization_id=$3 AND membership_id=$4 AND revoked_at IS NULL AND expires_at>clock_timestamp() FOR UPDATE`,
         [principal.sessionId,principal.userId,principal.organizationId,principal.membershipId]);
       if (!current.rows.length) throw new SessionAuthError(401,"UNAUTHENTICATED","Sign in again.");
-      const created=await this.issueStaffSession(request,row,client,false,current.rows[0]!.expires_at);
+      const created=await this.issueStaffSession(request,row,client,false,current.rows[0]!.expires_at,current.rows[0]!.authenticated_at);
       await client.query("UPDATE eogp.user_sessions SET revoked_at=clock_timestamp() WHERE id=$1",[principal.sessionId]);
       await client.query("SELECT eogp.record_staff_workspace_switch($1::uuid,$2::uuid,$3::uuid,$4::uuid)",[principal.userId,organizationId,row.membership_id,principal.organizationId]);
       await client.query("COMMIT");return created;

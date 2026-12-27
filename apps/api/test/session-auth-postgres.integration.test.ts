@@ -16,14 +16,14 @@ test("real PostgreSQL staff sessions survive HTTP cookie round-trips and enforce
   skip: !databaseUrl || !disposableDatabase ? "Requires an explicitly named disposable PostgreSQL integration database" : false,
 }, async () => {
   const pool = new Pool({ connectionString: databaseUrl, max: 2 });
-  const adminUrl = process.env.ADMIN_URL ? new URL(process.env.ADMIN_URL) : null;
-  // Named development clones must expire the session in the authenticated
-  // database, rather than accidentally updating the default CI database.
-  if (adminUrl) adminUrl.pathname = new URL(databaseUrl!).pathname;
-  const maintenancePool = new Pool({
-    connectionString: adminUrl?.toString() ?? databaseUrl,
-    max: 1,
-  });
+  // Keep admin credentials/socket parameters, but target only the explicitly
+  // named authenticated test database. pg also accepts hostless Unix-socket
+  // URIs, which WHATWG URL does not parse.
+  assert.match(disposableDatabase!, /^[a-z][a-z0-9_]*$/);
+  const maintenanceConnection = (process.env.ADMIN_URL ?? databaseUrl!).replace(
+    /\/[^/?]*(\?.*)?$/, (_, query: string | undefined) => "/" + disposableDatabase! + (query ?? ""),
+  );
+  const maintenancePool = new Pool({ connectionString: maintenanceConnection, max: 1 });
   const origin = "https://staff.example.test";
   const fingerprintKey = Buffer.alloc(32, 0x5a);
   const userId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -128,10 +128,15 @@ test("real PostgreSQL staff sessions survive HTTP cookie round-trips and enforce
       ip: "127.0.0.1",
     } as never);
     assert.ok(expiredPrincipal?.sessionId);
-    await maintenancePool.query(
-      "UPDATE eogp.user_sessions SET created_at=clock_timestamp()-interval '2 minutes', last_seen_at=clock_timestamp()-interval '2 minutes', expires_at=clock_timestamp()-interval '1 second' WHERE id=$1",
+    const originalTimes = (await maintenancePool.query(
+      "SELECT created_at::text,last_seen_at::text,authenticated_at::text FROM eogp.user_sessions WHERE id=$1",
       [expiredPrincipal.sessionId],
-    );
+    )).rows[0];
+    const expiredTimes = (await maintenancePool.query(
+      "UPDATE eogp.user_sessions SET expires_at=clock_timestamp() WHERE id=$1 RETURNING created_at::text,last_seen_at::text,authenticated_at::text",
+      [expiredPrincipal.sessionId],
+    )).rows[0];
+    assert.deepEqual(expiredTimes, originalTimes, "Expiry must preserve original creation, activity and sign-in proof");
     const expiredResponse = await app.inject({
       method: "GET",
       url: "/me",
