@@ -430,7 +430,7 @@ The runner creates only a random owned eventor_event_plan_ database. It explicit
 Omit --browser for focused SQL/HTTP regression. Published migration preservation stays pinned when later migrations are added; the workflow then upgrades the owned database to the current schema. The original donor is neither migrated nor cleaned. Temporary API/preview, connections, database and predecessor symlink directory are finalized. The shared pinned browser runner supports event-plan; optional synthetic captures use an existing ignored .eventor-dev/captures subdirectory through EVENTOR_REVIEW_CAPTURE_DIR. Owner preview, real SMTP and public guest maps remain off.
 
 
-### Owned manual-allocation verification (unpublished268)
+### Owned manual-allocation verification (published268; verified PR339)
 
 After selecting the native development cluster or CI connections, build API/staff and run `node apps/api/scripts/manual-allocation-isolated.mjs --synthetic-only --browser`. The runner always creates its own random `eventor_manual_…` database, rewrites every admin/migrator/runtime/auth/worker/application URL to that name, populates267, verifies preservation through268 and finalizes only its owned database. It never migrates or seeds the retained donor. PostgreSQL connections must already be valid; this does not install services or activate owner preview.
 
