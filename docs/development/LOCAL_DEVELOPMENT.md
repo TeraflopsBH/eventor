@@ -436,7 +436,7 @@ After selecting the native development cluster or CI connections, build API/staf
 
 The scenario covers actual area/position/counted-pool commands, scoped seating/allocation authority, current source/capacity/rules/locks, exact unassigned review/publication, history/recovery, observed contention/expiry and forced final-effect rollback. The5000-record room-only HTTP case exercises payloads above the normal64KiB limit. `--browser` additionally uses trap-stopped temporary API/built-web services and both pinned browsers for the full staff journey. Preserve original failures; a successful isolated workload is not a general loaded-host/UI/deep-group performance claim. The API retains its15-second statement limit. All five exact-head and actual post-merge gates remain separate.
 
-### Owned online-admission verification (candidate269)
+### Owned online-admission verification (published269; verified PR340)
 
 After selecting valid native/CI connections and building API/staff, run `node apps/api/scripts/admission-isolated.mjs --synthetic-only --browser --final-probes`. The runner creates and finally drops only its random `eventor_admission_…` database, rewrites every application/admin/migrator/runtime/auth/worker URL, populates268 and checks exact preservation through269. Never point migration or fixture tools at the retained schema251 donor. It starts and trap-stops only temporary API/Vite/browser services, with owner preview remaining off.
 
