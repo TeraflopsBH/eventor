@@ -15545,6 +15545,128 @@ paths:
                   maxLength: 256
                   description: Opaque presented value in POST body only; never a URL navigation.
 
+  /organizations/{organizationId}/events/{eventId}/sessions/{sessionId}/admission/monitor:
+    get:
+      tags:
+      - Check-in
+      operationId: readAdmissionMonitor
+      summary: Read the supervisory admission snapshot
+      description: ADR0087. Actual current staff session with scoped event.manage AND checkin.manage; gate/issuer purpose alone
+        confers no access. Current required modules/source and authority are rechecked after waits/final effects and on every
+        stream poll. Safe aggregates only, no guest names/directory, credentials, private maps or raw outbox payloads. Counts
+        come from canonical attendance, participation and attempts/reviews, never RSVP or scanner clicks. Distinct participation
+        records with arrived/manual_arrival facts are ever-arrived records, not inferred unique people/current occupancy. Duplicate
+        validations and duplicate arrival confirmations remain separate. Device registrations and recorded lease windows are
+        not connectivity, presence or hardware-health proof. One authorized fresh snapshot before reconnect; visible freshness,
+        scope-local delivery cursor and old-context cleanup. No full Cockpit/hardware/offline/print/preview/deployment acceptance.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Private no-store authoritative snapshot or scoped stream. Snapshots are audited; publication receipts
+            never alter source outbox processing.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AdmissionMonitor'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /organizations/{organizationId}/events/{eventId}/sessions/{sessionId}/admission/monitor/stream:
+    get:
+      tags:
+      - Check-in
+      operationId: streamAdmissionMonitor
+      summary: Subscribe to current-authorized admission invalidations
+      description: ADR0087. Actual current staff session with scoped event.manage AND checkin.manage; gate/issuer purpose alone
+        confers no access. Current required modules/source and authority are rechecked after waits/final effects and on every
+        stream poll. Safe aggregates only, no guest names/directory, credentials, private maps or raw outbox payloads. Counts
+        come from canonical attendance, participation and attempts/reviews, never RSVP or scanner clicks. Distinct participation
+        records with arrived/manual_arrival facts are ever-arrived records, not inferred unique people/current occupancy. Duplicate
+        validations and duplicate arrival confirmations remain separate. Device registrations and recorded lease windows are
+        not connectivity, presence or hardware-health proof. One authorized fresh snapshot before reconnect; visible freshness,
+        scope-local delivery cursor and old-context cleanup. No full Cockpit/hardware/offline/print/preview/deployment acceptance.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: cursor
+        in: query
+        schema:
+          type: string
+          pattern: ^(0|[1-9][0-9]{0,18})$
+          default: '0'
+        description: At most 9223372036854775807. Always resume from a newly authorized snapshot, never a cached scope.
+      responses:
+        '200':
+          description: Private no-store authoritative snapshot or scoped stream. Snapshots are audited; publication receipts
+            never alter source outbox processing.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+                description: SSE events ready/invalidate carry only cursor/asOf/resetRequired; renew has empty data; unavailable
+                  carries retryable. No personal payload. Two-second authority/signal polls, ten-second heartbeat, sixty-second
+                  renewal. At most two streams per actual staff session per API instance; no claim of global quota. Client uses
+                  visible ten-second fresh snapshots as fallback, including non-broadcast validation counters.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          description: This actual staff session already has two streams on this API process. Use bounded snapshot fallback.
+
 components:
   securitySchemes:
     StaffSession:
@@ -15850,6 +15972,148 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    AdmissionMonitor:
+      type: object
+      additionalProperties: false
+      required:
+      - definition
+      - cursor
+      - asOf
+      - changed
+      - resetRequired
+      - session
+      - counts
+      - stations
+      - stationsTruncated
+      - arrivalTotalAvailable
+      properties:
+        definition:
+          type: string
+          const: initial-arrivals-v1
+        cursor:
+          type: string
+          pattern: ^(0|[1-9][0-9]{0,18})$
+          description: Event-scoped committed publication position, never an authorization proof or domain snapshot revision.
+        asOf:
+          type: string
+          format: date-time
+        changed:
+          type: boolean
+        resetRequired:
+          type: boolean
+        session:
+          type: object
+          additionalProperties: false
+          required:
+          - sessionId
+          - title
+          - startsAt
+          - endsAt
+          - timezoneName
+          properties:
+            sessionId:
+              type: string
+              format: uuid
+            title:
+              type: string
+            startsAt:
+              type: string
+              format: date-time
+            endsAt:
+              type: string
+              format: date-time
+            timezoneName:
+              type: string
+        counts:
+          type: object
+          additionalProperties: false
+          required:
+          - eligible
+          - everArrived
+          - duplicateValidations
+          - duplicateAttempts
+          - invalidAttempts
+          - rejectedAttempts
+          - otherAttendanceRecords
+          properties:
+            eligible:
+              type: integer
+              minimum: 0
+              maximum: 2147483647
+            everArrived:
+              anyOf:
+              - type: integer
+                minimum: 0
+                maximum: 2147483647
+              - type: 'null'
+              description: Distinct selected-session participation records with initial/manual arrival facts; withheld for sessions
+                with correction history. Not occupancy or inferred unique physical people.
+            duplicateValidations:
+              type: integer
+              minimum: 0
+              maximum: 2147483647
+            duplicateAttempts:
+              type: integer
+              minimum: 0
+              maximum: 2147483647
+            invalidAttempts:
+              type: integer
+              minimum: 0
+              maximum: 2147483647
+            rejectedAttempts:
+              type: integer
+              minimum: 0
+              maximum: 2147483647
+            otherAttendanceRecords:
+              type: integer
+              minimum: 0
+              maximum: 2147483647
+        stations:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - stationId
+            - name
+            - revision
+            - enabled
+            - opensAt
+            - closesAt
+            - recordedDevices
+            - recordedLeaseWindows
+            properties:
+              stationId:
+                type: string
+                format: uuid
+              name:
+                type: string
+              revision:
+                type: integer
+                minimum: 1
+              enabled:
+                type: boolean
+              opensAt:
+                type: string
+                format: date-time
+              closesAt:
+                type: string
+                format: date-time
+              recordedDevices:
+                type: integer
+                minimum: 0
+                maximum: 2147483647
+              recordedLeaseWindows:
+                type: integer
+                minimum: 0
+                maximum: 2147483647
+        stationsTruncated:
+          type: boolean
+        arrivalTotalAvailable:
+          type: boolean
+          description: False if historical corrections prevent a supported effective arrival total. Counts never infer correction
+            semantics.
     OnlineAdmissionPurpose:
       type: object
       additionalProperties: false

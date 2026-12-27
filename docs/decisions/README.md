@@ -1,6 +1,6 @@
 # Architectural decision status and supersession index
 
-**Date:** 2026-12-27. The 86 decisions record accepted design or bounded implementation direction. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
+**Date:** 2026-12-27. The 87 decisions record accepted design or bounded implementation direction. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
 
 | ADR | Design status | Relationship / implementation caveat |
 |---|---|---|
@@ -132,3 +132,4 @@ Read both decisions. ADR 0025 is accepted and supersedes only the blanket manage
 | [0084 — reviewed internal event-plan adoption](0084-reviewed-internal-event-plan-adoption.md) | Owner-approved bounded dual-scope policy; verified in PR338 exact-head and post-merge checks | Canonical event-owned copies with explicit layers/capacity, retained history and no replacement during active allocation. |
 | [0085 — reviewed manual event allocation](0085-reviewed-manual-event-allocation.md) | Three owner-approved bounded policies; verified PR339 exact-head and post-merge | allocation.manage+guest.read, explicit unassigned acknowledgement and capacity-inclusion counting; separate seating enablement, canonical revisions/locks and current-source checks. First bounded workflow verified; broader106 remains open. |
 | [0086 — scoped online admission and explicit purposes](0086-scoped-online-admission-and-purpose-assignments.md) | Owner-approved policy; bounded online workflow verified in PR340 | Explicit purposes, reviewed station/device leases, pass lifecycle and human-confirmed initial arrival under existing permissions. No automatic grants; broader107 and hardware/offline/print acceptance remain open. |
+| [0087 — live supervisory admission monitor](0087-live-supervisory-admission-monitor.md) | Accepted bounded engineering direction under owner autonomy; implementation candidate | Existing supervisor permissions, committed scope-local outbox delivery, SSE/snapshot reconnect and safe canonical aggregates; no new permission codes or full Cockpit acceptance. |
