@@ -16465,6 +16465,234 @@ paths:
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
+  /organizations/{organizationId}/events/{eventId}/production-plan:
+    get:
+      tags:
+      - Event Responsibilities
+      operationId: readProductionPlan
+      summary: Read graph-aware production plan and retained baseline
+      description: ADR0091. Same canonical timetable revision head and current actual-session event.manage+task.assign
+        boundary. Explicit graph-aware save/current-source review/publication, no automatic conversion on read. FS/SS/FF
+        signed elapsed-second links among at most200 timed canonical tasks,600 links,lag bounded to plus/minus2678400seconds.
+        Preview may diagnose cycles but every save rejects them; timing-conflict drafts remain unpublishable until
+        explicitly corrected. Advisory earliest/latest/slack and before/after windows assume explicit releases/durations,
+        no calendars/resources/capacity. Suggestions never apply automatically. Format1 original rows and receipts
+        remain intact; legacy new writes after format2 head fail safely. Graph and counts remain planner-only; minimal
+        current own-task windows retain their separate projection. Strict512KiB body; current authorization/source
+        proof after effects and completed response-cache UPDATE. No new permissions, assignments, actuals, reservation,
+        booking or event execution.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: version
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+      - name: taskOffset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      - name: historyOffset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Current authorized graph-aware projection, zero-effect preview or exact original receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductionPlanContext'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /organizations/{organizationId}/events/{eventId}/production-plan/preview:
+    post:
+      tags:
+      - Event Responsibilities
+      operationId: previewProductionPlan
+      summary: Preview advisory dependency timing without effects
+      description: ADR0091. Same canonical timetable revision head and current actual-session event.manage+task.assign
+        boundary. Explicit graph-aware save/current-source review/publication, no automatic conversion on read. FS/SS/FF
+        signed elapsed-second links among at most200 timed canonical tasks,600 links,lag bounded to plus/minus2678400seconds.
+        Preview may diagnose cycles but every save rejects them; timing-conflict drafts remain unpublishable until
+        explicitly corrected. Advisory earliest/latest/slack and before/after windows assume explicit releases/durations,
+        no calendars/resources/capacity. Suggestions never apply automatically. Format1 original rows and receipts
+        remain intact; legacy new writes after format2 head fail safely. Graph and counts remain planner-only; minimal
+        current own-task windows retain their separate projection. Strict512KiB body; current authorization/source
+        proof after effects and completed response-cache UPDATE. No new permissions, assignments, actuals, reservation,
+        booking or event execution.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductionPlanPreviewInput'
+      responses:
+        '200':
+          description: Current authorized graph-aware projection, zero-effect preview or exact original receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductionPlanPreview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /organizations/{organizationId}/events/{eventId}/production-plan/commands:
+    post:
+      tags:
+      - Event Responsibilities
+      operationId: executeProductionPlan
+      summary: Explicitly save, review or publish a graph-aware revision
+      description: ADR0091. Same canonical timetable revision head and current actual-session event.manage+task.assign
+        boundary. Explicit graph-aware save/current-source review/publication, no automatic conversion on read. FS/SS/FF
+        signed elapsed-second links among at most200 timed canonical tasks,600 links,lag bounded to plus/minus2678400seconds.
+        Preview may diagnose cycles but every save rejects them; timing-conflict drafts remain unpublishable until
+        explicitly corrected. Advisory earliest/latest/slack and before/after windows assume explicit releases/durations,
+        no calendars/resources/capacity. Suggestions never apply automatically. Format1 original rows and receipts
+        remain intact; legacy new writes after format2 head fail safely. Graph and counts remain planner-only; minimal
+        current own-task windows retain their separate projection. Strict512KiB body; current authorization/source
+        proof after effects and completed response-cache UPDATE. No new permissions, assignments, actuals, reservation,
+        booking or event execution.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductionPlanCommand'
+      responses:
+        '200':
+          description: Current authorized graph-aware projection, zero-effect preview or exact original receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TimetableReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
 components:
   securitySchemes:
     StaffSession:
@@ -16770,6 +16998,518 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    ProductionDependencyLink:
+      type: object
+      required:
+      - id
+      - predecessorTaskId
+      - successorTaskId
+      - kind
+      - lagSeconds
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        predecessorTaskId:
+          type: string
+          format: uuid
+        successorTaskId:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - finish_start
+          - start_start
+          - finish_finish
+        lagSeconds:
+          type: integer
+          minimum: -2678400
+          maximum: 2678400
+    ProductionDependencyDocument:
+      type: object
+      required:
+      - schemaVersion
+      - links
+      additionalProperties: false
+      properties:
+        schemaVersion:
+          type: integer
+          const: 1
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductionDependencyLink'
+          maxItems: 600
+    ProductionDependencyDiagnostic:
+      oneOf:
+      - type: object
+        required:
+        - code
+        - blockedTaskIds
+        additionalProperties: false
+        properties:
+          code:
+            type: string
+            const: cycle
+          blockedTaskIds:
+            type: array
+            items:
+              type: string
+              format: uuid
+            maxItems: 200
+      - type: object
+        required:
+        - code
+        - linkId
+        - predecessorTaskId
+        - successorTaskId
+        - requiredShiftMicroseconds
+        additionalProperties: false
+        properties:
+          code:
+            type: string
+            const: temporal_conflict
+          linkId:
+            type: string
+            format: uuid
+          predecessorTaskId:
+            type: string
+            format: uuid
+          successorTaskId:
+            type: string
+            format: uuid
+          requiredShiftMicroseconds:
+            type: string
+            pattern: ^[0-9]+$
+      - type: object
+        required:
+        - code
+        additionalProperties: false
+        properties:
+          code:
+            type: string
+            const: range_exceeded
+      discriminator:
+        propertyName: code
+    ProductionDependencyAnalysis:
+      type: object
+      required:
+      - document
+      - acyclic
+      - feasible
+      - diagnostics
+      - nodes
+      - advisoryChanges
+      - horizonEndsAt
+      - assumptions
+      additionalProperties: false
+      properties:
+        document:
+          $ref: '#/components/schemas/ProductionDependencyDocument'
+        acyclic:
+          type: boolean
+        feasible:
+          type: boolean
+        diagnostics:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductionDependencyDiagnostic'
+          maxItems: 601
+        nodes:
+          type: array
+          items:
+            type: object
+            required:
+            - taskId
+            - earliestStartsAt
+            - earliestEndsAt
+            - latestStartsAt
+            - slackMicroseconds
+            - critical
+            additionalProperties: false
+            properties:
+              taskId:
+                type: string
+                format: uuid
+              earliestStartsAt:
+                type: string
+                format: date-time
+              earliestEndsAt:
+                type: string
+                format: date-time
+              latestStartsAt:
+                type: string
+                format: date-time
+              slackMicroseconds:
+                type: string
+                pattern: ^[0-9]+$
+              critical:
+                type: boolean
+          maxItems: 200
+        advisoryChanges:
+          type: array
+          items:
+            type: object
+            required:
+            - taskId
+            - beforeStartsAt
+            - beforeEndsAt
+            - suggestedStartsAt
+            - suggestedEndsAt
+            additionalProperties: false
+            properties:
+              taskId:
+                type: string
+                format: uuid
+              beforeStartsAt:
+                type: string
+                format: date-time
+              beforeEndsAt:
+                type: string
+                format: date-time
+              suggestedStartsAt:
+                type: string
+                format: date-time
+              suggestedEndsAt:
+                type: string
+                format: date-time
+          maxItems: 200
+        horizonEndsAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        assumptions:
+          type: object
+          required:
+          - releaseInstants
+          - durations
+          - lags
+          - horizon
+          - resourceOrCalendarConstraints
+          additionalProperties: false
+          properties:
+            releaseInstants:
+              type: string
+              const: explicit_window_starts
+            durations:
+              type: string
+              const: explicit_elapsed_windows
+            lags:
+              type: string
+              const: elapsed_absolute_seconds
+            horizon:
+              type: string
+              const: latest_earliest_proposed_end
+            resourceOrCalendarConstraints:
+              type: boolean
+              const: false
+    ProductionPlanContext:
+      oneOf:
+      - type: object
+        required:
+        - canManage
+        additionalProperties: false
+        properties:
+          canManage:
+            type: boolean
+            const: false
+      - type: object
+        required:
+        - canManage
+        - eventStatus
+        - headVersion
+        - publishedVersion
+        - revision
+        - currentSource
+        - reviewFingerprint
+        - sourceChanged
+        - tasks
+        - taskNextOffset
+        - history
+        - historyNextOffset
+        - asOf
+        - planningFormat
+        - dependencyDocument
+        - analysis
+        - analysisUnavailable
+        additionalProperties: false
+        properties:
+          canManage:
+            type: boolean
+            const: true
+          eventStatus:
+            type: string
+          headVersion:
+            type: integer
+            minimum: 0
+            maximum: 999999999
+          publishedVersion:
+            anyOf:
+            - type: integer
+              minimum: 0
+              maximum: 999999999
+            - type: 'null'
+          revision:
+            anyOf:
+            - $ref: '#/components/schemas/TimetableRevision'
+            - type: 'null'
+          currentSource:
+            $ref: '#/components/schemas/TimetableSource'
+          reviewFingerprint:
+            type: string
+            pattern: ^[a-f0-9]{64}$
+          sourceChanged:
+            type: boolean
+          tasks:
+            type: array
+            items:
+              type: object
+              required:
+              - taskId
+              - label
+              - status
+              - dueAt
+              - assigneeName
+              - planned
+              additionalProperties: false
+              properties:
+                taskId:
+                  type: string
+                  format: uuid
+                label:
+                  type: string
+                status:
+                  type: string
+                dueAt:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+                assigneeName:
+                  anyOf:
+                  - type: string
+                  - type: 'null'
+                planned:
+                  type: boolean
+            maxItems: 50
+          taskNextOffset:
+            type:
+            - integer
+            - 'null'
+            minimum: 0
+          history:
+            type: array
+            items:
+              $ref: '#/components/schemas/TimetableHistory'
+            maxItems: 20
+          historyNextOffset:
+            type:
+            - integer
+            - 'null'
+            minimum: 0
+          asOf:
+            type: string
+            format: date-time
+          planningFormat:
+            type: integer
+            enum:
+            - 1
+            - 2
+          dependencyDocument:
+            $ref: '#/components/schemas/ProductionDependencyDocument'
+          analysis:
+            anyOf:
+            - $ref: '#/components/schemas/ProductionDependencyAnalysis'
+            - type: 'null'
+          analysisUnavailable:
+            type:
+            - string
+            - 'null'
+            enum:
+            - unsupported_legacy_window
+            - null
+    ProductionPlanPreviewInput:
+      type: object
+      required:
+      - expectedVersion
+      - windows
+      - dependencyDocument
+      additionalProperties: false
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 0
+          maximum: 999999998
+        windows:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimetableWindow'
+          maxItems: 200
+        dependencyDocument:
+          $ref: '#/components/schemas/ProductionDependencyDocument'
+    ProductionPlanPreview:
+      type: object
+      required:
+      - expectedVersion
+      - windows
+      - dependencyDocument
+      - analysis
+      - source
+      - fingerprint
+      - asOf
+      additionalProperties: false
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 0
+          maximum: 999999998
+        windows:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimetableWindow'
+          maxItems: 200
+        dependencyDocument:
+          $ref: '#/components/schemas/ProductionDependencyDocument'
+        analysis:
+          $ref: '#/components/schemas/ProductionDependencyAnalysis'
+        source:
+          $ref: '#/components/schemas/TimetableSource'
+        fingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        asOf:
+          type: string
+          format: date-time
+    ProductionPlanSaveInput:
+      type: object
+      required:
+      - expectedVersion
+      - windows
+      - reason
+      - dependencyDocument
+      additionalProperties: false
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 0
+          maximum: 999999998
+        windows:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimetableWindow'
+          maxItems: 200
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]+$
+        dependencyDocument:
+          $ref: '#/components/schemas/ProductionDependencyDocument'
+    ProductionPlanSaveCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: save
+        input:
+          $ref: '#/components/schemas/ProductionPlanSaveInput'
+    ProductionPlanReviewInput:
+      type: object
+      required:
+      - expectedVersion
+      - reviewFingerprint
+      - acknowledgedUnplanned
+      - reason
+      additionalProperties: false
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 0
+          maximum: 999999998
+        reviewFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        acknowledgedUnplanned:
+          type: boolean
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]+$
+    ProductionPlanReviewCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: review
+        input:
+          $ref: '#/components/schemas/ProductionPlanReviewInput'
+    ProductionPlanPublishInput:
+      type: object
+      required:
+      - expectedVersion
+      - sourceFingerprint
+      - reason
+      additionalProperties: false
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 0
+          maximum: 999999998
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]+$
+    ProductionPlanPublishCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: publish
+        input:
+          $ref: '#/components/schemas/ProductionPlanPublishInput'
+    ProductionPlanCommand:
+      oneOf:
+      - $ref: '#/components/schemas/ProductionPlanSaveCommand'
+      - $ref: '#/components/schemas/ProductionPlanReviewCommand'
+      - $ref: '#/components/schemas/ProductionPlanPublishCommand'
+      discriminator:
+        propertyName: action
+        mapping:
+          save: '#/components/schemas/ProductionPlanSaveCommand'
+          review: '#/components/schemas/ProductionPlanReviewCommand'
+          publish: '#/components/schemas/ProductionPlanPublishCommand'
     TimetableWindow:
       type: object
       required:
