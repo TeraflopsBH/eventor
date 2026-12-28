@@ -450,6 +450,9 @@ jobs:
       - name: Verify live supervisory admission monitor, committed cursor, final expiry, reconnect and both browsers
         run: node apps/api/scripts/admission-monitor-isolated.mjs --synthetic-only --browser
 
+      - name: Verify internal checklist, populated preservation, scoped assigned work, final cache expiry and both browsers
+        run: node apps/api/scripts/event-checklist-isolated.mjs --synthetic-only --browser
+
       - name: Start the built staff web preview for guest browser acceptance
         working-directory: apps/staff-web
         run: |

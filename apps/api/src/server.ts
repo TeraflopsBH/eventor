@@ -1,4 +1,5 @@
 import {registerAdmissionMonitorRoutes} from './admission-monitor-routes.js';
+import {registerEventChecklistRoutes} from './event-checklist-routes.js';
 import {registerOnlineAdmissionRoutes} from './online-admission-routes.js';
 import {registerEventPlanRoutes} from './event-plan-routes.js';
 import {registerManualAllocationRoutes} from './manual-allocation-routes.js';
@@ -1302,6 +1303,9 @@ function databaseError(error: unknown): ApiError {
     case "P2671": return new ApiError(409,"EVENT_PLAN_CHANGED","This planning context changed. Reload and review it again.");
     case "P2672": return new ApiError(409,"EVENT_PLAN_COMMAND_REUSED","This planning command records different choices. Retry its original submission.");
     case "P2681": return new ApiError(409,"MANUAL_ALLOCATION_CHANGED","This allocation context changed. Reload, save and review it again.");
+    case "P2711": return new ApiError(409,"CHECKLIST_CHANGED","This task or command changed. Reload the current task or retry the original submission.");
+    case "P2712": return new ApiError(409,"CHECKLIST_HISTORY_UNAVAILABLE","This task needs a supported history or a separate correction.");
+    case "P2713": return new ApiError(409,"CHECKLIST_ACKNOWLEDGEMENT_REQUIRED","Acknowledge the current assignment before recording progress.");
     case "P2682": return new ApiError(409,"MANUAL_ALLOCATION_UNSUPPORTED","This plan needs a supported current internal source or a separate correction.");
     case "P2683": return new ApiError(409,"MANUAL_ALLOCATION_INVALID","Placements violate current capacity, eligibility, locks or required rules. Review the current diagnostics.");
     case "P2684": return new ApiError(409,"MANUAL_ALLOCATION_ACKNOWLEDGEMENT_REQUIRED","Acknowledge the exact reviewed unassigned guest list before publication.");
@@ -9568,6 +9572,7 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
   registerVenueCapacityRoutes(server, dependencies, (status, code, title) => new ApiError(status, code, title), withCommand, databaseError);
   registerEventPlanRoutes(server, dependencies, (status, code, title) => new ApiError(status, code, title), withCommand, databaseError);
   registerManualAllocationRoutes(server, dependencies, (status, code, title) => new ApiError(status, code, title), withCommand, databaseError);
+  registerEventChecklistRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
   registerAdmissionMonitorRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),databaseError);
   registerOnlineAdmissionRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),async(request,operation,body,command,replay,commit)=>{
     const principal=request.staffPrincipal;if(!principal)throw new ApiError(401,'UNAUTHENTICATED','Sign in again.');

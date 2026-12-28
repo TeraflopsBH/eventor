@@ -2,6 +2,7 @@ import allocation from './allocation-bs-BA';
 export default {
   allocation,
   admission:{title:'Ulaz i dolasci'},
+  checklist:{title:'Zadaci'},
   eventPlan: {
  usesTitle:'Odobrenja izvora za tlocrte događaja',targetUnavailable:'Podaci o događaju nisu dostupni s vašim aktuelnim ovlaštenjima.',approvalReference:'Referenca odobrenja',
  title:'Tlocrt događaja',scope:'Pregledajte objavljeni tlocrt prostora i evidentirani kapacitet prije kopiranja u ovu sesiju. Ovim se ne rezerviše prostor, ne raspoređuju gosti i ne mijenja rezervacija.',
@@ -634,6 +635,7 @@ export default {
     "signedOut": "Uspješno ste se odjavili.",
   },
   navigation: {
+    checklist: 'Zadaci',
     allocation: allocation.title,
     admission: 'Ulaz i dolasci',
     venues: "Prostori i tlocrti",
@@ -1425,6 +1427,7 @@ export default {
     organization: "RADNI PROSTOR ORGANIZACIJE",
     section: "Radni prostor: {section}",
     sections: {
+      checklist: 'Koordinirajte redovne obaveze i evidentirajte dodijeljeni rad.',
       allocation: allocation.scope,
       admission: 'Radite na dodijeljenim ulazima i izdajte izričito ovlaštene ulazne propusnice.',
       venues: "Kreirajte vlastite prostorije i pregledajte verzije izvornih tlocrta.",

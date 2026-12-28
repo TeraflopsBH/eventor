@@ -107,3 +107,6 @@ See [OAC v1.0](implementation-design/v0.3/ORGANIZATION_ADMINISTRATION_CENTER_DES
 ## Dated consistency clarification — 2026-11-27
 
 The [Blueprint v1.3 consistency reconciliation](blueprint/v1.3/DESIGN_CONSISTENCY_RECONCILIATION_v1.0.md) and [shared engineering registers](blueprint/v1.3/ENGINEERING_REGISTERS_v1.0.md) make existing domain boundaries and protective invariants explicit. No change to accepted ADRs, technology stack or deployment model; OD-01/02 require separate material review. Existing runtime compatibility and tenant isolation preserved. No parallel engines or implicit permissions.
+
+
+The candidate ordinary checklist under [ADR0088](decisions/0088-internal-event-checklist-and-assigned-work.md) extends canonical responsibility assignments with private command, acknowledgement and immutable history provenance. Coordination and assigned performance retain separate existing task permissions. UTC snapshots, current-source rechecks, atomic audit/outbox and original receipt recovery keep task progress distinct from plan publication, readiness, event lifecycle and guest/admission facts. It introduces no service or automatic role grant. PROJECT_STATE owns verification and remaining rollout limits.
