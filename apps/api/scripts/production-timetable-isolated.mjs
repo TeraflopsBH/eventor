@@ -58,6 +58,10 @@ try{
  }
  assert.deepEqual(after.triggers.filter(r=>oldTables.has(r.relname)&&!before.triggers.some(b=>b.oid===r.oid)).map(r=>r.tgname),['guard_timetable_audit_writer']);
  console.log('PASS populated272 all rows, receipts, ledger, old routines/ACL/RLS/columns/policies/indexes/constraints/triggers preserved; new private forced-RLS timetable tables and four runtime entries only');
+ // Exact272→273 preservation above remains unchanged. Current built clients
+ // use the graph-aware API only after this OWNED database's later tail applies.
+ const later=(await readdir('database/migrations')).filter(v=>/^\d{6}_.*\.sql$/.test(v)&&v.slice(0,6)>'000273').sort();
+ if(later.length){for(const next of later)await symlink(process.cwd()+'/database/migrations/'+next,folder+'/'+next);await migrate();console.log('PASS exact273 preservation precedes owned current migration-tail upgrade for current API/browser regression');}
  const focused=process.argv.includes('--browser-only');
  if(!focused){
   const planFixture=await checklistFixture(owner),planPartner=await checklistFixture(owner);

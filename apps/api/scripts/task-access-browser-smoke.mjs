@@ -19,7 +19,7 @@ for(const [index,engine]of [chromium,firefox].entries()){
   const readContext=await login('coordinator'),readPage=await readContext.newPage();readPage.setDefaultTimeout(15000);
   let releaseRead,readArrived,readDelivered;
   const readHold=new Promise(r=>{releaseRead=r;}),arrivedRead=new Promise(r=>{readArrived=r;}),deliveredRead=new Promise(r=>{readDelivered=r;});
-  await readPage.route('**/timetable?**',async route=>{const response=await route.fetch();assert.equal(response.status(),200);assert.deepEqual((await response.json()).data,{canManage:false});readArrived();await readHold;await route.fulfill({response});readDelivered();});
+  await readPage.route('**/production-plan?**',async route=>{const response=await route.fetch();assert.equal(response.status(),200);assert.deepEqual((await response.json()).data,{canManage:false});readArrived();await readHold;await route.fulfill({response});readDelivered();});
   try{
    await readPage.goto(base);await readPage.getByRole('button',{name:'Tasks',exact:true}).click();
    await Promise.race([arrivedRead,new Promise((_,reject)=>setTimeout(()=>reject(Error('Real timetable capability read was not observed')),15000))]);

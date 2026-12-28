@@ -462,6 +462,9 @@ jobs:
       - name: Verify reviewed production timetable, populated preservation, current sources, final cache rollback and both browsers
         run: node apps/api/scripts/production-timetable-isolated.mjs --synthetic-only --browser
 
+      - name: Verify graph-aware production planning, populated preservation, bounded advice, final rollback and both browsers
+        run: node apps/api/scripts/production-dependencies-isolated.mjs --synthetic-only --browser
+
       - name: Start the built staff web preview for guest browser acceptance
         working-directory: apps/staff-web
         run: |

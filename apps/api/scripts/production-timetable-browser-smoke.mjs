@@ -22,13 +22,13 @@ for(const [index,engine]of [chromium,firefox].entries()){
   await timetable.getByLabel('Planned start',{exact:true}).fill('2032-01-01T09:00');await timetable.getByLabel('Planned end',{exact:true}).fill('2032-01-01T09:00');
   await timetable.getByLabel('Reason for this revision',{exact:true}).fill('Synthetic saved zero-duration briefing');
   let lost=false,firstBody,firstKey,done,fail;const lostReply=new Promise((r,j)=>{done=r;fail=j;});
-  await page.route('**/timetable/commands',async route=>{try{const response=await route.fetch();assert.equal(response.status(),200);
+  await page.route('**/production-plan/commands',async route=>{try{const response=await route.fetch();assert.equal(response.status(),200);
    if(!lost){firstBody=route.request().postData();firstKey=route.request().headers()['idempotency-key'];lost=true;await route.abort('failed');done();}
    else{assert.equal(route.request().postData(),firstBody);assert.equal(route.request().headers()['idempotency-key'],firstKey);await route.fulfill({response});}
   }catch(e){fail(e);await route.abort().catch(()=>{});}});
   await timetable.getByRole('button',{name:'Save new draft',exact:true}).click();await Promise.race([lostReply,new Promise((_,reject)=>setTimeout(()=>reject(Error('Actual committed lost timetable reply not observed')),15000))]);
   assert.equal(await panel.getByRole('button',{name:'Create task',exact:true}).isEnabled(),false,'Uncertain timetable writes must retain the parent interaction boundary');
-  await timetable.getByRole('button',{name:'Retry original timetable submission',exact:true}).click();await timetable.locator('[data-timetable-receipt]').waitFor();await settled(timetable);await page.unroute('**/timetable/commands');
+  await timetable.getByRole('button',{name:'Retry original timetable submission',exact:true}).click();await timetable.locator('[data-timetable-receipt]').waitFor();await settled(timetable);await page.unroute('**/production-plan/commands');
   let ctx=(await(await manager.request.get(base+root+'/timetable')).json()).data;assert.equal(ctx.headVersion,1);assert.equal(Date.parse(ctx.revision.windows[0].startsAt),Date.parse('2032-01-01T08:00:00Z'));
   assert.equal(await timetable.getByRole('button',{name:'Record reviewed revision',exact:true}).isEnabled(),false);
   await timetable.getByLabel('Reason for this revision',{exact:true}).fill('Synthetic explicit review including unplanned cleanup');
@@ -58,7 +58,7 @@ for(const [index,engine]of [chromium,firefox].entries()){
   let shown;const native=new Promise(r=>{shown=r;});guard.page.once('dialog',async d=>{assert.equal(d.type(),'beforeunload');await d.dismiss();shown();});await guard.page.close({runBeforeUnload:true});await Promise.race([native,new Promise((_,reject)=>setTimeout(()=>reject(Error('Native timetable leave guard not observed')),5000))]);assert.equal(guard.page.isClosed(),false);
   const lateContext=await login('coordinator'),late=await lateContext.newPage();late.setDefaultTimeout(15000);let release,arrive,deliver;
   const held=new Promise(r=>{release=r;}),arrived=new Promise(r=>{arrive=r;}),delivered=new Promise(r=>{deliver=r;});
-  await late.route('**/timetable?**',async route=>{const r=await route.fetch();assert.equal(r.status(),200);assert.ok((await r.text()).includes('Synthetic briefing'));arrive();await held;await route.fulfill({response:r});deliver();});
+  await late.route('**/production-plan?**',async route=>{const r=await route.fetch();assert.equal(r.status(),200);assert.ok((await r.text()).includes('Synthetic briefing'));arrive();await held;await route.fulfill({response:r});deliver();});
   await late.goto(base);await late.getByRole('button',{name:'Tasks',exact:true}).click();await Promise.race([arrived,new Promise((_,reject)=>setTimeout(()=>reject(Error('Real held timetable projection never arrived')),15000))]);
   await late.getByRole('button',{name:'Sign out',exact:true}).click();await late.locator('form.login-panel').waitFor();release();await delivered;await late.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));assert.equal(await late.locator('[data-timetable]').count(),0);assert.ok(!(await late.locator('body').innerText()).includes('Synthetic briefing'));
   observedPage=page;await page.setViewportSize({width:390,height:844});const localeSaved=page.waitForResponse(r=>r.url().endsWith('/api/me/preferences')&&r.request().method()==='PATCH'&&r.status()===200);await page.locator('.locale-picker select').selectOption('bs-BA');await localeSaved;await page.reload();assert.equal(await page.locator('.locale-picker select').inputValue(),'bs-BA');
