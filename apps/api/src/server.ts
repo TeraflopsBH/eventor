@@ -1,3 +1,4 @@
+import {registerProductionTimetableRoutes} from './production-timetable-routes.js';
 import {registerAdmissionMonitorRoutes} from './admission-monitor-routes.js';
 import {registerEventChecklistRoutes} from './event-checklist-routes.js';
 import {registerTaskAccessRoutes} from './task-access-routes.js';
@@ -1304,6 +1305,8 @@ function databaseError(error: unknown): ApiError {
     case "P2671": return new ApiError(409,"EVENT_PLAN_CHANGED","This planning context changed. Reload and review it again.");
     case "P2672": return new ApiError(409,"EVENT_PLAN_COMMAND_REUSED","This planning command records different choices. Retry its original submission.");
     case "P2681": return new ApiError(409,"MANUAL_ALLOCATION_CHANGED","This allocation context changed. Reload, save and review it again.");
+    case "P2731": return new ApiError(409,"TIMETABLE_CHANGED","The timetable or its sources changed. Review current facts or retry the original submission.");
+    case "P2732": return new ApiError(409,"TIMETABLE_HISTORY_UNAVAILABLE","This timetable needs a supported history correction.");
     case "P2721": return new ApiError(409,"TASK_ACCESS_CHANGED","Task access changed. Review current facts again or retry the original submission.");
     case "P2722": return new ApiError(409,"TASK_ACCESS_HISTORY_UNAVAILABLE","This access source needs a supported history correction.");
     case "P2711": return new ApiError(409,"CHECKLIST_CHANGED","This task or command changed. Reload the current task or retry the original submission.");
@@ -9577,6 +9580,7 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
   registerManualAllocationRoutes(server, dependencies, (status, code, title) => new ApiError(status, code, title), withCommand, databaseError);
   registerEventChecklistRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
   registerTaskAccessRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
+  registerProductionTimetableRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
   registerAdmissionMonitorRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),databaseError);
   registerOnlineAdmissionRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),async(request,operation,body,command,replay,commit)=>{
     const principal=request.staffPrincipal;if(!principal)throw new ApiError(401,'UNAUTHENTICATED','Sign in again.');

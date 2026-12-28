@@ -55,6 +55,11 @@ try{
  assert.deepEqual(after.indexes.filter(r=>!before.indexes.some(b=>b.indexname===r.indexname)).map(r=>r.indexname),['task_access_command_nonce_idx','task_access_created_grant_idx']);
  console.log('PASS populated271 rows/ledger/owners/columns/ACL/RLS/policies/routines/indexes/constraints/triggers preserved; zero table/grant changes, seven new routines/four runtime entries/two receipt indexes/one scoped audit-writer guard; canonical role/grant table AND column writes closed');
 
+ // Preserve the exact271→272 assertions above, then upgrade this OWNED
+ // database for current API/browser regressions that call newer endpoints.
+ const later=(await readdir('database/migrations')).filter(v=>/^\d{6}_.*\.sql$/.test(v)&&v.slice(0,6)>'000272').sort();
+ if(later.length){for(const next of later)await symlink(process.cwd()+'/database/migrations/'+next,folder+'/'+next);await migrate();console.log('PASS exact272 preservation precedes owned current migration-tail upgrade for current API/browser regression');}
+
  const focused=process.argv.includes('--browser-only'),browser=focused||process.argv.includes('--browser');
  if(!focused){await verifyTaskAccessDomain(owner,f,partner,legacy);await verifyTaskAccessContention(owner,env);}
  if(process.argv.includes('--http')||browser){const {verifyTaskAccessHttp}=await import('./task-access-http-smoke.mjs');await verifyTaskAccessHttp(owner,env,{browser,browserOnly:focused});}

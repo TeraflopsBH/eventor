@@ -6,6 +6,8 @@ import {formatDateTime} from '../../i18n/format';
 import {sessionLocalTime} from '../../local-date-time';
 import EventLocalDateTime from '../events/EventLocalDateTime.vue';
 import TaskAccessPanel from './TaskAccessPanel.vue';
+import ProductionTimetablePanel from './ProductionTimetablePanel.vue';
+import TaskTimetableWindow from './TaskTimetableWindow.vue';
 import type {ChecklistAction,ChecklistCommand,ChecklistEvent,ChecklistMember,ChecklistReceipt,ChecklistTask,ChecklistTaskDetails,ChecklistWorkspace} from '../../../../../packages/contracts/event-checklist.js';
 import {en,bs} from './messages';
 const props=defineProps<{organizationId:string}>();
@@ -14,6 +16,8 @@ const events=ref<ChecklistEvent[]>([]),eventId=ref(''),eventOffset=ref(0),nextEv
 const workspace=ref<ChecklistWorkspace|null>(null),taskOffset=ref(0),selectedId=ref(''),detail=ref<ChecklistTaskDetails|null>(null),historyOffset=ref(0);
 const members=ref<ChecklistMember[]>([]),memberQuery=ref(''),memberOffset=ref(0),nextMemberOffset=ref<number|null>(null);
 const accessPanel=ref<{clearPrivateView:()=>void;requestLeave:()=>boolean}|null>(null),accessBusy=ref(false);
+const timetablePanel=ref<{clearPrivateView:()=>void;requestLeave:()=>boolean}|null>(null),timetableBusy=ref(false);
+const taskWindow=ref<{clearPrivateView:()=>void}|null>(null);
 const busy=ref(false),error=ref<keyof typeof en|''>(''),notice=ref(false),receipt=ref<ChecklistReceipt|null>(null),conflict=ref(false),editing=ref(false);
 const form=reactive({label:'',due:'',instant:'',assignee:'',reason:'',reset:false});
 const progressReason=ref(''),evidence=ref(''),cancelReason=ref(''),savedDraft=ref('');
@@ -22,7 +26,7 @@ const pending=ref<{body:ChecklistCommand;key:string}|null>(null);
 let generation=0,active=true;
 const scope=()=>({generation,org:props.organizationId,event:eventId.value});
 const current=(s:ReturnType<typeof scope>)=>active&&generation===s.generation&&props.organizationId===s.org&&eventId.value===s.event;
-const frozen=computed(()=>busy.value||accessBusy.value||pending.value!==null||conflict.value);
+const frozen=computed(()=>busy.value||accessBusy.value||timetableBusy.value||pending.value!==null||conflict.value);
 const terminal=computed(()=>!!detail.value&&['completed','cancelled'].includes(detail.value.task.status));
 const canEdit=computed(()=>!!workspace.value?.canAssign&&!workspace.value.readOnly&&(!detail.value||detail.value.canAssign)&&!terminal.value);
 const canPerform=computed(()=>!!detail.value?.canPerform&&!workspace.value?.readOnly&&!terminal.value);
@@ -33,8 +37,8 @@ const date=(value:string|null)=>value?formatDateTime(value,locale.value,{timeZon
 const actionName=(action:ChecklistAction)=>m.value[`${action}Action`];
 const pastDue=(task:ChecklistTask)=>!!task.dueAt&&!!workspace.value&&Date.parse(task.dueAt)<Date.parse(workspace.value.asOf)&&!['completed','cancelled'].includes(task.status);
 function clearAnswers(){form.label='';form.due='';form.instant='';form.assignee='';form.reason='';form.reset=false;savedDraft.value=draft();progressReason.value='';evidence.value='';cancelReason.value='';}
-function clearPrivateView(){accessPanel.value?.clearPrivateView();accessBusy.value=false;generation++;events.value=[];eventId.value='';workspace.value=null;detail.value=null;selectedId.value='';members.value=[];pending.value=null;receipt.value=null;notice.value=false;editing.value=false;conflict.value=false;busy.value=false;clearAnswers();}
-function requestLeave(){return((!pending.value&&!dirty.value)||window.confirm(pending.value?m.value.leavePending:m.value.leave))&&(accessPanel.value?.requestLeave()??true);}
+function clearPrivateView(){timetablePanel.value?.clearPrivateView();taskWindow.value?.clearPrivateView();timetableBusy.value=false;accessPanel.value?.clearPrivateView();accessBusy.value=false;generation++;events.value=[];eventId.value='';workspace.value=null;detail.value=null;selectedId.value='';members.value=[];pending.value=null;receipt.value=null;notice.value=false;editing.value=false;conflict.value=false;busy.value=false;clearAnswers();}
+function requestLeave(){return((!pending.value&&!dirty.value)||window.confirm(pending.value?m.value.leavePending:m.value.leave))&&(accessPanel.value?.requestLeave()??true)&&(timetablePanel.value?.requestLeave()??true);}
 defineExpose({clearPrivateView,requestLeave});
 async function focusFeedback(){await nextTick();feedback.value?.focus();}
 async function failed(e:unknown,s:ReturnType<typeof scope>,write=false){if(!current(s))return;
@@ -122,6 +126,7 @@ onBeforeUnmount(()=>{active=false;clearPrivateView();window.removeEventListener(
    <h2>{{workspace.title}} — {{workspace.canAssign?m.tasks:m.assigned}}</h2>
    <p class="muted">{{m.updated}}: {{date(workspace.asOf)}} · {{workspace.timezoneName}}</p>
    <p v-if="workspace.readOnly" role="status">{{m.readOnly}}</p><p v-if="workspace.hasOtherResponsibilities" class="muted">{{m.otherResponsibilities}}</p>
+   <ProductionTimetablePanel :key="eventId" ref="timetablePanel" :organization-id="organizationId" :event-id="eventId" :disabled="busy||accessBusy||pending!==null||conflict" @busy="timetableBusy=$event"/>
    <button class="button button-primary" v-if="workspace.canAssign&&!workspace.readOnly&&!editing" :disabled="frozen" data-checklist-create @click="openCreate">{{m.newTask}}</button>
    <p v-if="!workspace.tasks.length">{{m.noTasks}}</p>
    <ul class="task-list"><li v-for="task in workspace.tasks" :key="task.taskId" :class="{selected:task.taskId===selectedId}">
@@ -143,6 +148,7 @@ onBeforeUnmount(()=>{active=false;clearPrivateView();window.removeEventListener(
    </section>
    <section v-if="detail" class="task-details" data-checklist-detail>
     <h2>{{detail.task.label}}</h2>
+    <TaskTimetableWindow :key="selectedId" ref="taskWindow" :organization-id="organizationId" :event-id="eventId" :task-id="selectedId" :revision="detail.task.revision"/>
     <TaskAccessPanel v-if="detail.canAssign" ref="accessPanel" :organization-id="organizationId" :event-id="eventId" :task-id="selectedId" :revision="detail.task.revision" :timezone-name="workspace.timezoneName" :disabled="busy||pending!==null||conflict" @busy="accessBusy=$event"/><dl><dt>{{m.status}}</dt><dd>{{m[detail.task.status]}}</dd><dt>{{m.assignee}}</dt><dd>{{detail.task.assigneeName??m.unassigned}}</dd><dt>{{m.due}}</dt><dd>{{date(detail.task.dueAt)}}</dd><dt>{{m.ackAt}}</dt><dd>{{date(detail.task.acknowledgedAt)}}</dd><dt>{{m.startedAt}}</dt><dd>{{date(detail.task.startedAt)}}</dd><dt>{{m.completedAt}}</dt><dd>{{date(detail.task.completedAt)}}</dd></dl>
     <p v-if="detail.task.evidenceNote">{{detail.task.evidenceNote}}</p><p v-if="terminal">{{m.cancelledHelp}}</p>
     <button class="button button-quiet" v-if="canEdit&&!editing" :disabled="frozen" @click="beginEdit">{{m.editTask}}</button>

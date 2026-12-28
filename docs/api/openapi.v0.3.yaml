@@ -16253,6 +16253,218 @@ paths:
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
+  /organizations/{organizationId}/events/{eventId}/timetable:
+    get:
+      tags:
+      - Event Responsibilities
+      operationId: readEventTimetable
+      summary: Read current timetable, source review and history
+      description: ADR0090. Actual selected staff session and current event.manage plus task.assign for private timetable
+        drafts, current-source review, explicit publication and history. No new permissions, assignment/grant/task-progress/event/booking/capacity
+        effect. Absolute explicit windows, zero-duration milestones, 200 timed tasks and 5000-task technical inventory;
+        unplanned work requires acknowledgement. Immutable source/history and original exact receipts survive later
+        work; current authority and final post-cache checks remain mandatory. GET creates nothing. Published task-window
+        projection uses existing current task-reader scope and contains no other tasks, counts, old labels or private
+        source references.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: version
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+      - name: taskOffset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      - name: historyOffset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Current authorized projection or original immutable receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TimetableContext'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /organizations/{organizationId}/events/{eventId}/checklist/tasks/{taskId}/timetable:
+    get:
+      tags:
+      - Event Responsibilities
+      operationId: readTaskTimetable
+      summary: Read only the current authorized task published window
+      description: ADR0090. Actual selected staff session and current event.manage plus task.assign for private timetable
+        drafts, current-source review, explicit publication and history. No new permissions, assignment/grant/task-progress/event/booking/capacity
+        effect. Absolute explicit windows, zero-duration milestones, 200 timed tasks and 5000-task technical inventory;
+        unplanned work requires acknowledgement. Immutable source/history and original exact receipts survive later
+        work; current authority and final post-cache checks remain mandatory. GET creates nothing. Published task-window
+        projection uses existing current task-reader scope and contains no other tasks, counts, old labels or private
+        source references.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: taskId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Current authorized projection or original immutable receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TaskTimetable'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /organizations/{organizationId}/events/{eventId}/timetable/commands:
+    post:
+      tags:
+      - Event Responsibilities
+      operationId: executeEventTimetable
+      summary: Explicitly save, review or publish an immutable timetable revision
+      description: ADR0090. Actual selected staff session and current event.manage plus task.assign for private timetable
+        drafts, current-source review, explicit publication and history. No new permissions, assignment/grant/task-progress/event/booking/capacity
+        effect. Absolute explicit windows, zero-duration milestones, 200 timed tasks and 5000-task technical inventory;
+        unplanned work requires acknowledgement. Immutable source/history and original exact receipts survive later
+        work; current authority and final post-cache checks remain mandatory. GET creates nothing. Published task-window
+        projection uses existing current task-reader scope and contains no other tasks, counts, old labels or private
+        source references.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TimetableCommand'
+      responses:
+        '200':
+          description: Current authorized projection or original immutable receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TimetableReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
 components:
   securitySchemes:
     StaffSession:
@@ -16558,6 +16770,690 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    TimetableWindow:
+      type: object
+      required:
+      - taskId
+      - startsAt
+      - endsAt
+      additionalProperties: false
+      properties:
+        taskId:
+          type: string
+          format: uuid
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+    TimetableSaveInput:
+      type: object
+      required:
+      - expectedVersion
+      - windows
+      - reason
+      additionalProperties: false
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 0
+          maximum: 999999998
+        windows:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimetableWindow'
+          maxItems: 200
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]+$
+    TimetableSaveCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: save
+        input:
+          $ref: '#/components/schemas/TimetableSaveInput'
+    TimetableReviewInput:
+      type: object
+      required:
+      - expectedVersion
+      - reviewFingerprint
+      - acknowledgedUnplanned
+      - reason
+      additionalProperties: false
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 0
+          maximum: 999999998
+        reviewFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        acknowledgedUnplanned:
+          type: boolean
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]+$
+    TimetableReviewCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: review
+        input:
+          $ref: '#/components/schemas/TimetableReviewInput'
+    TimetablePublishInput:
+      type: object
+      required:
+      - expectedVersion
+      - sourceFingerprint
+      - reason
+      additionalProperties: false
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 0
+          maximum: 999999998
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]+$
+    TimetablePublishCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: publish
+        input:
+          $ref: '#/components/schemas/TimetablePublishInput'
+    TimetableCommand:
+      oneOf:
+      - $ref: '#/components/schemas/TimetableSaveCommand'
+      - $ref: '#/components/schemas/TimetableReviewCommand'
+      - $ref: '#/components/schemas/TimetablePublishCommand'
+      discriminator:
+        propertyName: action
+        mapping:
+          save: '#/components/schemas/TimetableSaveCommand'
+          review: '#/components/schemas/TimetableReviewCommand'
+          publish: '#/components/schemas/TimetablePublishCommand'
+    TimetableReceipt:
+      type: object
+      required:
+      - commandId
+      - eventId
+      - version
+      - stage
+      - recordedAt
+      - recordedByName
+      - sourceFingerprint
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 0
+          maximum: 999999999
+        stage:
+          type: string
+          enum:
+          - draft
+          - reviewed
+          - published
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+    TimetablePlacedTask:
+      type: object
+      required:
+      - taskId
+      - label
+      - dueAt
+      - assigneeMembershipId
+      - assignmentEpoch
+      - assigneeName
+      - cancelled
+      additionalProperties: false
+      properties:
+        taskId:
+          type: string
+          format: uuid
+        label:
+          type: string
+        dueAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        assigneeMembershipId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        assignmentEpoch:
+          type: string
+          format: uuid
+        assigneeName:
+          anyOf:
+          - type: string
+          - type: 'null'
+        cancelled:
+          type: boolean
+    TimetableSource:
+      type: object
+      required:
+      - context
+      - inventoryCount
+      - inventoryLimited
+      - invalidPlacedCount
+      - taskStructureHash
+      - placedTasks
+      - unplannedCount
+      - hasOtherResponsibilities
+      additionalProperties: false
+      properties:
+        context:
+          type: object
+          required:
+          - eventId
+          - title
+          - timezone
+          - scheduleRevision
+          - schedule
+          - sessions
+          - bookingReferences
+          - spatialReferences
+          - nativeReferences
+          additionalProperties: false
+          properties:
+            eventId:
+              type: string
+              format: uuid
+            title:
+              type: string
+            timezone:
+              type: string
+            scheduleRevision:
+              type: integer
+              minimum: 0
+              maximum: 999999999
+            schedule:
+              anyOf:
+              - type: object
+                required:
+                - id
+                - startsAt
+                - endsAt
+                - timezone
+                - venueSummaryHash
+                additionalProperties: false
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  startsAt:
+                    type:
+                    - string
+                    - 'null'
+                    format: date-time
+                  endsAt:
+                    type:
+                    - string
+                    - 'null'
+                    format: date-time
+                  timezone:
+                    type: string
+                  venueSummaryHash:
+                    type: string
+                    pattern: ^[a-f0-9]{64}$
+              - type: 'null'
+            sessions:
+              type: array
+              items:
+                type: object
+                required:
+                - id
+                - title
+                - startsAt
+                - endsAt
+                - timezone
+                - cancelled
+                additionalProperties: false
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  title:
+                    type: string
+                  startsAt:
+                    type:
+                    - string
+                    - 'null'
+                    format: date-time
+                  endsAt:
+                    type:
+                    - string
+                    - 'null'
+                    format: date-time
+                  timezone:
+                    type: string
+                  cancelled:
+                    type: boolean
+            bookingReferences:
+              type: array
+              items:
+                type: object
+                required:
+                - id
+                - ownerOrganizationId
+                - bookingId
+                - kind
+                - status
+                - grantOwnerOrganizationId
+                - grantId
+                additionalProperties: false
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  ownerOrganizationId:
+                    type: string
+                    format: uuid
+                  bookingId:
+                    type: string
+                    format: uuid
+                  kind:
+                    type: string
+                  status:
+                    type: string
+                  grantOwnerOrganizationId:
+                    anyOf:
+                    - type: string
+                      format: uuid
+                    - type: 'null'
+                  grantId:
+                    anyOf:
+                    - type: string
+                      format: uuid
+                    - type: 'null'
+            spatialReferences:
+              type: array
+              items:
+                type: object
+                required:
+                - bindingId
+                - sessionId
+                - snapshotId
+                - objectId
+                - mode
+                - sourceOrganizationId
+                - sourceRevisionId
+                - sourceHash
+                additionalProperties: false
+                properties:
+                  bindingId:
+                    type: string
+                    format: uuid
+                  sessionId:
+                    type: string
+                    format: uuid
+                  snapshotId:
+                    type: string
+                    format: uuid
+                  objectId:
+                    anyOf:
+                    - type: string
+                      format: uuid
+                    - type: 'null'
+                  mode:
+                    type: string
+                  sourceOrganizationId:
+                    type: string
+                    format: uuid
+                  sourceRevisionId:
+                    type: string
+                    format: uuid
+                  sourceHash:
+                    type: string
+                    pattern: ^[a-f0-9]{64}$
+            nativeReferences:
+              type: array
+              items:
+                type: object
+                required:
+                - id
+                - sessionId
+                - version
+                - snapshotId
+                - bindingId
+                - sourceRevisionId
+                - capacityConfirmationId
+                - sealed
+                - withdrawn
+                additionalProperties: false
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  sessionId:
+                    type: string
+                    format: uuid
+                  version:
+                    type: integer
+                    minimum: 0
+                    maximum: 999999999
+                  snapshotId:
+                    type: string
+                    format: uuid
+                  bindingId:
+                    type: string
+                    format: uuid
+                  sourceRevisionId:
+                    type: string
+                    format: uuid
+                  capacityConfirmationId:
+                    type: string
+                    format: uuid
+                  sealed:
+                    type: boolean
+                  withdrawn:
+                    type: boolean
+        inventoryCount:
+          type: integer
+          minimum: 0
+          maximum: 999999999
+        inventoryLimited:
+          type: boolean
+        invalidPlacedCount:
+          type: integer
+          minimum: 0
+          maximum: 999999999
+        taskStructureHash:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        placedTasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimetablePlacedTask'
+          maxItems: 200
+        unplannedCount:
+          type: integer
+          minimum: 0
+          maximum: 999999999
+        hasOtherResponsibilities:
+          type: boolean
+    TimetableHistory:
+      type: object
+      required:
+      - version
+      - stage
+      - superseded
+      - recordedAt
+      - recordedByName
+      - reason
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 0
+          maximum: 999999999
+        stage:
+          type: string
+          enum:
+          - draft
+          - reviewed
+          - published
+        superseded:
+          type: boolean
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]+$
+    TimetableRevision:
+      type: object
+      required:
+      - version
+      - stage
+      - superseded
+      - recordedAt
+      - recordedByName
+      - reason
+      - timezone
+      - source
+      - sourceFingerprint
+      - acknowledgedUnplanned
+      - windows
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 0
+          maximum: 999999999
+        stage:
+          type: string
+          enum:
+          - draft
+          - reviewed
+          - published
+        superseded:
+          type: boolean
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]+$
+        timezone:
+          type: string
+        source:
+          $ref: '#/components/schemas/TimetableSource'
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        acknowledgedUnplanned:
+          type: boolean
+        windows:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimetableWindow'
+          maxItems: 200
+    TimetableContext:
+      oneOf:
+      - type: object
+        required:
+        - canManage
+        additionalProperties: false
+        properties:
+          canManage:
+            type: boolean
+            const: false
+      - type: object
+        required:
+        - canManage
+        - eventStatus
+        - headVersion
+        - publishedVersion
+        - revision
+        - currentSource
+        - reviewFingerprint
+        - sourceChanged
+        - tasks
+        - taskNextOffset
+        - history
+        - historyNextOffset
+        - asOf
+        additionalProperties: false
+        properties:
+          canManage:
+            type: boolean
+            const: true
+          eventStatus:
+            type: string
+          headVersion:
+            type: integer
+            minimum: 0
+            maximum: 999999999
+          publishedVersion:
+            anyOf:
+            - type: integer
+              minimum: 0
+              maximum: 999999999
+            - type: 'null'
+          revision:
+            anyOf:
+            - $ref: '#/components/schemas/TimetableRevision'
+            - type: 'null'
+          currentSource:
+            $ref: '#/components/schemas/TimetableSource'
+          reviewFingerprint:
+            type: string
+            pattern: ^[a-f0-9]{64}$
+          sourceChanged:
+            type: boolean
+          tasks:
+            type: array
+            items:
+              type: object
+              required:
+              - taskId
+              - label
+              - status
+              - dueAt
+              - assigneeName
+              - planned
+              additionalProperties: false
+              properties:
+                taskId:
+                  type: string
+                  format: uuid
+                label:
+                  type: string
+                status:
+                  type: string
+                dueAt:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+                assigneeName:
+                  anyOf:
+                  - type: string
+                  - type: 'null'
+                planned:
+                  type: boolean
+            maxItems: 50
+          taskNextOffset:
+            type:
+            - integer
+            - 'null'
+            minimum: 0
+          history:
+            type: array
+            items:
+              $ref: '#/components/schemas/TimetableHistory'
+            maxItems: 20
+          historyNextOffset:
+            type:
+            - integer
+            - 'null'
+            minimum: 0
+          asOf:
+            type: string
+            format: date-time
+    TaskTimetable:
+      type: object
+      required:
+      - taskId
+      - label
+      - publishedWindow
+      additionalProperties: false
+      properties:
+        taskId:
+          type: string
+          format: uuid
+        label:
+          type: string
+        publishedWindow:
+          anyOf:
+          - type: object
+            required:
+            - version
+            - publishedAt
+            - timezone
+            - startsAt
+            - endsAt
+            additionalProperties: false
+            properties:
+              version:
+                type: integer
+                minimum: 0
+                maximum: 999999999
+              publishedAt:
+                type: string
+                format: date-time
+              timezone:
+                type: string
+              startsAt:
+                type: string
+                format: date-time
+              endsAt:
+                type: string
+                format: date-time
+          - type: 'null'
     TaskAccessGrantInput:
       type: object
       required:

@@ -13,8 +13,26 @@ for(const [index,engine]of [chromium,firefox].entries()){
   async function open(c){const page=await c.newPage();observedPage=page;page.setDefaultTimeout(15000);await page.goto(base);await page.getByRole('button',{name:'Tasks',exact:true}).click();
    const panel=page.getByTestId('checklist-workspace');await panel.getByLabel('Event',{exact:true}).selectOption(f.eventId);await panel.getByRole('heading',{name:/Synthetic simple meeting/}).waitFor();return{page,panel};}
   const settled=panel=>panel.locator('xpath=self::*[@aria-busy="false"]').waitFor();
+  // A task coordinator without event.manage must be able to use the ordinary
+  // checklist while an unrelated read-only timetable capability reply is held.
+  // The response is real and cannot finish until AFTER keyboard task creation.
+  const readContext=await login('coordinator'),readPage=await readContext.newPage();readPage.setDefaultTimeout(15000);
+  let releaseRead,readArrived,readDelivered;
+  const readHold=new Promise(r=>{releaseRead=r;}),arrivedRead=new Promise(r=>{readArrived=r;}),deliveredRead=new Promise(r=>{readDelivered=r;});
+  await readPage.route('**/timetable?**',async route=>{const response=await route.fetch();assert.equal(response.status(),200);assert.deepEqual((await response.json()).data,{canManage:false});readArrived();await readHold;await route.fulfill({response});readDelivered();});
+  try{
+   await readPage.goto(base);await readPage.getByRole('button',{name:'Tasks',exact:true}).click();
+   await Promise.race([arrivedRead,new Promise((_,reject)=>setTimeout(()=>reject(Error('Real timetable capability read was not observed')),15000))]);
+   const heldPanel=readPage.getByTestId('checklist-workspace'),create=heldPanel.getByRole('button',{name:'Create task',exact:true});
+   assert.equal(await create.isEnabled(),true,'An unrelated read-only timetable request disabled ordinary task creation');
+   await create.focus();await readPage.keyboard.press('Enter');await heldPanel.locator('.task-editor').getByLabel('Task',{exact:true}).fill('Synthetic task preparation while timetable capability read is held');
+   releaseRead();await deliveredRead;assert.equal(await heldPanel.locator('.task-editor').getByLabel('Task',{exact:true}).inputValue(),'Synthetic task preparation while timetable capability read is held');
+  }finally{releaseRead();await readContext.close();}
+  console.log('PASS '+engine.name()+' actual held read-only timetable capability reply leaves keyboard task preparation available and preserves entered values');
   const manager=await login('coordinator'),{page,panel}=await open(manager),errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await panel.getByRole('button',{name:'Create task',exact:true}).focus();await page.keyboard.press('Enter');
+  // Keyboard focus has no Playwright enabled-state auto-wait. Await the
+  // canonical control's normal actionable state before sending the key.
+  await panel.getByRole('button',{name:'Create task',exact:true}).and(panel.locator('button:enabled')).focus();await page.keyboard.press('Enter');
   const editor=panel.locator('.task-editor');await editor.getByLabel('Task',{exact:true}).fill(label);await editor.getByLabel('Reason',{exact:true}).fill('Synthetic independently created unassigned task');await editor.getByRole('button',{name:'Create task',exact:true}).click();
   const access=panel.locator('[data-task-access]');await access.getByRole('heading',{name:'Task-only access',exact:true}).waitFor();await settled(access);
   let selected=(await(await manager.request.get(base+'/api/organizations/'+f.org+'/events/'+f.eventId+'/checklist')).json()).data.tasks.find(t=>t.label===label);assert.equal(selected.assigneeMembershipId,null);
