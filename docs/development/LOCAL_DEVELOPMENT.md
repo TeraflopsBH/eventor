@@ -447,7 +447,7 @@ The required suite covers separate duties, real authentication/CSRF and actual-s
 Station validation budgets are explicitly reviewed values. The owner approved120/minute for new gates; existing configurations keep their recorded values. Synthetic2/minute cases exercise excess-request refusal. Counter state persists across lease renewals;429 never records attendance. See ADR0086 for current boundaries and PROJECT_STATE for exact receipts.
 
 
-### Owned supervisory-monitor verification (candidate270)
+### Owned supervisory-monitor verification (published270; verified PR341)
 
 After building API/staff with the selected native or CI connections, run `node apps/api/scripts/admission-monitor-isolated.mjs --synthetic-only --browser`. It creates/drops only a new random eventor_admission_… database, checks populated269 preservation before270, then verifies exact private/runtime boundaries, canonical count definitions, late/scheduled source delivery, real collector contention, final expiry/rollback and actual5000-record catch-up. It starts and closes only owned temporary API/Vite/browser services. Never use the retained schema251 donor as a fixture or migration target.
 

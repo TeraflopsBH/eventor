@@ -10,7 +10,7 @@ Eventor is a self-hosted, API-first platform that can be used for venue booking/
 
 The first reference deployment is planned for **Gazi Husrev-beg's Library (GHB), Sarajevo**. The product is being designed as a reusable organization- and venue-aware platform rather than a one-off GHB application.
 
-> **Project status:** The Fastify API, notification worker and bilingual Vue staff workspace include booking workflows, event/session management, a persistent Guest Registry and organization access administration. Native venue layout editing, explicit reviewed publication, separate capacity confirmation and internal event-plan adoption and the first reviewed manual-allocation and bounded online-admission workflows are verified. Broader allocation, admission, the operations cockpit and both production installers remain under development. See [Project state](docs/PROJECT_STATE.md) for verified work and remaining acceptance.
+> **Project status:** The Fastify API, notification worker and bilingual Vue staff workspace include booking workflows, event/session management, a persistent Guest Registry and organization access administration. Native venue layout editing, explicit reviewed publication, separate capacity confirmation and internal event-plan adoption and the first reviewed manual-allocation and bounded online-admission workflows and live supervisory monitor are verified. Broader allocation, admission, the operations cockpit and both production installers remain under development. See [Project state](docs/PROJECT_STATE.md) for verified work and remaining acceptance.
 
 ## Product goals
 
