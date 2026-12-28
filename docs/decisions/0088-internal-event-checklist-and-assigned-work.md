@@ -1,6 +1,6 @@
 # ADR0088 — Internal event checklist and assigned work
 
-Status: accepted bounded engineering direction selected under the owner's authorization to choose recommended approaches; implementation and verification pending after verified PR341. SQL1–270 remains frozen. No preview, PAC, deployment or whole110 acceptance.
+Status: accepted bounded engineering direction selected under the owner's authorization to choose recommended approaches; implemented and verified in PR342 after all required exact-head and actual post-merge gates. SQL1–271 is published/frozen. PROJECT_STATE owns the verified commit and receipts. No preview, PAC, deployment or whole110 acceptance.
 
 Sources: EPW-01/02/05/13–16 and EPW-M1 in the approved [planning and operational workflow design](../implementation-design/v0.3/EVENT_PLANNING_PRODUCTION_AND_OPERATIONAL_WORKFLOWS_DESIGN_v1.0.md), [optional operations](0004-optional-event-operations-scope.md), [membership access](0010-organization-membership-access.md), canonical responsibility assignments in SQL10 and delegated commands in SQL23/91/108.
 
