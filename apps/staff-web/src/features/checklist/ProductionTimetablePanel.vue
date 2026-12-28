@@ -35,7 +35,10 @@ function clearPreparation(){windows.value=[];saved.value=signature();reason.valu
 function clearPrivateView(){generation++;context.value=null;pending.value=null;receipt.value=null;busy.value=false;expanded.value=false;clearPreparation();emit('busy',false);}
 function requestLeave(){return !dirty.value||window.confirm(pending.value?m.value.leavePending:m.value.leave);}
 defineExpose({clearPrivateView,requestLeave});
-watch([busy,pending],()=>emit('busy',busy.value||!!pending.value));
+// Read-only capability/context loading must not disable canonical task work.
+// A consequential submission (including an uncertain reply) still owns the
+// parent interaction boundary until its exact original receipt is recovered.
+watch(pending,()=>emit('busy',!!pending.value));
 async function focus(){await nextTick();feedback.value?.focus();}
 async function failed(e:unknown,s:ReturnType<typeof scope>,write=false){if(!current(s))return;
  if(e instanceof ApiError&&[401,403,404].includes(e.status)){clearPrivateView();error.value='access';}

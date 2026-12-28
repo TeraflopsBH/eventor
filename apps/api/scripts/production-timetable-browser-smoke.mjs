@@ -27,6 +27,7 @@ for(const [index,engine]of [chromium,firefox].entries()){
    else{assert.equal(route.request().postData(),firstBody);assert.equal(route.request().headers()['idempotency-key'],firstKey);await route.fulfill({response});}
   }catch(e){fail(e);await route.abort().catch(()=>{});}});
   await timetable.getByRole('button',{name:'Save new draft',exact:true}).click();await Promise.race([lostReply,new Promise((_,reject)=>setTimeout(()=>reject(Error('Actual committed lost timetable reply not observed')),15000))]);
+  assert.equal(await panel.getByRole('button',{name:'Create task',exact:true}).isEnabled(),false,'Uncertain timetable writes must retain the parent interaction boundary');
   await timetable.getByRole('button',{name:'Retry original timetable submission',exact:true}).click();await timetable.locator('[data-timetable-receipt]').waitFor();await settled(timetable);await page.unroute('**/timetable/commands');
   let ctx=(await(await manager.request.get(base+root+'/timetable')).json()).data;assert.equal(ctx.headVersion,1);assert.equal(Date.parse(ctx.revision.windows[0].startsAt),Date.parse('2032-01-01T08:00:00Z'));
   assert.equal(await timetable.getByRole('button',{name:'Record reviewed revision',exact:true}).isEnabled(),false);
