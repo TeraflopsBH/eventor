@@ -3609,7 +3609,7 @@ paths:
                         uniqueItems: true
                         items:
                           type: string
-                          enum: [venues, events, event-guests, guest-registry, guest-invitations, inquiries, delivery, campaign, approvals, forms, prices, cancellations, booking-changes, taxes, settings]
+                          enum: [venues, events, checklist, allocation, admission, event-guests, guest-registry, guest-invitations, inquiries, delivery, campaign, approvals, forms, prices, cancellations, booking-changes, taxes, settings]
         '401': { $ref: '#/components/responses/Unauthorized' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
   "/me/preferences":
@@ -15667,6 +15667,362 @@ paths:
         '429':
           description: This actual staff session already has two streams on this API process. Use bounded snapshot fallback.
 
+  /organizations/{organizationId}/checklist/events:
+    get:
+      tags:
+      - Event Responsibilities
+      operationId: listEventChecklistEvents
+      summary: List current-authorized ordinary checklist events
+      description: ADR0088. Actual selected staff session and current tenant/actor authority are checked before task lookup
+        and after waits/final effects. Existing task.assign coordinates only its event scope; assigned task.perform uses existing
+        organization/exact-task scopes, with no automatic grant. Ordinary checklist works with guest, seating, admission and
+        cockpit modules off. Only newly recorded internal tasks are supported; old delegated/approver/external/prerequisite
+        records remain unchanged. Cancelled/archived events and completed/cancelled tasks are read-only; completed events retain
+        explicit post-event work. Coordinator sees full task history; performer sees only current assignment epoch. No guest
+        directory, email/contact projection or private prior-assignee notes. Task completion never changes event lifecycle,
+        bookings, readiness, capacity, RSVP or attendance.
+      security:
+      - StaffSession: []
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: offset
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          default: 0
+      responses:
+        '200':
+          description: Private no-store current-authorized result. Original command receipt remains the original fact after
+            later progress.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required:
+                    - events
+                    - nextOffset
+                    properties:
+                      events:
+                        type: array
+                        maxItems: 50
+                        items:
+                          $ref: '#/components/schemas/ChecklistEvent'
+                      nextOffset:
+                        type:
+                        - integer
+                        - 'null'
+                        minimum: 0
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /organizations/{organizationId}/events/{eventId}/checklist:
+    get:
+      tags:
+      - Event Responsibilities
+      operationId: readEventChecklist
+      summary: Read event coordination or only currently assigned checklist work
+      description: ADR0088. Actual selected staff session and current tenant/actor authority are checked before task lookup
+        and after waits/final effects. Existing task.assign coordinates only its event scope; assigned task.perform uses existing
+        organization/exact-task scopes, with no automatic grant. Ordinary checklist works with guest, seating, admission and
+        cockpit modules off. Only newly recorded internal tasks are supported; old delegated/approver/external/prerequisite
+        records remain unchanged. Cancelled/archived events and completed/cancelled tasks are read-only; completed events retain
+        explicit post-event work. Coordinator sees full task history; performer sees only current assignment epoch. No guest
+        directory, email/contact projection or private prior-assignee notes. Task completion never changes event lifecycle,
+        bookings, readiness, capacity, RSVP or attendance.
+      security:
+      - StaffSession: []
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: eventId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: offset
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          default: 0
+      responses:
+        '200':
+          description: Private no-store current-authorized result. Original command receipt remains the original fact after
+            later progress.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ChecklistWorkspace'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /organizations/{organizationId}/events/{eventId}/checklist/tasks/{taskId}:
+    get:
+      tags:
+      - Event Responsibilities
+      operationId: readEventChecklistTask
+      summary: Read current task and permitted assignment history
+      description: ADR0088. Actual selected staff session and current tenant/actor authority are checked before task lookup
+        and after waits/final effects. Existing task.assign coordinates only its event scope; assigned task.perform uses existing
+        organization/exact-task scopes, with no automatic grant. Ordinary checklist works with guest, seating, admission and
+        cockpit modules off. Only newly recorded internal tasks are supported; old delegated/approver/external/prerequisite
+        records remain unchanged. Cancelled/archived events and completed/cancelled tasks are read-only; completed events retain
+        explicit post-event work. Coordinator sees full task history; performer sees only current assignment epoch. No guest
+        directory, email/contact projection or private prior-assignee notes. Task completion never changes event lifecycle,
+        bookings, readiness, capacity, RSVP or attendance.
+      security:
+      - StaffSession: []
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: eventId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: taskId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: offset
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          default: 0
+      responses:
+        '200':
+          description: Private no-store current-authorized result. Original command receipt remains the original fact after
+            later progress.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ChecklistTaskDetails'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /organizations/{organizationId}/events/{eventId}/checklist/members:
+    get:
+      tags:
+      - Event Responsibilities
+      operationId: listEventChecklistMembers
+      summary: Choose only current qualified internal assignees
+      description: ADR0088. Actual selected staff session and current tenant/actor authority are checked before task lookup
+        and after waits/final effects. Existing task.assign coordinates only its event scope; assigned task.perform uses existing
+        organization/exact-task scopes, with no automatic grant. Ordinary checklist works with guest, seating, admission and
+        cockpit modules off. Only newly recorded internal tasks are supported; old delegated/approver/external/prerequisite
+        records remain unchanged. Cancelled/archived events and completed/cancelled tasks are read-only; completed events retain
+        explicit post-event work. Coordinator sees full task history; performer sees only current assignment epoch. No guest
+        directory, email/contact projection or private prior-assignee notes. Task completion never changes event lifecycle,
+        bookings, readiness, capacity, RSVP or attendance.
+      security:
+      - StaffSession: []
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: eventId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: taskId
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: q
+        required: false
+        schema:
+          type: string
+          maxLength: 100
+          pattern: ^[^\u0000-\u001f\u007f]*$
+          default: ''
+      - in: query
+        name: offset
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          default: 0
+      responses:
+        '200':
+          description: Private no-store current-authorized result. Original command receipt remains the original fact after
+            later progress.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required:
+                    - members
+                    - nextOffset
+                    properties:
+                      members:
+                        type: array
+                        maxItems: 50
+                        items:
+                          $ref: '#/components/schemas/ChecklistMember'
+                      nextOffset:
+                        type:
+                        - integer
+                        - 'null'
+                        minimum: 0
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /organizations/{organizationId}/events/{eventId}/checklist/commands:
+    post:
+      tags:
+      - Event Responsibilities
+      operationId: executeEventChecklistCommand
+      summary: Explicitly create, revise, assign or record ordinary task progress
+      description: ADR0088. Actual selected staff session and current tenant/actor authority are checked before task lookup
+        and after waits/final effects. Existing task.assign coordinates only its event scope; assigned task.perform uses existing
+        organization/exact-task scopes, with no automatic grant. Ordinary checklist works with guest, seating, admission and
+        cockpit modules off. Only newly recorded internal tasks are supported; old delegated/approver/external/prerequisite
+        records remain unchanged. Cancelled/archived events and completed/cancelled tasks are read-only; completed events retain
+        explicit post-event work. Coordinator sees full task history; performer sees only current assignment epoch. No guest
+        directory, email/contact projection or private prior-assignee notes. Task completion never changes event lifecycle,
+        bookings, readiness, capacity, RSVP or attendance. Strict action-specific fields; retain the exact commandId and request
+        for an uncertain-result retry. expectedRevision compares current task revision. Assignment change requires acknowledgedReassignment=true,
+        clears acknowledgement/progress/current evidence and creates a new assignment epoch. Acknowledge before progress. Plain
+        text evidence only. Each command records canonical task state, immutable attributed history, audit and safe transactional
+        outbox; cache/deferred/publication failure rolls back all effects. Current authority and assignee qualification are
+        rechecked after the completed response cache UPDATE. Receipt recovery never replays effects or grants a former assignee
+        access.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: eventId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Private no-store current-authorized result. Original command receipt remains the original fact after
+            later progress.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ChecklistReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChecklistCommand'
+
 components:
   securitySchemes:
     StaffSession:
@@ -15972,6 +16328,564 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    ChecklistEditRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - label
+      - dueAt
+      - assigneeMembershipId
+      - reason
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 250
+          pattern: ^[^\u0000-\u001f\u007f]+$
+        dueAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        assigneeMembershipId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]+$
+    ChecklistUpdateRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - label
+      - dueAt
+      - assigneeMembershipId
+      - reason
+      - expectedRevision
+      - acknowledgedReassignment
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 250
+          pattern: ^[^\u0000-\u001f\u007f]+$
+        dueAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        assigneeMembershipId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]+$
+        expectedRevision:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        acknowledgedReassignment:
+          type: boolean
+    ChecklistVersionRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - expectedRevision
+      - reason
+      properties:
+        expectedRevision:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]+$
+    ChecklistProgressRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - expectedRevision
+      - reason
+      - evidenceNote
+      properties:
+        expectedRevision:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]+$
+        evidenceNote:
+          type:
+          - string
+          - 'null'
+          maxLength: 4000
+          pattern: ^[^\u0000-\u001f\u007f]*$
+    ChecklistTask:
+      type: object
+      additionalProperties: false
+      required:
+      - taskId
+      - eventId
+      - taskCode
+      - label
+      - dueAt
+      - status
+      - assigneeMembershipId
+      - assigneeName
+      - revision
+      - assignmentEpoch
+      - acknowledgedByMembershipId
+      - acknowledgedAt
+      - startedAt
+      - completedAt
+      - evidenceNote
+      properties:
+        taskId:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        taskCode:
+          type: string
+          description: Internally generated stable reference; no manual code entry.
+        label:
+          type: string
+        dueAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        status:
+          type: string
+          enum:
+          - not_started
+          - in_progress
+          - blocked
+          - completed
+          - cancelled
+        assigneeMembershipId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        assigneeName:
+          type:
+          - string
+          - 'null'
+        revision:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        assignmentEpoch:
+          type: string
+          format: uuid
+        acknowledgedByMembershipId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        acknowledgedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        startedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        completedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        evidenceNote:
+          type:
+          - string
+          - 'null'
+          maxLength: 4000
+          pattern: ^[^\u0000-\u001f\u007f]*$
+    ChecklistReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - action
+      - eventId
+      - taskId
+      - revision
+      - status
+      - recordedAt
+      - recordedByName
+      - assignmentChanged
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          enum:
+          - create
+          - update
+          - cancel
+          - acknowledge
+          - start
+          - block
+          - resume
+          - complete
+        eventId:
+          type: string
+          format: uuid
+        taskId:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        status:
+          type: string
+          enum:
+          - not_started
+          - in_progress
+          - blocked
+          - completed
+          - cancelled
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+        assignmentChanged:
+          type: boolean
+    ChecklistEvent:
+      type: object
+      additionalProperties: false
+      required:
+      - eventId
+      - title
+      - status
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        status:
+          type: string
+    ChecklistMember:
+      type: object
+      additionalProperties: false
+      required:
+      - membershipId
+      - displayName
+      properties:
+        membershipId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+    ChecklistHistory:
+      type: object
+      additionalProperties: false
+      required:
+      - revision
+      - action
+      - reason
+      - snapshot
+      - recordedAt
+      - recordedByName
+      properties:
+        revision:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        action:
+          type: string
+          enum:
+          - create
+          - update
+          - cancel
+          - acknowledge
+          - start
+          - block
+          - resume
+          - complete
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]+$
+        snapshot:
+          $ref: '#/components/schemas/ChecklistTask'
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+    ChecklistWorkspace:
+      type: object
+      additionalProperties: false
+      required:
+      - eventId
+      - title
+      - timezoneName
+      - eventStatus
+      - canAssign
+      - readOnly
+      - asOf
+      - tasks
+      - nextOffset
+      - hasOtherResponsibilities
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        timezoneName:
+          type: string
+        eventStatus:
+          type: string
+        canAssign:
+          type: boolean
+        readOnly:
+          type: boolean
+        asOf:
+          type: string
+          format: date-time
+        tasks:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/ChecklistTask'
+        nextOffset:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+        hasOtherResponsibilities:
+          type: boolean
+    ChecklistTaskDetails:
+      type: object
+      additionalProperties: false
+      required:
+      - task
+      - history
+      - nextOffset
+      - canAssign
+      - canPerform
+      properties:
+        task:
+          $ref: '#/components/schemas/ChecklistTask'
+        history:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/ChecklistHistory'
+        nextOffset:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+        canAssign:
+          type: boolean
+        canPerform:
+          type: boolean
+    ChecklistCreateCommand:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - action
+      - taskId
+      - details
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: create
+        taskId:
+          type: 'null'
+        details:
+          $ref: '#/components/schemas/ChecklistEditRequest'
+    ChecklistUpdateCommand:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - action
+      - taskId
+      - details
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: update
+        taskId:
+          type: string
+          format: uuid
+        details:
+          $ref: '#/components/schemas/ChecklistUpdateRequest'
+    ChecklistCancelCommand:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - action
+      - taskId
+      - details
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: cancel
+        taskId:
+          type: string
+          format: uuid
+        details:
+          $ref: '#/components/schemas/ChecklistVersionRequest'
+    ChecklistAcknowledgeCommand:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - action
+      - taskId
+      - details
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: acknowledge
+        taskId:
+          type: string
+          format: uuid
+        details:
+          $ref: '#/components/schemas/ChecklistVersionRequest'
+    ChecklistStartCommand:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - action
+      - taskId
+      - details
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: start
+        taskId:
+          type: string
+          format: uuid
+        details:
+          $ref: '#/components/schemas/ChecklistProgressRequest'
+    ChecklistBlockCommand:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - action
+      - taskId
+      - details
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: block
+        taskId:
+          type: string
+          format: uuid
+        details:
+          $ref: '#/components/schemas/ChecklistProgressRequest'
+    ChecklistResumeCommand:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - action
+      - taskId
+      - details
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: resume
+        taskId:
+          type: string
+          format: uuid
+        details:
+          $ref: '#/components/schemas/ChecklistProgressRequest'
+    ChecklistCompleteCommand:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - action
+      - taskId
+      - details
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: complete
+        taskId:
+          type: string
+          format: uuid
+        details:
+          $ref: '#/components/schemas/ChecklistProgressRequest'
+    ChecklistCommand:
+      oneOf:
+      - $ref: '#/components/schemas/ChecklistCreateCommand'
+      - $ref: '#/components/schemas/ChecklistUpdateCommand'
+      - $ref: '#/components/schemas/ChecklistCancelCommand'
+      - $ref: '#/components/schemas/ChecklistAcknowledgeCommand'
+      - $ref: '#/components/schemas/ChecklistStartCommand'
+      - $ref: '#/components/schemas/ChecklistBlockCommand'
+      - $ref: '#/components/schemas/ChecklistResumeCommand'
+      - $ref: '#/components/schemas/ChecklistCompleteCommand'
+      discriminator:
+        propertyName: action
+        mapping:
+          create: '#/components/schemas/ChecklistCreateCommand'
+          update: '#/components/schemas/ChecklistUpdateCommand'
+          cancel: '#/components/schemas/ChecklistCancelCommand'
+          acknowledge: '#/components/schemas/ChecklistAcknowledgeCommand'
+          start: '#/components/schemas/ChecklistStartCommand'
+          block: '#/components/schemas/ChecklistBlockCommand'
+          resume: '#/components/schemas/ChecklistResumeCommand'
+          complete: '#/components/schemas/ChecklistCompleteCommand'
     AdmissionMonitor:
       type: object
       additionalProperties: false

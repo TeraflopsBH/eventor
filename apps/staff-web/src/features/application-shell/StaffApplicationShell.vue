@@ -28,7 +28,7 @@ const {
 } = props.workspace;
 const canOpen = (tab: StaffTab) => props.workspace.workspaces.value.includes(tab);
 const sectionKeys: Record<StaffTab,string> = {
-  admission:"admission",allocation:"allocation",venues:"venues",
+  checklist:"checklist",admission:"admission",allocation:"allocation",venues:"venues",
   delivery:"delivery",campaign:"campaigns",inquiries:"inquiries",approvals:"approvals",prices:"prices",
   cancellations:"cancellations",taxes:"taxes",forms:"bookingForms",events:"events",settings:"settings",
   "booking-changes":"bookingChanges","event-guests":"eventGuests","guest-registry":"guestRegistry","guest-invitations":"guestInvitations",
@@ -114,6 +114,7 @@ const selectedLocale = computed({
         <button v-if="canOpen('guest-registry')" :disabled="busy" :class="{ active: activeTab === 'guest-registry' }" @click="activeTab = 'guest-registry'">{{ $t("navigation.guestRegistry") }}</button>
         <button v-if="canOpen('guest-invitations')" :disabled="busy" :class="{ active: activeTab === 'guest-invitations' }" @click="activeTab = 'guest-invitations'">{{ $t("navigation.guestInvitations") }}</button>
         <button v-if="canOpen('events')" :disabled="busy" :class="{ active: activeTab === 'events' }" @click="openEvents">{{ $t("navigation.events") }}</button>
+        <button v-if="canOpen('checklist')" :disabled="busy" :class="{ active: activeTab === 'checklist' }" @click="activeTab='checklist'">{{ $t("checklist.title") }}</button>
         <button v-if="canOpen('inquiries')" :disabled="busy" :class="{ active: activeTab === 'inquiries' }" @click="openInquiryWorkspace">{{ $t("navigation.inquiries") }}</button>
         <button v-if="canOpen('approvals')" :disabled="busy" :class="{ active: activeTab === 'approvals' }" @click="openBookingApprovalPolicies">{{ $t("navigation.approvals") }}</button>
         <button v-if="canOpen('forms')" :disabled="busy" :class="{ active: activeTab === 'forms' }" @click="openBookingForms">{{ $t("navigation.bookingForms") }}</button>

@@ -2,6 +2,7 @@ import allocation from './allocation-en';
 export default {
   allocation,
   admission:{title:'Admission'},
+  checklist:{title:'Tasks'},
   eventPlan: {
  usesTitle:'Source approvals for event plans',targetUnavailable:'Event details are not available with your current access.',approvalReference:'Approval reference',
  title:'Event floor plan',scope:'Review a published venue plan and its recorded capacity before copying it into this session. This does not reserve space, assign guests or change a booking.',
@@ -634,6 +635,7 @@ export default {
     "signedOut": "You have been signed out.",
   },
   navigation: {
+    checklist: 'Tasks',
     allocation: allocation.title,
     admission: 'Admission',
     venues: "Venues & floor plans",
@@ -1425,6 +1427,7 @@ export default {
     organization: "ORGANIZATION WORKSPACE",
     section: "{section} workspace",
     sections: {
+      checklist: 'Coordinate ordinary responsibilities and record assigned work.',
       allocation: allocation.scope,
       admission: 'Operate assigned gates and issue explicitly authorized admission passes.',
       venues: "Create owned rooms and review versioned native floor plans.",

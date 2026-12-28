@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AdmissionWorkspace from './features/admission/AdmissionWorkspace.vue';
+import EventChecklistWorkspace from './features/checklist/EventChecklistWorkspace.vue';
 import VenueWorkspace from './features/venues/VenueWorkspace.vue';
 import ManualAllocationWorkspace from './features/allocation/ManualAllocationWorkspace.vue';
 import StaffEnrollmentPage from './features/staff-invitations/StaffEnrollmentPage.vue';
@@ -85,7 +86,7 @@ const isPartnerIntroductionPage = window.location.pathname.replace(/\/$/, "") ==
 const privateIntroduction = consumePartnerIntroduction(window.location, window.history);
 const introductionToken = ref(privateIntroduction.token);
 const introductionInvalid = ref(privateIntroduction.invalid);
-function clearPrivateContinuation() { admissionWorkspaceRef.value?.clearPrivateView(); enrollmentToken.value=null;enrollmentInvalid.value=false;enrollmentGeneration.value++; introductionToken.value = null; introductionInvalid.value = false; staffInvitationToken.value = null; staffInvitationInvalid.value = false; }
+function clearPrivateContinuation() { checklistWorkspaceRef.value?.clearPrivateView(); admissionWorkspaceRef.value?.clearPrivateView(); enrollmentToken.value=null;enrollmentInvalid.value=false;enrollmentGeneration.value++; introductionToken.value = null; introductionInvalid.value = false; staffInvitationToken.value = null; staffInvitationInvalid.value = false; }
 function restoredPrivatePage(event: PageTransitionEvent) { if ((isPartnerIntroductionPage || isStaffInvitationPage || isStaffEnrollmentPage) && event.persisted) window.location.reload(); }
 function introductionDenied(failure: import("./api").ApiError) { clearPrivateContinuation(); showError(failure); }
 const fulfillmentPath=window.location.pathname.match(/^\/staff\/booking-offers\/([0-9a-fA-F-]{36})\/fulfillment\/?$/);
@@ -106,6 +107,7 @@ if (!isPublicOfferPage && !isPublicBookingFormPage && !isGuestInvitationPage
 const activeTab = ref<StaffTab>("events");
 const venueWorkspaceRef=ref<InstanceType<typeof VenueWorkspace>|null>(null);
 const admissionWorkspaceRef=ref<InstanceType<typeof AdmissionWorkspace>|null>(null);
+const checklistWorkspaceRef=ref<InstanceType<typeof EventChecklistWorkspace>|null>(null);
 const allocationWorkspaceRef=ref<InstanceType<typeof ManualAllocationWorkspace>|null>(null);
 const eventWorkspaceRef=ref<InstanceType<typeof EventManagementView>|null>(null);
 const busy = ref(false);
@@ -145,6 +147,7 @@ function clearMessages(): void {
 }
 
 watch(activeTab,(next,previous)=>{
+  if(previous==='checklist'&&next!==previous&&!reconcilingWorkspaces&&checklistWorkspaceRef.value&&!checklistWorkspaceRef.value.requestLeave()){activeTab.value=previous;return;}
   if(previous==='admission'&&next!==previous)admissionWorkspaceRef.value?.clearPrivateView();
   if(previous==='allocation'&&next!==previous&&!reconcilingWorkspaces&&allocationWorkspaceRef.value&&!allocationWorkspaceRef.value.requestLeave()){activeTab.value=previous;return;}
   if(previous==='events'&&next!==previous&&!reconcilingWorkspaces&&eventWorkspaceRef.value&&!eventWorkspaceRef.value.requestLeave()){activeTab.value=previous;return;}
@@ -264,6 +267,7 @@ const emailDeliveryState = useEmailDelivery({
 });
 const { configuration } = emailDeliveryState;
 resetWorkspace = (): void => {
+  checklistWorkspaceRef.value?.clearPrivateView();
   admissionWorkspaceRef.value?.clearPrivateView();
   emailDeliveryState.reset();
   campaignState.reset();
@@ -348,6 +352,7 @@ onBeforeUnmount(() => { window.removeEventListener("hashchange",changedEnrollmen
     <EmailDeliveryView v-else-if="activeTab === 'delivery'" :workspace="emailDeliveryWorkspace" />
     <VenueWorkspace v-else-if="activeTab==='venues'&&principal" ref="venueWorkspaceRef" :key="principal.organizationId+principal.membershipId" :organization-id="principal.organizationId" />
     <AdmissionWorkspace v-else-if="activeTab==='admission'&&principal" ref="admissionWorkspaceRef" :key="principal.organizationId+principal.membershipId" :organization-id="principal.organizationId" />
+    <EventChecklistWorkspace v-else-if="activeTab==='checklist'&&principal" ref="checklistWorkspaceRef" :key="principal.organizationId+principal.membershipId" :organization-id="principal.organizationId" />
     <ManualAllocationWorkspace v-else-if="activeTab==='allocation'&&principal" ref="allocationWorkspaceRef" :key="principal.organizationId+principal.membershipId" :organization-id="principal.organizationId" />
     <EventGuestListView v-else-if="activeTab === 'event-guests'" :organization-id="principal?.organizationId ?? ''" />
     <GuestRegistryView v-else-if="activeTab === 'guest-registry'" :organization-id="principal?.organizationId ?? ''" />
