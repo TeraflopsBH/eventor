@@ -16023,6 +16023,236 @@ paths:
             schema:
               $ref: '#/components/schemas/ChecklistCommand'
 
+  /organizations/{organizationId}/events/{eventId}/checklist/tasks/{taskId}/access:
+    get:
+      tags:
+      - Event Responsibilities
+      operationId: readTaskAccess
+      summary: Read current task-only access context
+      description: ADR0089. Actual session/current task coordinator plus independent ordinary organization.manage,
+        scoped task.assign and organization/exact-task task.perform required for delegation. No self-grant, managed
+        source, automatic assignment, org-role allowlist expansion or event-scoped task.perform. Explicit reviewed
+        task-only source/expiry; issuer coverage checked after waits/final effects and completed response-cache UPDATE.
+        Legacy/delegated/approver tasks and other grant workflows remain separate. Read/review has no business effects;
+        original recovery preserves later task facts and expired/revoked sources. No email/global account directory.
+        Normal coordinators without delegation authority receive canManage:false.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: taskId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: q
+        in: query
+        schema:
+          type: string
+          maxLength: 100
+      - name: memberOffset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      - name: sourceOffset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Current authorized projection or recorded original command receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TaskAccessContext'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /organizations/{organizationId}/events/{eventId}/checklist/tasks/{taskId}/access/review:
+    post:
+      tags:
+      - Event Responsibilities
+      operationId: reviewTaskAccess
+      summary: Review exact task-only access change
+      description: ADR0089. Actual session/current task coordinator plus independent ordinary organization.manage,
+        scoped task.assign and organization/exact-task task.perform required for delegation. No self-grant, managed
+        source, automatic assignment, org-role allowlist expansion or event-scoped task.perform. Explicit reviewed
+        task-only source/expiry; issuer coverage checked after waits/final effects and completed response-cache UPDATE.
+        Legacy/delegated/approver tasks and other grant workflows remain separate. Read/review has no business effects;
+        original recovery preserves later task facts and expired/revoked sources. No email/global account directory.
+        Normal coordinators without delegation authority receive canManage:false.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: taskId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskAccessRequest'
+      responses:
+        '200':
+          description: Current authorized projection or recorded original command receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TaskAccessReview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /organizations/{organizationId}/events/{eventId}/checklist/tasks/{taskId}/access/commands:
+    post:
+      tags:
+      - Event Responsibilities
+      operationId: executeTaskAccess
+      summary: Explicitly grant or revoke one task-only source
+      description: ADR0089. Actual session/current task coordinator plus independent ordinary organization.manage,
+        scoped task.assign and organization/exact-task task.perform required for delegation. No self-grant, managed
+        source, automatic assignment, org-role allowlist expansion or event-scoped task.perform. Explicit reviewed
+        task-only source/expiry; issuer coverage checked after waits/final effects and completed response-cache UPDATE.
+        Legacy/delegated/approver tasks and other grant workflows remain separate. Read/review has no business effects;
+        original recovery preserves later task facts and expired/revoked sources. No email/global account directory.
+        Normal coordinators without delegation authority receive canManage:false.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: taskId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskAccessCommand'
+      responses:
+        '200':
+          description: Current authorized projection or recorded original command receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TaskAccessReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
 components:
   securitySchemes:
     StaffSession:
@@ -16328,6 +16558,460 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    TaskAccessGrantInput:
+      type: object
+      required:
+      - membershipId
+      - expectedRevision
+      - expiresAt
+      - reason
+      additionalProperties: false
+      properties:
+        membershipId:
+          type: string
+          format: uuid
+        expectedRevision:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        expiresAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]+$
+    TaskAccessGrantRequest:
+      type: object
+      required:
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        action:
+          type: string
+          const: grant
+        input:
+          $ref: '#/components/schemas/TaskAccessGrantInput'
+    TaskAccessGrantCommand:
+      type: object
+      required:
+      - action
+      - input
+      - commandId
+      - reviewFingerprint
+      additionalProperties: false
+      properties:
+        action:
+          type: string
+          const: grant
+        input:
+          $ref: '#/components/schemas/TaskAccessGrantInput'
+        commandId:
+          type: string
+          format: uuid
+        reviewFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+    TaskAccessRevokeInput:
+      type: object
+      required:
+      - grantId
+      - expectedRevision
+      - reason
+      additionalProperties: false
+      properties:
+        grantId:
+          type: string
+          format: uuid
+        expectedRevision:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]+$
+    TaskAccessRevokeRequest:
+      type: object
+      required:
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        action:
+          type: string
+          const: revoke
+        input:
+          $ref: '#/components/schemas/TaskAccessRevokeInput'
+    TaskAccessRevokeCommand:
+      type: object
+      required:
+      - action
+      - input
+      - commandId
+      - reviewFingerprint
+      additionalProperties: false
+      properties:
+        action:
+          type: string
+          const: revoke
+        input:
+          $ref: '#/components/schemas/TaskAccessRevokeInput'
+        commandId:
+          type: string
+          format: uuid
+        reviewFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+    TaskAccessRequest:
+      oneOf:
+      - $ref: '#/components/schemas/TaskAccessGrantRequest'
+      - $ref: '#/components/schemas/TaskAccessRevokeRequest'
+      discriminator:
+        propertyName: action
+        mapping:
+          grant: '#/components/schemas/TaskAccessGrantRequest'
+          revoke: '#/components/schemas/TaskAccessRevokeRequest'
+    TaskAccessCommand:
+      oneOf:
+      - $ref: '#/components/schemas/TaskAccessGrantCommand'
+      - $ref: '#/components/schemas/TaskAccessRevokeCommand'
+      discriminator:
+        propertyName: action
+        mapping:
+          grant: '#/components/schemas/TaskAccessGrantCommand'
+          revoke: '#/components/schemas/TaskAccessRevokeCommand'
+    TaskAccessReceipt:
+      type: object
+      required:
+      - commandId
+      - action
+      - eventId
+      - taskId
+      - grantId
+      - roleId
+      - membershipId
+      - displayNameSnapshot
+      - issuedByMembershipId
+      - createdAt
+      - expiresAt
+      - revokedAt
+      - recordedAt
+      - recordedByName
+      - reason
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          enum:
+          - grant
+          - revoke
+        eventId:
+          type: string
+          format: uuid
+        taskId:
+          type: string
+          format: uuid
+        grantId:
+          type: string
+          format: uuid
+        roleId:
+          type: string
+          format: uuid
+        membershipId:
+          type: string
+          format: uuid
+        displayNameSnapshot:
+          type: string
+        issuedByMembershipId:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        revokedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]+$
+    TaskAccessSource:
+      type: object
+      required:
+      - commandId
+      - action
+      - eventId
+      - taskId
+      - grantId
+      - roleId
+      - membershipId
+      - displayNameSnapshot
+      - issuedByMembershipId
+      - createdAt
+      - expiresAt
+      - revokedAt
+      - recordedAt
+      - recordedByName
+      - reason
+      - state
+      - revokedByName
+      - revocationReason
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          enum:
+          - grant
+          - revoke
+        eventId:
+          type: string
+          format: uuid
+        taskId:
+          type: string
+          format: uuid
+        grantId:
+          type: string
+          format: uuid
+        roleId:
+          type: string
+          format: uuid
+        membershipId:
+          type: string
+          format: uuid
+        displayNameSnapshot:
+          type: string
+        issuedByMembershipId:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        revokedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]+$
+        state:
+          type: string
+          enum:
+          - active
+          - expired
+          - revoked
+        revokedByName:
+          type:
+          - string
+          - 'null'
+        revocationReason:
+          type:
+          - string
+          - 'null'
+    TaskAccessContext:
+      oneOf:
+      - type: object
+        required:
+        - canManage
+        additionalProperties: false
+        properties:
+          canManage:
+            const: false
+            type: boolean
+      - type: object
+        required:
+        - canManage
+        - eventStatus
+        - task
+        - ceilingExpiresAt
+        - members
+        - memberNextOffset
+        - sources
+        - sourceNextOffset
+        - asOf
+        additionalProperties: false
+        properties:
+          canManage:
+            const: true
+            type: boolean
+          eventStatus:
+            type: string
+          task:
+            $ref: '#/components/schemas/ChecklistTask'
+          ceilingExpiresAt:
+            type:
+            - string
+            - 'null'
+            format: date-time
+          members:
+            type: array
+            items:
+              $ref: '#/components/schemas/ChecklistMember'
+            maxItems: 50
+          memberNextOffset:
+            type:
+            - integer
+            - 'null'
+            minimum: 0
+          sources:
+            type: array
+            items:
+              $ref: '#/components/schemas/TaskAccessSource'
+            maxItems: 50
+          sourceNextOffset:
+            type:
+            - integer
+            - 'null'
+            minimum: 0
+          asOf:
+            type: string
+            format: date-time
+    TaskAccessReview:
+      type: object
+      required:
+      - reviewFingerprint
+      - proposal
+      additionalProperties: false
+      properties:
+        reviewFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        proposal:
+          type: object
+          required:
+          - action
+          - eventId
+          - task
+          - input
+          - authority
+          - source
+          - recipient
+          - expiresAt
+          - hasOtherTaskAccess
+          additionalProperties: false
+          properties:
+            action:
+              type: string
+              enum:
+              - grant
+              - revoke
+            eventId:
+              type: string
+              format: uuid
+            task:
+              $ref: '#/components/schemas/ChecklistTask'
+            input:
+              oneOf:
+              - $ref: '#/components/schemas/TaskAccessGrantInput'
+              - $ref: '#/components/schemas/TaskAccessRevokeInput'
+            authority:
+              type: object
+              required:
+              - ceilingExpiresAt
+              - sources
+              additionalProperties: false
+              properties:
+                ceilingExpiresAt:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+                sources:
+                  type: array
+                  minItems: 3
+                  maxItems: 3
+                  items:
+                    type: object
+                    required:
+                    - permission
+                    - grantId
+                    - roleId
+                    - expiresAt
+                    additionalProperties: false
+                    properties:
+                      permission:
+                        type: string
+                        enum:
+                        - organization.manage
+                        - task.assign
+                        - task.perform
+                      grantId:
+                        type: string
+                        format: uuid
+                      roleId:
+                        type: string
+                        format: uuid
+                      expiresAt:
+                        type:
+                        - string
+                        - 'null'
+                        format: date-time
+            source:
+              anyOf:
+              - $ref: '#/components/schemas/TaskAccessSource'
+              - type: 'null'
+            recipient:
+              type: object
+              required:
+              - membershipId
+              - displayName
+              - status
+              - userStatus
+              additionalProperties: false
+              properties:
+                membershipId:
+                  type: string
+                  format: uuid
+                displayName:
+                  type: string
+                status:
+                  type: string
+                userStatus:
+                  type: string
+            expiresAt:
+              type:
+              - string
+              - 'null'
+              format: date-time
+            hasOtherTaskAccess:
+              type: boolean
     ChecklistEditRequest:
       type: object
       additionalProperties: false

@@ -53,6 +53,11 @@ try{
   const policies=after.policies.filter(r=>r.tablename===table);assert.equal(policies.length,1);assert.equal(policies[0].policyname,'tenant_isolation');
  }
  console.log('PASS populated270 legacy internal/delegated/approver/prerequisite data, ledger, original columns/owners/ACL/RLS/policies/routines/indexes/constraints/triggers preserved; exact3 private tables/15 routines/6 runtime entries and one canonical trigger, no backfill or grant change');
+ // The assertions above remain the exact populated270->271 contract.
+ // Current built clients may also call newer endpoints. Apply only the later
+ // migration tail to this owned database before behavioral/API/browser checks.
+ const later=(await readdir('database/migrations')).filter(v=>/^\d{6}_.*\.sql$/.test(v)&&v.slice(0,6)>'000271').sort();
+ if(later.length){for(const next of later)await symlink(process.cwd()+'/database/migrations/'+next,folder+'/'+next);await migrate();console.log('PASS exact271 preservation precedes owned current migration-tail upgrade for current API/browser regression');}
  const focused=process.argv.includes('--browser-only'),browser=focused||process.argv.includes('--browser');
  if(!focused){await verifyChecklistDomain(owner,f,partner,legacy);await verifyChecklistContention(owner,env);}
  if(process.argv.includes('--http')||browser){const {verifyChecklistHttp}=await import('./event-checklist-http-smoke.mjs');await verifyChecklistHttp(owner,env,{browser,browserOnly:focused});}
