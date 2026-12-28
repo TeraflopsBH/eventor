@@ -456,6 +456,9 @@ jobs:
       - name: Verify internal checklist, populated preservation, scoped assigned work, final cache expiry and both browsers
         run: node apps/api/scripts/event-checklist-isolated.mjs --synthetic-only --browser
 
+      - name: Verify reviewed task access, populated preservation, independent issuer coverage, final cache rollback and both browsers
+        run: node apps/api/scripts/task-access-isolated.mjs --synthetic-only --browser
+
       - name: Start the built staff web preview for guest browser acceptance
         working-directory: apps/staff-web
         run: |
