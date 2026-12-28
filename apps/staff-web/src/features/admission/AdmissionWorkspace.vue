@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AdmissionMonitorView from './AdmissionMonitor.vue';
 import {computed,nextTick,onBeforeUnmount,onMounted,reactive,ref} from 'vue';
 import {useI18n} from 'vue-i18n';
 import {api,ApiError} from '../../api';
@@ -8,10 +9,11 @@ import {en,bs} from './messages';
 const props=defineProps<{organizationId:string}>();
 const {locale}=useI18n(),m=computed(()=>locale.value==='bs-BA'?bs:en);
 const events=ref<{eventId:string;title:string;status:string}[]>([]),sessions=ref<{sessionId:string;title:string;status:string;startsAt:string;endsAt:string}[]>([]);
-const eventId=ref(''),sessionId=ref(''),workspace=ref<AdmissionWorkspace|null>(null),mode=ref<'manage'|'issue'|'gate'>('gate');
+const eventId=ref(''),sessionId=ref(''),workspace=ref<AdmissionWorkspace|null>(null),mode=ref<'manage'|'issue'|'gate'|'monitor'>('gate');
 const modes=reactive({manage:false,issue:false,gate:false});
 const busy=ref(false),error=ref<keyof typeof en|''>(''),notice=ref<keyof typeof en|''>(''),receipt=ref<AdmissionReceipt|null>(null),rawPass=ref(''),scan=ref(''),review=ref<AdmissionValidation|null>(null);
 const resultFocus=ref<HTMLElement|null>(null),scanInput=ref<HTMLInputElement|null>(null),revocationReason=ref('');
+const monitorRef=ref<InstanceType<typeof AdmissionMonitorView>|null>(null);
 const qr=ref<HTMLElement|null>(null),video=ref<HTMLVideoElement|null>(null),camera=ref(false),guestOffset=ref(0);
 const assignment=reactive({member:'',purpose:'gate_operator' as 'gate_operator'|'pass_issuer',actions:[] as string[],expires:''});
 const station=reactive({id:'',name:'',opens:'',closes:'',operators:[] as string[],reason:'',limit:120 as number|null,enabled:true,confirmed:false});
@@ -39,7 +41,7 @@ const canPass=(action:string)=>issuerPurposes.value.find(p=>p.purposeId===pass.p
 const frozen=computed(()=>busy.value||pending.value!==null);
 function stopCamera(){controls?.stop();controls=null;camera.value=false;const stream=video.value?.srcObject;if(stream instanceof MediaStream)stream.getTracks().forEach(t=>t.stop());if(video.value)video.value.srcObject=null;}
 function clearPersonal(invalidate=true){if(invalidate){generation++;busy.value=false;}privateInFlight.value=false;receipt.value=null;stopCamera();rawPass.value='';scan.value='';review.value=null;qr.value?.replaceChildren();lastInteraction=performance.now();}
-function clearPrivateView(){clearPersonal();workspace.value=null;history.value=[];receipt.value=null;busy.value=false;}
+function clearPrivateView(){monitorRef.value?.clearPrivateView();clearPersonal();workspace.value=null;history.value=[];receipt.value=null;busy.value=false;}
 function touch(){lastInteraction=performance.now();}
 function hidden(){if(document.visibilityState==='hidden')clearPersonal();}
 function failure(value:unknown){clearPersonal();error.value=value instanceof ApiError&&value.status===429?'rateLimited':value instanceof ApiError&&value.status<500?'unavailable':'unknown';if(value instanceof ApiError&&value.status<500)pending.value=null;if(value instanceof ApiError&&[401,403].includes(value.status))workspace.value=null;}
@@ -57,7 +59,7 @@ async function reload(keepMode=true){if(!eventId.value||!sessionId.value)return;
  return true;
  }catch(e){if(g===generation)failure(e);return false;}finally{if(g===generation)busy.value=false;}}
 async function chooseSession(){clearPrivateView();guestOffset.value=0;station.id='';pass.guest='';pass.purpose='';gatePurpose.value='';gateStation.value='';await reload(false);}
-async function changeMode(value:'manage'|'issue'|'gate'){if(frozen.value)return;mode.value=value;await reload();}
+async function changeMode(value:'manage'|'issue'|'gate'|'monitor'){if(frozen.value)return;mode.value=value;await reload();}
 function editStation(){const s=selectedStation.value;station.name=s?.name??'';station.opens=inputTime(s?.opensAt??workspace.value!.session.startsAt,true);station.closes=inputTime(s?.closesAt??workspace.value!.session.endsAt);station.operators=[...(s?.operatorPurposeIds??[])];station.enabled=s?.enabled??true;station.limit=s?.validationLimitPerMinute??120;station.confirmed=false;station.reason='';}
 async function submit<A extends AdmissionAction>(action:A,details:AdmissionCommandDetails[A]){if(frozen.value)return;clearPersonal();pending.value={action,details,commandId:crypto.randomUUID(),key:crypto.randomUUID()};await retry();}
 async function retry(){const intent=pending.value;if(!intent||!workspace.value)return;const g=generation;busy.value=true;privateInFlight.value=['pass.issue','pass.replace','gate.arrive'].includes(intent.action);error.value='';notice.value='';try{
@@ -130,7 +132,8 @@ defineExpose({clearPrivateView});
  <p v-if="busy" role="status">{{m.working}}</p>
  <template v-if="workspace">
  <p>{{workspace.session.title}} · {{date(workspace.session.startsAt)}} – {{date(workspace.session.endsAt)}} · {{workspace.session.timezoneName}}</p>
- <nav :aria-label="m.purpose"><button v-if="modes.manage" @click="changeMode('manage')" :aria-pressed="mode==='manage'" :disabled="frozen">{{m.manage}}</button><button v-if="modes.issue" @click="changeMode('issue')" :aria-pressed="mode==='issue'" :disabled="frozen">{{m.issue}}</button><button v-if="modes.gate" @click="changeMode('gate')" :aria-pressed="mode==='gate'" :disabled="frozen">{{m.gate}}</button></nav>
+ <nav :aria-label="m.purpose"><button v-if="modes.manage" @click="changeMode('manage')" :aria-pressed="mode==='manage'" :disabled="frozen">{{m.manage}}</button><button v-if="modes.manage" @click="changeMode('monitor')" :aria-pressed="mode==='monitor'" :disabled="frozen">{{m.monitor}}</button><button v-if="modes.issue" @click="changeMode('issue')" :aria-pressed="mode==='issue'" :disabled="frozen">{{m.issue}}</button><button v-if="modes.gate" @click="changeMode('gate')" :aria-pressed="mode==='gate'" :disabled="frozen">{{m.gate}}</button></nav>
+ <AdmissionMonitorView v-if="mode==='monitor'&&workspace.supervisor" ref="monitorRef" :key="organizationId+eventId+sessionId" :organization-id="organizationId" :event-id="eventId" :session-id="sessionId" />
  <div v-if="mode==='manage'&&workspace.supervisor">
  <label>{{m.revokeReason}}<textarea v-model="revocationReason" minlength="2" maxlength="2000" /></label>
  <form @submit.prevent="assignPurpose"><fieldset :disabled="frozen"><legend>{{m.assign}}</legend><div class="fields">

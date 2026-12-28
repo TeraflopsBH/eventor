@@ -63,6 +63,7 @@ async function request<T>(
     credentials?: RequestCredentials;
     skipCsrf?: boolean;
     keepalive?: boolean;
+    signal?: AbortSignal;
   } = {},
 ): Promise<T> {
   const method = options.method ?? "GET";
@@ -85,6 +86,7 @@ async function request<T>(
     credentials: options.credentials ?? "include",
     cache: "no-store",
     keepalive: options.keepalive,
+    ...(options.signal ? {signal:options.signal} : {}),
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
   });
 
@@ -1938,7 +1940,7 @@ export interface RegistryPersonLabels {revision:number;canManage:boolean;labels:
 export const api = {
   ...createEventPlanApi(request),
   ...createManualAllocationApi(request),
-  ...createOnlineAdmissionApi(request),
+  ...createOnlineAdmissionApi(request,apiBase),
   getVenueCapacity:(organizationId:string,revisionId:string,confirmationId?:string,offset=0)=>request<Envelope<VenueCapacityWorkspace>>(`/organizations/${encodeURIComponent(organizationId)}/layouts/${encodeURIComponent(revisionId)}/capacity?offset=${offset}${confirmationId?'&confirmationId='+encodeURIComponent(confirmationId):''}`),
   reviewVenueCapacity:(organizationId:string,revisionId:string,body:VenueCapacityReviewBody)=>request<Envelope<VenueCapacityReview>>(`/organizations/${encodeURIComponent(organizationId)}/layouts/${encodeURIComponent(revisionId)}/capacity/review`,{method:'POST',body}),
   confirmVenueCapacity:(organizationId:string,revisionId:string,body:VenueCapacityConfirmBody,key:string)=>request<Envelope<VenueCapacityReceipt>>(`/organizations/${encodeURIComponent(organizationId)}/layouts/${encodeURIComponent(revisionId)}/capacity/confirm`,{method:'POST',body,idempotent:true,idempotencyKey:key}),

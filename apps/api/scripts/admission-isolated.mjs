@@ -110,6 +110,9 @@ try{
  delete before.routines;delete after.routines;assert.deepEqual(after,before);
  assert.equal((await owner.query("SELECT checksum_sha256 FROM eogp.schema_migrations WHERE version='000269'")).rows[0].checksum_sha256,createHash('sha256').update(await readFile('database/migrations/'+file)).digest('hex'));
  console.log('PASS populated268 rows/RLS/retained ACL/policies/old constraints/triggers/routines/catalogue preserved; exact reviewed station/session integrity, credential guard, six runtime entry points and raw-runtime closure verified');
+ // Assert exact269 preservation before applying later forwards for current code.
+ for(const future of await readdir('database/migrations'))if(/^\d{6}_.*\.sql$/.test(future)&&future.slice(0,6)>'000269')await symlink(process.cwd()+'/database/migrations/'+future,folder+'/'+future);
+ if((await readdir(folder)).some(file=>file.slice(0,6)>'000269'))await run('bash',['scripts/db/migrate.sh']);
  const current=await verifyAdmissionPurposes(owner,env);
  await verifyAdmissionAuthentication(owner,env,current);
  await verifyAdmissionPurposeContention(owner,env);

@@ -1,3 +1,4 @@
+import {registerAdmissionMonitorRoutes} from './admission-monitor-routes.js';
 import {registerOnlineAdmissionRoutes} from './online-admission-routes.js';
 import {registerEventPlanRoutes} from './event-plan-routes.js';
 import {registerManualAllocationRoutes} from './manual-allocation-routes.js';
@@ -9567,6 +9568,7 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
   registerVenueCapacityRoutes(server, dependencies, (status, code, title) => new ApiError(status, code, title), withCommand, databaseError);
   registerEventPlanRoutes(server, dependencies, (status, code, title) => new ApiError(status, code, title), withCommand, databaseError);
   registerManualAllocationRoutes(server, dependencies, (status, code, title) => new ApiError(status, code, title), withCommand, databaseError);
+  registerAdmissionMonitorRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),databaseError);
   registerOnlineAdmissionRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),async(request,operation,body,command,replay,commit)=>{
     const principal=request.staffPrincipal;if(!principal)throw new ApiError(401,'UNAUTHENTICATED','Sign in again.');
     const key=request.headers['idempotency-key'];if(typeof key!=='string')throw new ApiError(400,'IDEMPOTENCY_KEY_REQUIRED','A valid Idempotency-Key is required.');

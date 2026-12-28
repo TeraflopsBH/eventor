@@ -10,6 +10,14 @@ export async function verifyManualScale(owner,login){
   SELECT $1,'Synthetic','Scale '||n,'Synthetic scale guest '||n,$3 FROM generate_series(5,5000) n RETURNING id,display_name
  ) INSERT INTO eogp.event_participations(organization_id,event_id,person_id,participation_code,status,added_by_membership_id,person_identity_snapshot)
  SELECT $1,$2,id,'SYN-SCALE-'||id::text,'eligible',$3,jsonb_build_object('firstName','Synthetic','lastName',display_name,'displayName',display_name) FROM added`,[f.org,f.eventId,f.prep]);
+ // This owned database has just grown from four to 5000 participation rows.
+ // Do not race autovacuum's first statistics collection: without statistics,
+ // PostgreSQL can estimate one row for the organization/event prefix and
+ // scan that entire prefix for EACH placement's scoped foreign-key check.
+ // Collect ordinary planner statistics during fixture preparation, before
+ // measuring the unchanged real HTTP commands and their 15-second limit.
+ // This is not a cold-statistics or arbitrary loaded-host latency guarantee.
+ await owner.query('ANALYZE eogp.event_participations');
  await owner.query('SET ROLE eventor_owner');
  const staff=await login(f.email,f.actor,f),path=`/organizations/${f.org}/events/${f.eventId}/sessions/${f.sessionId}/manual-allocation`;
  let started=performance.now(),r=await staff(path);assert.equal(r.status,200,JSON.stringify(r));const readMs=performance.now()-started,workspace=r.body.data;

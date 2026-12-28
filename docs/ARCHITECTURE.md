@@ -57,6 +57,7 @@ They may share UI and contract packages but must not share privileged data proje
 - PostgreSQL is the source of truth.
 - Migrations are forward-only and reviewed; destructive changes require explicit data migration strategy.
 - WebSocket messages are published from a transactional outbox to avoid committing database state without corresponding event publication.
+- [ADR0087](decisions/0087-live-supervisory-admission-monitor.md) selects authenticated SSE plus current HTTP snapshots for the bounded supervisory admission monitor. Event-scoped outbox publication positions are committed before invalidation, with current authority checks and reconnect/fallback. This compatible transport adds no broker and does not claim delivery of the broader live-workspace backlog.
 - Long-running imports, notifications, document rendering and optimization execute asynchronously.
 - Email is an initial invitation delivery channel behind a provider abstraction. Do not bind the domain to a specific SaaS provider.
 - Public access is limited to explicitly allowlisted portal/RSVP/booking endpoints through a reverse proxy. Admin interfaces and internal APIs remain private unless separately approved.
