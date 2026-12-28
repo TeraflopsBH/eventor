@@ -1,6 +1,6 @@
 # ADR0089 — Explicit task-scoped staff access
 
-Status: bounded engineering direction selected under the owner's authorization to choose recommended approaches; complete local implementation and workflow verification after verified PR343; exact-head and actual post-merge integration pending. SQL1–271 remains frozen. No preview, PAC, deployment or whole110 acceptance.
+Status: bounded engineering direction selected under the owner's authorization to choose recommended approaches; complete implementation verified in PR344 after all required exact-head and actual post-merge gates. SQL1–272 is published/frozen. PROJECT_STATE owns the actual baseline and receipts. No preview, PAC, deployment or whole110 acceptance.
 
 Sources: EPW-05/M1 in the [planning workflow design](../implementation-design/v0.3/EVENT_PLANNING_PRODUCTION_AND_OPERATIONAL_WORKFLOWS_DESIGN_v1.0.md), [ordinary organization roles](0069-ordinary-organization-operational-roles.md), [access inspection](0074-tenant-access-inspection.md), [ordinary checklist](0088-internal-event-checklist-and-assigned-work.md) and canonical role/grant scopes in SQL2/10/108/172/173/253/271.
 

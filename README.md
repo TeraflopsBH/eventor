@@ -1,6 +1,6 @@
 # Eventor
 
-> **Current design navigation — 2026-11-27:** [Documentation authority register](docs/DOCUMENTATION_AUTHORITY.md) and [ADR status index](docs/decisions/README.md) distinguish the 24 ADRs embedded in the archived Blueprint v1.3 from all 89 current accepted/bounded decisions including ADR 0025–0089, approved TDS/PAC v1.1 and R1–R9. Older design references below are historical; see the authority register for current design and verified implementation boundaries.
+> **Current design navigation — 2026-11-27:** [Documentation authority register](docs/DOCUMENTATION_AUTHORITY.md) and [ADR status index](docs/decisions/README.md) distinguish the 24 ADRs embedded in the archived Blueprint v1.3 from all 90 current accepted/bounded decisions including ADR 0025–0090, approved TDS/PAC v1.1 and R1–R9. Older design references below are historical; see the authority register for current design and verified implementation boundaries.
 
 > **Approved technical design:** [Technical Blueprint v1.3](docs/blueprint/v1.3/README.md) consolidates Blueprint v1.2, all twelve approved specifications, all 24 accepted ADRs and the detailed repository designs. This is the approved product/engineering baseline, not a claim that the planned features are already implemented. Current delivery status and priorities remain in [Project state](docs/PROJECT_STATE.md) and [Roadmap](docs/ROADMAP.md).
 
@@ -52,7 +52,7 @@ Directories will be introduced as their corresponding implementation work begins
 
 ## Development status
 
-See [Project state](docs/PROJECT_STATE.md) for the current verified main commit and CI receipts. Native Linux and Docker Compose are both required release deliverables; neither complete installer is present yet.
+See [Project state](docs/PROJECT_STATE.md) for the current verified main commit and CI receipts. The Tasks workspace uses canonical responsibilities for checklist work and reviewed production timetables: explicitly save windows, review current sources and unplanned work, publish a baseline and retain superseded revisions. Assigned staff receive only their own published windows; task actuals remain separate. Broader dependencies, cues, shifts, resource reservations and independent approvals remain under development. Native Linux and Docker Compose are both required release deliverables; neither complete installer is present yet.
 
 ## Security and data handling
 
