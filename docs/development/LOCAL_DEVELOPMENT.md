@@ -471,3 +471,8 @@ A terminal success notification does not authorize or prove integration. Reconci
 ### Owned task-access verification (candidate272)
 
 After selecting valid native/CI connections and building API/staff assets, run node apps/api/scripts/task-access-isolated.mjs --synthetic-only --browser. It creates one random owned eventor_checklist database, rewrites all connection URLs, migrates/populates271, compares the exact forward272 delta, then exercises domain/actual-runtime contention, real login/CSRF HTTP, completed-cache rollback and both pinned built browsers before dropping only its own database. The retained251 donor/recovery package remains untouched. The explicit --browser-only mode is for focused UI debugging and skips full domain/HTTP/expiry checks; those skips do not replace the complete --browser gate. Keep4173 idle and preserve original failed results. No preview or real SMTP is started.
+
+
+### Independent tasks during CI waits
+
+The owner authorizes small independent tasks in separate worktrees during CI waits. Follow [the worktree isolation and integration procedure](CI_WAIT_WORKTREES.md): preserve the active tested checkout and all verification gates, isolate artifacts/databases/ports, checkpoint side work when the terminal watcher wakes the chat, and bring completed work onto the next fully verified baseline before its own integration. Keep roadmap order and concise outcome-only updates.
