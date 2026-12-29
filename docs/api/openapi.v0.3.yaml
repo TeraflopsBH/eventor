@@ -17199,6 +17199,305 @@ paths:
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
+  /organizations/{organizationId}/events/{eventId}/resource-plan:
+    get:
+      tags:
+      - Event Responsibilities
+      operationId: readProductionResourcePlan
+      summary: Read private resource requirements, source and history
+      description: ADR0094. Current actual-session event.manage plus task.assign and independent selected-booking
+        booking.manage. One active same-organization linked confirmed booking, exact current published canonical timetable
+        and at most200 explicit requirements over recorded reservations. Full task/use-window coverage and overlapping
+        per-reservation quantity checks include other events current published coordination claims; previews are advisory
+        and create no reservation. Save, review, publication and explicit reducing withdrawal are separate; a draft
+        never releases an earlier publication. Withdrawal of the exact active plan remains possible after source/link
+        loss or event archival under current authority, preserving all booking reservations/history. Sources are pinned
+        without commercial/customer terms or unit serial details. Final source, session, scope and capacity proofs
+        follow waits, deferred effects and completed response-cache updates. Original recovery retains the recorded
+        fact under current event and booking authority without reactivation. Foreign-provider/unreserved resources,
+        service/consumable inventory and resource handover remain unsupported.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: version
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+      - name: bookingId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Current private resource projection, zero-effect preview or original receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ResourcePlanContext'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /organizations/{organizationId}/events/{eventId}/resource-plan/bookings:
+    get:
+      tags:
+      - Event Responsibilities
+      operationId: listProductionResourceBookings
+      summary: Read accessible confirmed local booking choices
+      description: ADR0094. Current actual-session event.manage plus task.assign and independent selected-booking
+        booking.manage. One active same-organization linked confirmed booking, exact current published canonical timetable
+        and at most200 explicit requirements over recorded reservations. Full task/use-window coverage and overlapping
+        per-reservation quantity checks include other events current published coordination claims; previews are advisory
+        and create no reservation. Save, review, publication and explicit reducing withdrawal are separate; a draft
+        never releases an earlier publication. Withdrawal of the exact active plan remains possible after source/link
+        loss or event archival under current authority, preserving all booking reservations/history. Sources are pinned
+        without commercial/customer terms or unit serial details. Final source, session, scope and capacity proofs
+        follow waits, deferred effects and completed response-cache updates. Original recovery retains the recorded
+        fact under current event and booking authority without reactivation. Foreign-provider/unreserved resources,
+        service/consumable inventory and resource handover remain unsupported.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Current private resource projection, zero-effect preview or original receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ResourcePlanBookings'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /organizations/{organizationId}/events/{eventId}/resource-plan/preview:
+    post:
+      tags:
+      - Event Responsibilities
+      operationId: previewProductionResources
+      summary: Preview declared resource coverage without effects
+      description: ADR0094. Current actual-session event.manage plus task.assign and independent selected-booking
+        booking.manage. One active same-organization linked confirmed booking, exact current published canonical timetable
+        and at most200 explicit requirements over recorded reservations. Full task/use-window coverage and overlapping
+        per-reservation quantity checks include other events current published coordination claims; previews are advisory
+        and create no reservation. Save, review, publication and explicit reducing withdrawal are separate; a draft
+        never releases an earlier publication. Withdrawal of the exact active plan remains possible after source/link
+        loss or event archival under current authority, preserving all booking reservations/history. Sources are pinned
+        without commercial/customer terms or unit serial details. Final source, session, scope and capacity proofs
+        follow waits, deferred effects and completed response-cache updates. Original recovery retains the recorded
+        fact under current event and booking authority without reactivation. Foreign-provider/unreserved resources,
+        service/consumable inventory and resource handover remain unsupported. Strict512KiB body.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResourcePreviewInput'
+      responses:
+        '200':
+          description: Current private resource projection, zero-effect preview or original receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ResourcePreview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /organizations/{organizationId}/events/{eventId}/resource-plan/commands:
+    post:
+      tags:
+      - Event Responsibilities
+      operationId: executeProductionResourcePlan
+      summary: Explicitly record a resource plan revision or withdrawal
+      description: ADR0094. Current actual-session event.manage plus task.assign and independent selected-booking
+        booking.manage. One active same-organization linked confirmed booking, exact current published canonical timetable
+        and at most200 explicit requirements over recorded reservations. Full task/use-window coverage and overlapping
+        per-reservation quantity checks include other events current published coordination claims; previews are advisory
+        and create no reservation. Save, review, publication and explicit reducing withdrawal are separate; a draft
+        never releases an earlier publication. Withdrawal of the exact active plan remains possible after source/link
+        loss or event archival under current authority, preserving all booking reservations/history. Sources are pinned
+        without commercial/customer terms or unit serial details. Final source, session, scope and capacity proofs
+        follow waits, deferred effects and completed response-cache updates. Original recovery retains the recorded
+        fact under current event and booking authority without reactivation. Foreign-provider/unreserved resources,
+        service/consumable inventory and resource handover remain unsupported. Strict512KiB body.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResourcePlanCommand'
+      responses:
+        '200':
+          description: Current private resource projection, zero-effect preview or original receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ResourcePlanReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
 components:
   securitySchemes:
     StaffSession:
@@ -17504,6 +17803,691 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    ResourceRequirement:
+      type: object
+      required:
+      - lineId
+      - taskId
+      - reservationId
+      - quantity
+      - startsAt
+      - endsAt
+      additionalProperties: false
+      properties:
+        lineId:
+          type: string
+          format: uuid
+        taskId:
+          type: string
+          format: uuid
+        reservationId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+    ResourceReservationSource:
+      type: object
+      required:
+      - reservationId
+      - poolId
+      - unitId
+      - typeId
+      - venueId
+      - venueName
+      - poolCode
+      - poolName
+      - poolCapacity
+      - typeName
+      - unitLabel
+      - unitCode
+      - quantity
+      - startsAt
+      - endsAt
+      - status
+      - usable
+      additionalProperties: false
+      properties:
+        reservationId:
+          type: string
+          format: uuid
+        poolId:
+          type: string
+          format: uuid
+        unitId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        typeId:
+          type: string
+          format: uuid
+        venueId:
+          type: string
+          format: uuid
+        venueName:
+          type: string
+        poolCode:
+          type: string
+        poolName:
+          type: string
+        poolCapacity:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        typeName:
+          type: string
+        unitLabel:
+          type: string
+        unitCode:
+          anyOf:
+          - type: string
+          - type: 'null'
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+          - held
+          - confirmed
+          - blocked
+          - expired
+          - released
+          - cancelled
+        usable:
+          type: boolean
+    ProductionResourceSource:
+      type: object
+      required:
+      - timetable
+      - booking
+      - reservations
+      additionalProperties: false
+      properties:
+        timetable:
+          $ref: '#/components/schemas/RunSheetSource'
+        booking:
+          type: object
+          required:
+          - bookingId
+          - code
+          - revision
+          - sourceVersionId
+          - sourceKind
+          - sourceVersion
+          additionalProperties: false
+          properties:
+            bookingId:
+              type: string
+              format: uuid
+            code:
+              type: string
+            revision:
+              type: integer
+              minimum: 1
+              maximum: 999999999
+            sourceVersionId:
+              type: string
+              format: uuid
+            sourceKind:
+              type: string
+              enum:
+              - initial_snapshot
+              - amendment_offer
+            sourceVersion:
+              type: integer
+              minimum: 1
+              maximum: 999999999
+        reservations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResourceReservationSource'
+          maxItems: 200
+    ResourceDiagnostic:
+      oneOf:
+      - type: object
+        required:
+        - code
+        - lineId
+        additionalProperties: false
+        properties:
+          code:
+            type: string
+            enum:
+            - source_unavailable
+            - task_coverage_gap
+            - reservation_window_gap
+          lineId:
+            type: string
+            format: uuid
+      - type: object
+        required:
+        - code
+        - reservationId
+        additionalProperties: false
+        properties:
+          code:
+            type: string
+            const: quantity_conflict
+          reservationId:
+            type: string
+            format: uuid
+    ResourceAnalysis:
+      type: object
+      required:
+      - lines
+      - feasible
+      - diagnosticCount
+      - diagnosticsTruncated
+      - diagnostics
+      additionalProperties: false
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResourceRequirement'
+          maxItems: 200
+        feasible:
+          type: boolean
+        diagnosticCount:
+          type: integer
+          minimum: 0
+          maximum: 800
+        diagnosticsTruncated:
+          type: boolean
+        diagnostics:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResourceDiagnostic'
+          maxItems: 400
+    ResourcePlanReceipt:
+      type: object
+      required:
+      - commandId
+      - eventId
+      - version
+      - stage
+      - bookingId
+      - recordedAt
+      - recordedByName
+      - sourceFingerprint
+      - withdrawnPublicationVersion
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        stage:
+          type: string
+          enum:
+          - draft
+          - reviewed
+          - published
+          - withdrawn
+        bookingId:
+          type: string
+          format: uuid
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        withdrawnPublicationVersion:
+          anyOf:
+          - type: integer
+            minimum: 1
+            maximum: 999999999
+          - type: 'null'
+    ResourcePlanRevision:
+      type: object
+      required:
+      - version
+      - stage
+      - bookingId
+      - recordedAt
+      - recordedByName
+      - sourceFingerprint
+      - withdrawnPublicationVersion
+      - timetableVersion
+      - lines
+      - source
+      - reason
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        stage:
+          type: string
+          enum:
+          - draft
+          - reviewed
+          - published
+          - withdrawn
+        bookingId:
+          type: string
+          format: uuid
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        withdrawnPublicationVersion:
+          anyOf:
+          - type: integer
+            minimum: 1
+            maximum: 999999999
+          - type: 'null'
+        timetableVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResourceRequirement'
+          maxItems: 200
+        source:
+          $ref: '#/components/schemas/ProductionResourceSource'
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]+$
+    ResourcePlanHistory:
+      type: object
+      required:
+      - version
+      - stage
+      - bookingId
+      - recordedAt
+      - recordedByName
+      - reason
+      - superseded
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        stage:
+          type: string
+          enum:
+          - draft
+          - reviewed
+          - published
+          - withdrawn
+        bookingId:
+          type: string
+          format: uuid
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]+$
+        superseded:
+          type: boolean
+    ResourcePlanContext:
+      oneOf:
+      - type: object
+        required:
+        - canManage
+        additionalProperties: false
+        properties:
+          canManage:
+            type: boolean
+            const: false
+      - type: object
+        required:
+        - canManage
+        - headVersion
+        - activePublishedVersion
+        - eventStatus
+        - currentTimetableVersion
+        - selectedBookingId
+        - currentSource
+        - currentSourceValid
+        - revision
+        - analysis
+        - sourceChanged
+        - history
+        - historyNextOffset
+        - asOf
+        additionalProperties: false
+        properties:
+          canManage:
+            type: boolean
+            const: true
+          headVersion:
+            type: integer
+            minimum: 0
+            maximum: 999999999
+          activePublishedVersion:
+            anyOf:
+            - type: integer
+              minimum: 1
+              maximum: 999999999
+            - type: 'null'
+          eventStatus:
+            type: string
+          currentTimetableVersion:
+            anyOf:
+            - type: integer
+              minimum: 1
+              maximum: 999999999
+            - type: 'null'
+          selectedBookingId:
+            anyOf:
+            - type: string
+              format: uuid
+            - type: 'null'
+          currentSource:
+            anyOf:
+            - $ref: '#/components/schemas/ProductionResourceSource'
+            - type: 'null'
+          currentSourceValid:
+            type: boolean
+          revision:
+            anyOf:
+            - $ref: '#/components/schemas/ResourcePlanRevision'
+            - type: 'null'
+          analysis:
+            anyOf:
+            - $ref: '#/components/schemas/ResourceAnalysis'
+            - type: 'null'
+          sourceChanged:
+            type: boolean
+          history:
+            type: array
+            items:
+              $ref: '#/components/schemas/ResourcePlanHistory'
+            maxItems: 50
+          historyNextOffset:
+            anyOf:
+            - type: integer
+              minimum: 0
+              maximum: 100000
+            - type: 'null'
+          asOf:
+            type: string
+            format: date-time
+    ResourcePlanBookings:
+      type: object
+      required:
+      - bookings
+      - nextOffset
+      additionalProperties: false
+      properties:
+        bookings:
+          type: array
+          items:
+            type: object
+            required:
+            - bookingId
+            - code
+            additionalProperties: false
+            properties:
+              bookingId:
+                type: string
+                format: uuid
+              code:
+                type: string
+          maxItems: 50
+        nextOffset:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 100000
+          - type: 'null'
+    ResourcePreviewInput:
+      type: object
+      required:
+      - expectedVersion
+      - bookingId
+      - timetableVersion
+      - lines
+      additionalProperties: false
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 0
+          maximum: 999999998
+        bookingId:
+          type: string
+          format: uuid
+        timetableVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResourceRequirement'
+          maxItems: 200
+    ResourcePreview:
+      type: object
+      required:
+      - expectedVersion
+      - source
+      - lines
+      - analysis
+      - fingerprint
+      - advisoryOnly
+      - asOf
+      additionalProperties: false
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 0
+          maximum: 999999998
+        source:
+          $ref: '#/components/schemas/ProductionResourceSource'
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResourceRequirement'
+          maxItems: 200
+        analysis:
+          $ref: '#/components/schemas/ResourceAnalysis'
+        fingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        advisoryOnly:
+          type: boolean
+          const: true
+        asOf:
+          type: string
+          format: date-time
+    ResourcePlanSaveCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: save
+        input:
+          type: object
+          required:
+          - expectedVersion
+          - reason
+          - bookingId
+          - timetableVersion
+          - lines
+          additionalProperties: false
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]+$
+            bookingId:
+              type: string
+              format: uuid
+            timetableVersion:
+              type: integer
+              minimum: 1
+              maximum: 999999999
+            lines:
+              type: array
+              items:
+                $ref: '#/components/schemas/ResourceRequirement'
+              maxItems: 200
+    ResourcePlanReviewCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: review
+        input:
+          type: object
+          required:
+          - expectedVersion
+          - reason
+          - sourceFingerprint
+          additionalProperties: false
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]+$
+            sourceFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+    ResourcePlanPublishCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: publish
+        input:
+          type: object
+          required:
+          - expectedVersion
+          - reason
+          - sourceFingerprint
+          additionalProperties: false
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]+$
+            sourceFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+    ResourcePlanWithdrawCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: withdraw
+        input:
+          type: object
+          required:
+          - expectedVersion
+          - reason
+          - publicationVersion
+          additionalProperties: false
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]+$
+            publicationVersion:
+              type: integer
+              minimum: 1
+              maximum: 999999999
+    ResourcePlanCommand:
+      oneOf:
+      - $ref: '#/components/schemas/ResourcePlanSaveCommand'
+      - $ref: '#/components/schemas/ResourcePlanReviewCommand'
+      - $ref: '#/components/schemas/ResourcePlanPublishCommand'
+      - $ref: '#/components/schemas/ResourcePlanWithdrawCommand'
+      discriminator:
+        propertyName: action
     StaffingBreak:
       type: object
       required:
