@@ -17498,6 +17498,304 @@ paths:
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
+  /organizations/{organizationId}/readiness/events:
+    get:
+      tags:
+      - Event Readiness
+      operationId: listInternalReadinessEvents
+      summary: List authorized internal readiness workspaces
+      description: ADR0095. Bounded internal task-verification checks; canonical task completion is separate from
+        verification and no event/booking/plan/external approval is issued. Configuration requires current event.manage
+        plus task.assign; actual assignee submission and named verifier review require current exact task.perform
+        qualification. Explicit independence and evidence choices, exact source/submission versions, finite explicit
+        validity, expiry, withdrawal/retirement and immutable epoch-private history. Up to200 active declared checks;
+        zero required checks is not configured, not ready. Staff receive only their current assigned checks and no
+        other-check totals. No new permission/grant, optional capability activation, canonical task mutation, external
+        prerequisite clearance or automatic owning-action gate. Every effect/original recovery rechecks actual selected
+        sessions/current scope after waits, deferred effects and completed response-cache writes.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Current private scoped projection or exact original command receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ReadinessEvents'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/readiness:
+    get:
+      tags:
+      - Event Readiness
+      operationId: readInternalReadiness
+      summary: Read scoped declared task readiness
+      description: ADR0095. Bounded internal task-verification checks; canonical task completion is separate from
+        verification and no event/booking/plan/external approval is issued. Configuration requires current event.manage
+        plus task.assign; actual assignee submission and named verifier review require current exact task.perform
+        qualification. Explicit independence and evidence choices, exact source/submission versions, finite explicit
+        validity, expiry, withdrawal/retirement and immutable epoch-private history. Up to200 active declared checks;
+        zero required checks is not configured, not ready. Staff receive only their current assigned checks and no
+        other-check totals. No new permission/grant, optional capability activation, canonical task mutation, external
+        prerequisite clearance or automatic owning-action gate. Every effect/original recovery rechecks actual selected
+        sessions/current scope after waits, deferred effects and completed response-cache writes.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      - name: includeRetired
+        in: query
+        schema:
+          type: boolean
+      responses:
+        '200':
+          description: Current private scoped projection or exact original command receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ReadinessWorkspace'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/readiness/{requirementId}:
+    get:
+      tags:
+      - Event Readiness
+      operationId: readInternalReadinessCheck
+      summary: Read one check and currently authorized history
+      description: ADR0095. Bounded internal task-verification checks; canonical task completion is separate from
+        verification and no event/booking/plan/external approval is issued. Configuration requires current event.manage
+        plus task.assign; actual assignee submission and named verifier review require current exact task.perform
+        qualification. Explicit independence and evidence choices, exact source/submission versions, finite explicit
+        validity, expiry, withdrawal/retirement and immutable epoch-private history. Up to200 active declared checks;
+        zero required checks is not configured, not ready. Staff receive only their current assigned checks and no
+        other-check totals. No new permission/grant, optional capability activation, canonical task mutation, external
+        prerequisite clearance or automatic owning-action gate. Every effect/original recovery rechecks actual selected
+        sessions/current scope after waits, deferred effects and completed response-cache writes.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: requirementId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Current private scoped projection or exact original command receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ReadinessDetails'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/readiness/{requirementId}/commands:
+    post:
+      tags:
+      - Event Readiness
+      operationId: executeInternalReadiness
+      summary: Explicitly configure, submit, verify, reject, withdraw or retire a check
+      description: ADR0095. Bounded internal task-verification checks; canonical task completion is separate from
+        verification and no event/booking/plan/external approval is issued. Configuration requires current event.manage
+        plus task.assign; actual assignee submission and named verifier review require current exact task.perform
+        qualification. Explicit independence and evidence choices, exact source/submission versions, finite explicit
+        validity, expiry, withdrawal/retirement and immutable epoch-private history. Up to200 active declared checks;
+        zero required checks is not configured, not ready. Staff receive only their current assigned checks and no
+        other-check totals. No new permission/grant, optional capability activation, canonical task mutation, external
+        prerequisite clearance or automatic owning-action gate. Every effect/original recovery rechecks actual selected
+        sessions/current scope after waits, deferred effects and completed response-cache writes. Strict32KiB body;
+        caller-supplied identities, unknown fields and JSON primitive coercion are rejected.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: requirementId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReadinessCommand'
+      responses:
+        '200':
+          description: Current private scoped projection or exact original command receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ReadinessReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '413':
+          description: The request body exceeds the32KiB action limit; no database work is performed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+
 components:
   securitySchemes:
     StaffSession:
@@ -17803,6 +18101,783 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    ReadinessConfiguration:
+      type: object
+      required:
+      - title
+      - taskId
+      - verifierMembershipId
+      - required
+      - independent
+      - evidenceRequired
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 2
+          maxLength: 200
+        taskId:
+          type: string
+          format: uuid
+        verifierMembershipId:
+          type: string
+          format: uuid
+        required:
+          type: boolean
+        independent:
+          type: boolean
+        evidenceRequired:
+          type: boolean
+    ReadinessTaskSource:
+      type: object
+      required:
+      - taskId
+      - eventId
+      - taskCode
+      - label
+      - dueAt
+      - status
+      - assigneeMembershipId
+      - assigneeName
+      - revision
+      - assignmentEpoch
+      - acknowledgedByMembershipId
+      - acknowledgedAt
+      - startedAt
+      - completedAt
+      additionalProperties: false
+      properties:
+        taskId:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        taskCode:
+          type: string
+        label:
+          type: string
+        dueAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        status:
+          type: string
+          enum:
+          - not_started
+          - in_progress
+          - blocked
+          - completed
+          - cancelled
+        assigneeMembershipId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        assigneeName:
+          anyOf:
+          - type: string
+          - type: 'null'
+        revision:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        assignmentEpoch:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        acknowledgedByMembershipId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        acknowledgedAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        startedAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        completedAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+    ReadinessSubmission:
+      type: object
+      required:
+      - version
+      - submittedAt
+      - submittedByMembershipId
+      - submittedByName
+      - evidenceNote
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        submittedAt:
+          type: string
+          format: date-time
+        submittedByMembershipId:
+          type: string
+          format: uuid
+        submittedByName:
+          type: string
+        evidenceNote:
+          anyOf:
+          - type: string
+            maxLength: 2000
+          - type: 'null'
+    ReadinessVerification:
+      type: object
+      required:
+      - submissionVersion
+      - verifiedAt
+      - verifiedByMembershipId
+      - verifiedByName
+      - validUntil
+      additionalProperties: false
+      properties:
+        submissionVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        verifiedAt:
+          type: string
+          format: date-time
+        verifiedByMembershipId:
+          type: string
+          format: uuid
+        verifiedByName:
+          type: string
+        validUntil:
+          type: string
+          format: date-time
+    ReadinessReceipt:
+      type: object
+      required:
+      - commandId
+      - eventId
+      - requirementId
+      - version
+      - stage
+      - recordedAt
+      - recordedByName
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        requirementId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        stage:
+          type: string
+          enum:
+          - configured
+          - submitted
+          - verified
+          - rejected
+          - withdrawn
+          - retired
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+    ReadinessSummaryItem:
+      type: object
+      required:
+      - requirementId
+      - version
+      - stage
+      - status
+      - configuration
+      - verifierName
+      - identityChanged
+      - sourceChanged
+      - recordedAt
+      - recordedByName
+      - taskId
+      - taskLabel
+      - dueAt
+      - validUntil
+      additionalProperties: false
+      properties:
+        requirementId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        stage:
+          type: string
+          enum:
+          - configured
+          - submitted
+          - verified
+          - rejected
+          - withdrawn
+          - retired
+        status:
+          type: string
+          enum:
+          - configured
+          - submitted
+          - verified
+          - rejected
+          - withdrawn
+          - retired
+          - ready
+          - expired
+          - source_changed
+        configuration:
+          $ref: '#/components/schemas/ReadinessConfiguration'
+        verifierName:
+          type: string
+        identityChanged:
+          type: boolean
+        sourceChanged:
+          type: boolean
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          anyOf:
+          - type: string
+          - type: 'null'
+        taskId:
+          type: string
+          format: uuid
+        taskLabel:
+          type: string
+        dueAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        validUntil:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+    ReadinessHistory:
+      type: object
+      required:
+      - version
+      - action
+      - stage
+      - reason
+      - recordedAt
+      - recordedByName
+      - submission
+      - verification
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        action:
+          type: string
+          enum:
+          - configure
+          - submit
+          - verify
+          - reject
+          - withdraw
+          - retire
+        stage:
+          type: string
+          enum:
+          - configured
+          - submitted
+          - verified
+          - rejected
+          - withdrawn
+          - retired
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]+$
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+        submission:
+          anyOf:
+          - $ref: '#/components/schemas/ReadinessSubmission'
+          - type: 'null'
+        verification:
+          anyOf:
+          - $ref: '#/components/schemas/ReadinessVerification'
+          - type: 'null'
+    ReadinessDetails:
+      type: object
+      required:
+      - requirementId
+      - version
+      - stage
+      - status
+      - configuration
+      - verifierName
+      - identityChanged
+      - sourceChanged
+      - recordedAt
+      - recordedByName
+      - epoch
+      - source
+      - currentSource
+      - submission
+      - verification
+      - reason
+      - canManage
+      - canSubmit
+      - canReview
+      - canWithdraw
+      - history
+      - nextOffset
+      - asOf
+      additionalProperties: false
+      properties:
+        requirementId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        stage:
+          type: string
+          enum:
+          - configured
+          - submitted
+          - verified
+          - rejected
+          - withdrawn
+          - retired
+        status:
+          type: string
+          enum:
+          - configured
+          - submitted
+          - verified
+          - rejected
+          - withdrawn
+          - retired
+          - ready
+          - expired
+          - source_changed
+        configuration:
+          $ref: '#/components/schemas/ReadinessConfiguration'
+        verifierName:
+          type: string
+        identityChanged:
+          type: boolean
+        sourceChanged:
+          type: boolean
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          anyOf:
+          - type: string
+          - type: 'null'
+        epoch:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        source:
+          anyOf:
+          - $ref: '#/components/schemas/ReadinessTaskSource'
+          - type: 'null'
+        currentSource:
+          $ref: '#/components/schemas/ReadinessTaskSource'
+        submission:
+          anyOf:
+          - $ref: '#/components/schemas/ReadinessSubmission'
+          - type: 'null'
+        verification:
+          anyOf:
+          - $ref: '#/components/schemas/ReadinessVerification'
+          - type: 'null'
+        reason:
+          anyOf:
+          - type: string
+            minLength: 2
+            maxLength: 2000
+            pattern: ^[^\u0000-\u001f\u007f]+$
+          - type: 'null'
+        canManage:
+          type: boolean
+        canSubmit:
+          type: boolean
+        canReview:
+          type: boolean
+        canWithdraw:
+          type: boolean
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReadinessHistory'
+          maxItems: 50
+        nextOffset:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 100000
+          - type: 'null'
+        asOf:
+          type: string
+          format: date-time
+    ReadinessWorkspace:
+      type: object
+      required:
+      - eventId
+      - title
+      - timezoneName
+      - eventStatus
+      - canManage
+      - readOnly
+      - checks
+      - nextOffset
+      - summary
+      - asOf
+      additionalProperties: false
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        timezoneName:
+          type: string
+        eventStatus:
+          type: string
+        canManage:
+          type: boolean
+        readOnly:
+          type: boolean
+        checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReadinessSummaryItem'
+          maxItems: 50
+        nextOffset:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 100000
+          - type: 'null'
+        summary:
+          anyOf:
+          - type: object
+            required:
+            - requiredCount
+            - readyCount
+            - status
+            additionalProperties: false
+            properties:
+              requiredCount:
+                type: integer
+                minimum: 0
+                maximum: 200
+              readyCount:
+                type: integer
+                minimum: 0
+                maximum: 200
+              status:
+                type: string
+                enum:
+                - not_configured
+                - declared_checks_ready
+                - attention_required
+          - type: 'null'
+        asOf:
+          type: string
+          format: date-time
+    ReadinessEvents:
+      type: object
+      required:
+      - events
+      - nextOffset
+      additionalProperties: false
+      properties:
+        events:
+          type: array
+          items:
+            type: object
+            required:
+            - eventId
+            - title
+            - status
+            additionalProperties: false
+            properties:
+              eventId:
+                type: string
+                format: uuid
+              title:
+                type: string
+              status:
+                type: string
+          maxItems: 50
+        nextOffset:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 100000
+          - type: 'null'
+    ReadinessConfigureCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: configure
+        input:
+          type: object
+          required:
+          - expectedVersion
+          - reason
+          - title
+          - taskId
+          - verifierMembershipId
+          - required
+          - independent
+          - evidenceRequired
+          - expectedTaskRevision
+          additionalProperties: false
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]+$
+            title:
+              type: string
+              minLength: 2
+              maxLength: 200
+            taskId:
+              type: string
+              format: uuid
+            verifierMembershipId:
+              type: string
+              format: uuid
+            required:
+              type: boolean
+            independent:
+              type: boolean
+            evidenceRequired:
+              type: boolean
+            expectedTaskRevision:
+              type: integer
+              minimum: 1
+              maximum: 999999999
+    ReadinessSubmitCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: submit
+        input:
+          type: object
+          required:
+          - expectedVersion
+          - reason
+          - expectedTaskRevision
+          - evidenceNote
+          additionalProperties: false
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]+$
+            expectedTaskRevision:
+              type: integer
+              minimum: 1
+              maximum: 999999999
+            evidenceNote:
+              anyOf:
+              - type: string
+                maxLength: 2000
+                pattern: ^[^\u0000-\u001f\u007f]*$
+              - type: 'null'
+    ReadinessVerifyCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: verify
+        input:
+          type: object
+          required:
+          - expectedVersion
+          - reason
+          - validUntil
+          additionalProperties: false
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]+$
+            validUntil:
+              type: string
+              format: date-time
+              pattern: ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,6})?(Z|[+-][0-9]{2}:[0-9]{2})$
+    ReadinessRejectCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: reject
+        input:
+          type: object
+          required:
+          - expectedVersion
+          - reason
+          additionalProperties: false
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]+$
+    ReadinessWithdrawCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: withdraw
+        input:
+          type: object
+          required:
+          - expectedVersion
+          - reason
+          additionalProperties: false
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]+$
+    ReadinessRetireCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: retire
+        input:
+          type: object
+          required:
+          - expectedVersion
+          - reason
+          additionalProperties: false
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]+$
+    ReadinessCommand:
+      oneOf:
+      - $ref: '#/components/schemas/ReadinessConfigureCommand'
+      - $ref: '#/components/schemas/ReadinessSubmitCommand'
+      - $ref: '#/components/schemas/ReadinessVerifyCommand'
+      - $ref: '#/components/schemas/ReadinessRejectCommand'
+      - $ref: '#/components/schemas/ReadinessWithdrawCommand'
+      - $ref: '#/components/schemas/ReadinessRetireCommand'
+      discriminator:
+        propertyName: action
     ResourceRequirement:
       type: object
       required:

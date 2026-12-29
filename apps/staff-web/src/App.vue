@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import AdmissionWorkspace from './features/admission/AdmissionWorkspace.vue';
-import EventChecklistWorkspace from './features/checklist/EventChecklistWorkspace.vue';
+import EventChecklistWorkspace from './features/checklist/TaskOperationsWorkspace.vue';
 import VenueWorkspace from './features/venues/VenueWorkspace.vue';
 import ManualAllocationWorkspace from './features/allocation/ManualAllocationWorkspace.vue';
 import StaffEnrollmentPage from './features/staff-invitations/StaffEnrollmentPage.vue';
