@@ -4,7 +4,7 @@ import {chromium,firefox} from 'playwright';
 const base=process.env.EVENTOR_AMENDMENT_BROWSER_BASE_URL??'http://localhost:4173',fixture=JSON.parse(process.env.EVENTOR_AMENDMENT_BROWSER_FIXTURE??'null');
 assert.ok(fixture);assert.match(fixture.email,/@example\.invalid$/);
 for(const [index,engine] of [chromium,firefox].entries()){
- const browser=await engine.launch();try{
+ const browser=await engine.launch();let observedPage;const observedResponses=[];try{
   const context=await browser.newContext();const login=await context.request.post(base+'/api/auth/session',{headers:{origin:base},data:{email:fixture.email,password:'CI-only-password-2026'}});assert.equal(login.status(),200,await login.text());
   const csrf=(await login.json()).data.csrfToken,headers={origin:base,'x-csrf-token':csrf};
   const locale=async value=>{const result=await context.request.patch(base+'/api/me/preferences',{headers,data:{locale:value}});assert.equal(result.status(),200,await result.text());};await locale('en');
@@ -14,7 +14,7 @@ for(const [index,engine] of [chromium,firefox].entries()){
   const requestId=(await intake.json()).data.requestId,url=path+'/'+requestId+'/amendment-draft';
   const get=async()=>{const result=await context.request.get(base+'/api'+url+'-context');assert.equal(result.status(),200,await result.text());return(await result.json()).data;};
   const original=await context.request.get(base+`/api/bookings/${fixture.bookingId}/commercial-source`);assert.equal(original.status(),200,await original.text());const originalSource=(await original.json()).data;
-  const page=await context.newPage();const pageErrors=[];page.on('pageerror',error=>pageErrors.push(error.message));page.on('dialog',dialog=>dialog.accept());page.setDefaultTimeout(15000);await page.goto(base);await page.getByRole('button',{name:'Booking changes',exact:true}).click();
+  const page=await context.newPage();observedPage=page;page.on('response',response=>{const path=new URL(response.url()).pathname;if(path.startsWith('/api/booking'))observedResponses.push({path,status:response.status()});});const pageErrors=[];page.on('pageerror',error=>pageErrors.push(error.message));page.on('dialog',dialog=>dialog.accept());page.setDefaultTimeout(15000);await page.goto(base);await page.getByRole('button',{name:'Booking changes',exact:true}).click();
   const panel=page.locator('section[aria-labelledby="booking-disruption-heading"]');await panel.getByLabel('Booking reference search',{exact:true}).fill(fixture.bookingCode);await panel.getByRole('button',{name:'Search',exact:true}).click();await panel.getByLabel('Booking',{exact:true}).selectOption(fixture.bookingId);
   const date=panel.locator('.booking-date-change');await date.getByRole('button',{name:'Open date-change review',exact:true}).click();
   const capability=await context.request.get(base+'/api'+path);assert.equal(capability.status(),200);assert.equal((await capability.json()).data.canPrepareAmendment,true,'preview server is not serving the226 capability');
@@ -91,8 +91,20 @@ for(const [index,engine] of [chromium,firefox].entries()){
   // Use real authenticated commands to populate a second immutable history page.
   for(let h=0;h<21;h++){const view=await recipientState(),choice=view.contacts.find(c=>c.contactId===recipientContact.contactId);const response=await context.request.post(base+'/api/booking-offers/'+offerId+'/amendment-recipient-authorizations',{headers:{...headers,'idempotency-key':'history-page-'+randomUUID()},data:{contactId:choice.contactId,selectionFingerprint:choice.selectionFingerprint,authorizationConfirmed:true}});assert.equal(response.status(),201,await response.text());}
   await refreshHistory();await history.locator('li').nth(19).waitFor();assert.equal(await history.locator('li').count(),20);await history.getByRole('button',{name:'Load older records',exact:true}).click();await history.locator('li').nth(22).waitFor();assert.equal(await history.locator('li').count(),23);
+  // A commercial denial clears the editor temporarily while its independent
+  // canonical draft authority is rechecked. Observe that fresh response before
+  // attempting Close; detached commercial content is not a recovery barrier.
+  const draftRead='**/api/booking-drafts/'+proposalDraftId;let draftArrived,draftRelease,draftDelivered;
+  const draftReady=new Promise(resolve=>draftArrived=resolve),draftGate=new Promise(resolve=>draftRelease=resolve),draftDone=new Promise(resolve=>draftDelivered=resolve);
+  const bounded=async promise=>{let timer;try{return await Promise.race([promise,new Promise((_,reject)=>timer=setTimeout(()=>reject(Error('Canonical draft recovery was not observed')),15000))]);}finally{clearTimeout(timer);}};
+  await page.route(draftRead,async route=>{const response=await route.fetch();assert.equal(response.status(),200);const data=(await response.json()).data;assert.equal(data.draftId,proposalDraftId);assert.equal(data.currentRevision.revisionNumber,2);draftArrived();await draftGate;try{await route.fulfill({response});}finally{draftDelivered();}},{times:1});
   await page.route(historyRead,route=>route.fulfill({status:403,contentType:'application/problem+json',body:JSON.stringify({status:403,code:'FORBIDDEN',title:'Denied',message:'Access denied'})}));
-  await refreshHistory();await review.waitFor({state:'detached'});assert.equal(await history.count(),0);assert.equal(await pricing.count(),0);await page.unroute(historyRead);
+  try{
+   const deniedHistory=page.waitForResponse(response=>new URL(response.url()).pathname===`/api/booking-offers/${offerId}/amendment-recipient-history`&&response.status()===403);
+   await refreshHistory();assert.equal((await deniedHistory).status(),403);await bounded(draftReady);await review.waitFor({state:'detached'});assert.equal(await history.count(),0);assert.equal(await pricing.count(),0);assert.equal(await editor.count(),0);
+   await assert.rejects(editor.getByRole('button',{name:'Close',exact:true}).waitFor({timeout:200}),error=>error.name==='TimeoutError','A held canonical proof must not expose an old editor');
+   draftRelease();await bounded(draftDone);await editor.getByRole('button',{name:'Save as revision 3',exact:true}).waitFor();assert.equal(await history.count(),0);assert.equal(await pricing.count(),0);assert.equal((await readDraft()).currentRevision.revisionNumber,2);
+  }finally{draftRelease();await page.unroute(draftRead);await page.unroute(historyRead);}
   await editor.getByRole('button',{name:'Close',exact:true}).click();await editor.waitFor({state:'detached'});await section.getByRole('button',{name:'Open proposal draft',exact:true}).click();await review.getByText(checkedText,{exact:true}).waitFor();await recipient.getByRole('button',{name:'Review booking contacts',exact:true}).click();await recipient.getByLabel('Booking contact',{exact:true}).waitFor();
   await recipient.getByRole('button',{name:'Withdraw recorded authorization',exact:true}).click();await recipient.getByText('The recorded authorization was withdrawn.',{exact:true}).waitFor();
   await recipient.getByLabel('Booking contact',{exact:true}).selectOption(recipientContact.contactId);await attestation.check();await recipient.getByRole('button',{name:'Record authorization',exact:true}).click();await recipient.getByText('Authorization recorded for this proposal and contact.',{exact:true}).waitFor();
@@ -219,5 +231,5 @@ for(const [index,engine] of [chromium,firefox].entries()){
   await page.getByRole('button',{name:'Promjene rezervacija',exact:true}).click();await panel.getByLabel('Pretraga oznake rezervacije',{exact:true}).fill(fixture.bookingCode);await panel.getByRole('button',{name:'Pretraži',exact:true}).click();await panel.getByLabel('Rezervacija',{exact:true}).selectOption(fixture.bookingId);await date.getByRole('button',{name:'Otvori pregled promjene termina',exact:true}).click();
   await date.getByRole('heading',{name:'Evidentirani zahtjevi za promjenu termina',exact:true}).waitFor();assert.equal(await date.getByRole('button',{name:'Pregledaj prijedlog izmjene',exact:true}).count(),0);assert.ok(await date.getByRole('button',{name:'Pročitaj zahtjev i privatno obrazloženje',exact:true}).count()>0);
   assert.deepEqual(pageErrors,[]);await context.close();console.log(`PASS ${engine.name()} amendment staff: review without write, exact lost-reply retry, canonical revision/reopen and named internal pricing/discovery, recorded/proposed review with exact decimals, unknown/currency/stale cues, explicit recipient attestation/withdrawal with no default choice, encrypted contact display, same-key lost-reply retry, stale/denied/late cleanup and later-revision invalidation; date-only capacity/unsupported/late cleanup and exact server/customer context with stale/mismatched cleanup, explicit prepared-price replacement with retained history/consent reset and source denial/late cleanup, original source retained, no ordinary offer controls, Bosnian mobile dates, denied-proof cleanup, late-reply fencing and booking-only affordances`);
- }finally{await browser.close();}
+ }catch(error){if(observedPage)console.error('Synthetic amendment failure diagnostics',JSON.stringify({engine:engine.name(),text:(await observedPage.locator('body').innerText().catch(()=>'')).slice(0,16000),responses:observedResponses.slice(-30)}));throw error;}finally{await browser.close();}
 }
