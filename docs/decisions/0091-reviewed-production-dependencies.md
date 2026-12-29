@@ -1,6 +1,6 @@
 # ADR0091 — Reviewed dependencies over canonical production windows
 
-Status: bounded engineering direction selected under the owner's authorization to choose recommended approaches; implemented locally after fully verified PR345; local complete workflow and regression verification passed; exact-head and actual post-merge integration pending. Published SQL1–273 is frozen. No preview, PAC, deployment or whole110/EPW-M2 acceptance.
+Status: bounded engineering direction selected under the owner's recommended-choice authorization; implemented and verified in PR346 after all required exact-head and actual post-merge gates. Published SQL1–274 is frozen. PROJECT_STATE/archive own exact integration receipts. No preview, PAC, deployment or whole110/EPW-M2 acceptance.
 
 Sources: EPW-01–03, EPW-M2 and EPW-AC-05–06 in the approved [planning workflow design](../implementation-design/v0.3/EVENT_PLANNING_PRODUCTION_AND_OPERATIONAL_WORKFLOWS_DESIGN_v1.0.md), [ADR0090](0090-reviewed-production-timetables.md), canonical checklist SQL271 and published timetable SQL273. This continues the existing #110 production/dependency sequence; it does not introduce another task aggregate or cockpit.
 

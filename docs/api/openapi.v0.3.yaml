@@ -16693,6 +16693,220 @@ paths:
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
+  /organizations/{organizationId}/events/{eventId}/run-sheet:
+    get:
+      tags:
+      - Event Responsibilities
+      operationId: readRunSheet
+      summary: Read private internal run sheet and actuals
+      description: ADR0092. Private internal cues over exact published canonical task windows; current actual-session
+        event.manage plus task.assign. Separate explicit save/review/publication and attributed start/hold/resume/complete/skip.
+        Stable event/task actual streams survive publication changes. No automatic clock action, task execution, event/session
+        lifecycle change, public programme or permission grant. Original receipt recovery retains history under current
+        authority; fresh effects require current sources/publication and final post-cache checks. Strict512KiB command
+        body.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: version
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Current authorized private projection or original immutable receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/RunSheetContext'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /organizations/{organizationId}/events/{eventId}/run-sheet/cues/{taskId}/history:
+    get:
+      tags:
+      - Event Responsibilities
+      operationId: readCueActualHistory
+      summary: Read attributed private cue actual history
+      description: ADR0092. Private internal cues over exact published canonical task windows; current actual-session
+        event.manage plus task.assign. Separate explicit save/review/publication and attributed start/hold/resume/complete/skip.
+        Stable event/task actual streams survive publication changes. No automatic clock action, task execution, event/session
+        lifecycle change, public programme or permission grant. Original receipt recovery retains history under current
+        authority; fresh effects require current sources/publication and final post-cache checks. Strict512KiB command
+        body.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: taskId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Current authorized private projection or original immutable receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CueActualHistory'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /organizations/{organizationId}/events/{eventId}/run-sheet/commands:
+    post:
+      tags:
+      - Event Responsibilities
+      operationId: executeRunSheet
+      summary: Explicitly record run sheet revision or separate cue actual
+      description: ADR0092. Private internal cues over exact published canonical task windows; current actual-session
+        event.manage plus task.assign. Separate explicit save/review/publication and attributed start/hold/resume/complete/skip.
+        Stable event/task actual streams survive publication changes. No automatic clock action, task execution, event/session
+        lifecycle change, public programme or permission grant. Original receipt recovery retains history under current
+        authority; fresh effects require current sources/publication and final post-cache checks. Strict512KiB command
+        body.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunSheetCommand'
+      responses:
+        '200':
+          description: Current authorized private projection or original immutable receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductionCueReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
 components:
   securitySchemes:
     StaffSession:
@@ -16998,6 +17212,619 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    ProductionCue:
+      type: object
+      required:
+      - taskId
+      - sessionId
+      - kind
+      - instruction
+      additionalProperties: false
+      properties:
+        taskId:
+          type: string
+          format: uuid
+        sessionId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        kind:
+          type: string
+          enum:
+          - rehearsal
+          - briefing
+          - transition
+          - break
+          - technical_setup
+          - teardown
+        instruction:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          pattern: ^[^\u0000-\u001f\u007f]+$
+    RunSheetSource:
+      type: object
+      required:
+      - timetableVersion
+      - timetableFingerprint
+      - source
+      - windows
+      additionalProperties: false
+      properties:
+        timetableVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        timetableFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        source:
+          $ref: '#/components/schemas/TimetableSource'
+        windows:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimetableWindow'
+          maxItems: 200
+    RunSheetReceipt:
+      type: object
+      required:
+      - commandId
+      - eventId
+      - version
+      - stage
+      - recordedAt
+      - recordedByName
+      - sourceFingerprint
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        stage:
+          type: string
+          enum:
+          - draft
+          - reviewed
+          - published
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+    CueActualReceipt:
+      type: object
+      required:
+      - commandId
+      - eventId
+      - taskId
+      - revision
+      - publicationVersion
+      - status
+      - startedAt
+      - recordedAt
+      - recordedByName
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        taskId:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        publicationVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        status:
+          type: string
+          enum:
+          - started
+          - held
+          - completed
+          - skipped
+        startedAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+    ProductionCueReceipt:
+      oneOf:
+      - $ref: '#/components/schemas/RunSheetReceipt'
+      - $ref: '#/components/schemas/CueActualReceipt'
+    RunSheetRevision:
+      type: object
+      required:
+      - version
+      - stage
+      - timetableVersion
+      - cues
+      - source
+      - sourceFingerprint
+      - recordedAt
+      - recordedByName
+      - reason
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        stage:
+          type: string
+          enum:
+          - draft
+          - reviewed
+          - published
+        timetableVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        cues:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductionCue'
+          maxItems: 200
+        source:
+          $ref: '#/components/schemas/RunSheetSource'
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]+$
+    RunSheetHistory:
+      type: object
+      required:
+      - version
+      - stage
+      - recordedAt
+      - recordedByName
+      - reason
+      - superseded
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        stage:
+          type: string
+          enum:
+          - draft
+          - reviewed
+          - published
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]+$
+        superseded:
+          type: boolean
+    RunSheetContext:
+      oneOf:
+      - type: object
+        required:
+        - canManage
+        additionalProperties: false
+        properties:
+          canManage:
+            type: boolean
+            const: false
+      - type: object
+        required:
+        - canManage
+        - headVersion
+        - publishedVersion
+        - eventStatus
+        - currentTimetable
+        - currentSourceValid
+        - revision
+        - sourceChanged
+        - actuals
+        - history
+        - historyNextOffset
+        - asOf
+        additionalProperties: false
+        properties:
+          canManage:
+            type: boolean
+            const: true
+          headVersion:
+            type: integer
+            minimum: 0
+            maximum: 999999999
+          publishedVersion:
+            anyOf:
+            - type: integer
+              minimum: 1
+              maximum: 999999999
+            - type: 'null'
+          eventStatus:
+            type: string
+          currentTimetable:
+            anyOf:
+            - $ref: '#/components/schemas/RunSheetSource'
+            - type: 'null'
+          currentSourceValid:
+            type: boolean
+          revision:
+            anyOf:
+            - $ref: '#/components/schemas/RunSheetRevision'
+            - type: 'null'
+          sourceChanged:
+            type: boolean
+          actuals:
+            type: array
+            items:
+              $ref: '#/components/schemas/CueActualReceipt'
+            maxItems: 200
+          history:
+            type: array
+            items:
+              $ref: '#/components/schemas/RunSheetHistory'
+            maxItems: 50
+          historyNextOffset:
+            anyOf:
+            - type: integer
+              minimum: 0
+              maximum: 999999998
+            - type: 'null'
+          asOf:
+            type: string
+            format: date-time
+    CueActualHistory:
+      type: object
+      required:
+      - taskId
+      - history
+      - nextOffset
+      additionalProperties: false
+      properties:
+        taskId:
+          type: string
+          format: uuid
+        history:
+          type: array
+          items:
+            type: object
+            required:
+            - receipt
+            - action
+            - reason
+            additionalProperties: false
+            properties:
+              receipt:
+                $ref: '#/components/schemas/CueActualReceipt'
+              action:
+                type: string
+                enum:
+                - start
+                - hold
+                - complete
+                - skip
+              reason:
+                type: string
+                minLength: 2
+                maxLength: 2000
+                pattern: ^[^\u0000-\u001f\u007f]+$
+          maxItems: 50
+        nextOffset:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 999999998
+          - type: 'null'
+    RunSheetSaveCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: save
+        input:
+          type: object
+          required:
+          - reason
+          - expectedVersion
+          - timetableVersion
+          - cues
+          additionalProperties: false
+          properties:
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]+$
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            timetableVersion:
+              type: integer
+              minimum: 1
+              maximum: 999999999
+            cues:
+              type: array
+              items:
+                $ref: '#/components/schemas/ProductionCue'
+              maxItems: 200
+    RunSheetReviewCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: review
+        input:
+          type: object
+          required:
+          - reason
+          - expectedVersion
+          - sourceFingerprint
+          additionalProperties: false
+          properties:
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]+$
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            sourceFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+    RunSheetPublishCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: publish
+        input:
+          type: object
+          required:
+          - reason
+          - expectedVersion
+          - sourceFingerprint
+          additionalProperties: false
+          properties:
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]+$
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            sourceFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+    RunSheetStartCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: start
+        input:
+          type: object
+          required:
+          - reason
+          - publicationVersion
+          - taskId
+          - expectedActualRevision
+          additionalProperties: false
+          properties:
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]+$
+            publicationVersion:
+              type: integer
+              minimum: 1
+              maximum: 999999999
+            taskId:
+              type: string
+              format: uuid
+            expectedActualRevision:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+    RunSheetHoldCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: hold
+        input:
+          type: object
+          required:
+          - reason
+          - publicationVersion
+          - taskId
+          - expectedActualRevision
+          additionalProperties: false
+          properties:
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]+$
+            publicationVersion:
+              type: integer
+              minimum: 1
+              maximum: 999999999
+            taskId:
+              type: string
+              format: uuid
+            expectedActualRevision:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+    RunSheetCompleteCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: complete
+        input:
+          type: object
+          required:
+          - reason
+          - publicationVersion
+          - taskId
+          - expectedActualRevision
+          additionalProperties: false
+          properties:
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]+$
+            publicationVersion:
+              type: integer
+              minimum: 1
+              maximum: 999999999
+            taskId:
+              type: string
+              format: uuid
+            expectedActualRevision:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+    RunSheetSkipCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: skip
+        input:
+          type: object
+          required:
+          - reason
+          - publicationVersion
+          - taskId
+          - expectedActualRevision
+          additionalProperties: false
+          properties:
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]+$
+            publicationVersion:
+              type: integer
+              minimum: 1
+              maximum: 999999999
+            taskId:
+              type: string
+              format: uuid
+            expectedActualRevision:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+    RunSheetCommand:
+      oneOf:
+      - $ref: '#/components/schemas/RunSheetSaveCommand'
+      - $ref: '#/components/schemas/RunSheetReviewCommand'
+      - $ref: '#/components/schemas/RunSheetPublishCommand'
+      - $ref: '#/components/schemas/RunSheetStartCommand'
+      - $ref: '#/components/schemas/RunSheetHoldCommand'
+      - $ref: '#/components/schemas/RunSheetCompleteCommand'
+      - $ref: '#/components/schemas/RunSheetSkipCommand'
+      discriminator:
+        propertyName: action
     ProductionDependencyLink:
       type: object
       required:
