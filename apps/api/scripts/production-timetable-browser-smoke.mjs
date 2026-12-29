@@ -1,3 +1,4 @@
+import {waitForBrowserResponse} from './browser-response-wait.mjs';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {chromium,firefox} from 'playwright';
@@ -64,7 +65,7 @@ for(const [index,engine]of [chromium,firefox].entries()){
   observedPage=page;await page.setViewportSize({width:390,height:844});const localeSaved=page.waitForResponse(r=>r.url().endsWith('/api/me/preferences')&&r.request().method()==='PATCH'&&r.status()===200);await page.locator('.locale-picker select').selectOption('bs-BA');await localeSaved;await page.reload();assert.equal(await page.locator('.locale-picker select').inputValue(),'bs-BA');
   await page.getByRole('button',{name:'Zadaci',exact:true}).click();await panel.getByLabel('Događaj',{exact:true}).selectOption(f.eventId);await settled(panel);await settled(timetable);await timetable.getByRole('button',{name:'Vremenski prikaz',exact:true}).click();await timetable.locator('[data-timetable-timeline]').getByText('01.01.2032 09:00 — 01.01.2032 09:20',{exact:true}).waitFor();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Bosnian390 timetable overflow');if(process.env.EVENTOR_REVIEW_CAPTURE_DIR)await page.screenshot({path:process.env.EVENTOR_REVIEW_CAPTURE_DIR+'/timetable-'+engine.name()+'.png',fullPage:true});
-  console.log('TIMETABLE_FIXTURE_REVOKE '+index);await page.waitForFunction(async path=>{const r=await fetch(path);return r.ok&&(await r.json()).data.canManage===false;},root+'/timetable');await timetable.getByRole('button',{name:'Osvježi satnicu',exact:true}).click();await page.waitForFunction(()=>!document.querySelector('[data-timetable]'));
+  console.log('TIMETABLE_FIXTURE_REVOKE '+index);await waitForBrowserResponse(page,root+'/timetable',async r=>r.ok()&&(await r.json()).data.canManage===false);await timetable.getByRole('button',{name:'Osvježi satnicu',exact:true}).click();await page.waitForFunction(()=>!document.querySelector('[data-timetable]'));
   assert.deepEqual(errors,[]);console.log('PASS '+engine.name()+' built timetable draft/review/publication, lost committed reply/exact retry, minimal assigned staff windows and actual work, new supersession/history, native guard, real late200 after logout, Bosnian390/date/refresh and current source revocation erasure');
  }catch(e){if(observedPage&&!observedPage.isClosed()){if(process.env.EVENTOR_REVIEW_CAPTURE_DIR)await observedPage.screenshot({path:process.env.EVENTOR_REVIEW_CAPTURE_DIR+'/timetable-failure-'+engine.name()+'.png',fullPage:true});console.error('Synthetic timetable browser failure state:',(await observedPage.locator('body').innerText()).slice(0,10000));}throw e;}
  finally{for(const c of contexts)await c.close();await browser.close();}

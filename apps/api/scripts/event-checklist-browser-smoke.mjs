@@ -1,3 +1,4 @@
+import {waitForBrowserResponse} from './browser-response-wait.mjs';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {chromium,firefox} from 'playwright';
@@ -58,7 +59,7 @@ for(const [index,engine]of [chromium,firefox].entries()){
   // A date in the task list alone does not prove the detail read completed.
   // Fixed synthetic control marker; no application endpoint grants/revokes.
   console.log('CHECKLIST_FIXTURE_REVOKE '+index);
-  await page.waitForFunction(async({org,eventId})=>(await fetch(`/api/organizations/${org}/events/${eventId}/checklist`)).status===403,{org:f.org,eventId:f.eventId});
+  await waitForBrowserResponse(page,`/api/organizations/${f.org}/events/${f.eventId}/checklist`,response=>response.status()===403);
   await panel.getByRole('button',{name:'Osvježi',exact:true}).click();await panel.getByRole('alert').filter({hasText:'Pristup je promijenjen.'}).waitFor();assert.ok(!(await panel.innerText()).includes(label),'Revoked coordinator retained private tasks');
   assert.deepEqual(errors,[]);
   console.log('PASS '+engine.name()+' complete built ordinary checklist: no guest setup, separate coordinator/performer, actual lost-response retry, acknowledgement/progress/block/resume/reassignment-reset/replacement completion, private epoch history, reasoned cancellation, independent resume, unchanged event lifecycle, Bosnian390/date/refresh, actual authority erasure and delivered late200 after logout');

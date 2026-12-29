@@ -1,3 +1,4 @@
+import {waitForBrowserResponse} from './browser-response-wait.mjs';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {chromium,firefox} from 'playwright';
@@ -90,8 +91,9 @@ for(const [index,engine]of [chromium,firefox].entries()){
   observedPage=page;await page.setViewportSize({width:390,height:844});const localeSaved=page.waitForResponse(r=>r.url().endsWith('/api/me/preferences')&&r.request().method()==='PATCH'&&r.status()===200);await page.locator('.locale-picker select').selectOption('bs-BA');await localeSaved;
   await page.reload();assert.equal(await page.locator('.locale-picker select').inputValue(),'bs-BA');await page.getByRole('button',{name:'Zadaci',exact:true}).click();await panel.getByLabel('Događaj',{exact:true}).selectOption(f.eventId);await panel.getByRole('button',{name:label,exact:true}).click();await access.getByRole('heading',{name:'Pristup samo ovom zadatku',exact:true}).waitFor();await settled(access);await access.locator('li').filter({hasText:f.actors.performer.name}).filter({hasText:'01.01.2031 10:00'}).waitFor();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Bosnian390 task-access overflow');
   if(process.env.EVENTOR_REVIEW_CAPTURE_DIR){await page.screenshot({path:process.env.EVENTOR_REVIEW_CAPTURE_DIR+'/task-access-'+engine.name()+'.png',fullPage:true});await page.screenshot({path:process.env.EVENTOR_REVIEW_CAPTURE_DIR+'/task-access-'+engine.name()+'-viewport.png'});}
+  let falseResponses=0;await assert.rejects(waitForBrowserResponse(page,accessUrl,async()=>{falseResponses++;return false;},{timeout:300}),e=>e.name==='TimeoutError'||e.message.includes('wait budget'));assert.ok(falseResponses>0,'The asynchronous-false negative control never observed a real response');
   console.log('TASK_ACCESS_FIXTURE_REVOKE '+index);
-  await page.waitForFunction(async path=>{const r=await fetch(path);return r.ok&&(await r.json()).data.canManage===false;},accessUrl);
+  await waitForBrowserResponse(page,accessUrl,async r=>r.ok()&&(await r.json()).data.canManage===false);
   await access.getByRole('button',{name:'Osvježi pristup',exact:true}).click();await page.waitForFunction(()=>!document.querySelector('[data-task-access]'));
   assert.deepEqual(errors,[]);
   console.log('PASS '+engine.name()+' complete built reviewed task-only grant/lost committed reply/exact retry, separate assignment and actual colleague work, revoke erasure, independent replacement source preserved through completion, immutable history, actual native leave guard on separate page, late200 after logout, Bosnian390/date/refresh and actual issuer revocation hides private controls');
