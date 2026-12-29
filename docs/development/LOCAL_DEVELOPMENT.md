@@ -476,3 +476,10 @@ After selecting valid native/CI connections and building API/staff assets, run n
 ### Independent tasks during CI waits
 
 The owner authorizes small independent tasks in separate worktrees during CI waits. Follow [the worktree isolation and integration procedure](CI_WAIT_WORKTREES.md): preserve the active tested checkout and all verification gates, isolate artifacts/databases/ports, checkpoint side work when the terminal watcher wakes the chat, and bring completed work onto the next fully verified baseline before its own integration. Keep roadmap order and concise outcome-only updates.
+
+
+### Owned internal task-readiness verification (candidate278)
+
+After loading the documented native development environment and building API/staff artifacts, run `node apps/api/scripts/readiness-isolated.mjs --synthetic-only --browser`. The runner creates a random owned disposable database, rewrites every connection while retaining socket parameters, migrates through277, seeds actual ordinary/delegated/independent-review/external originals, checks all original rows/objects/ACL/RLS, then applies only additive278. Cleanup drops only that owned database and stops the temporary4173 preview. Never point the migration command at the retained donor.
+
+The suite covers current canonical task completion, explicit named verification/rejection/correction, source/assignment epochs,200 active checks and paged history, actual contention and natural authority/validity expiry, deferred effects and completed-cache rollback, authenticated strict HTTP and both built browsers. `--http` includes domain/contention/cache tests without browsers; `--browser-only` is an explicitly focused mode that skips domain tests and grants no full-suite credit. Capture synthetic EN/BS review images by passing an existing ignored `.eventor-dev/captures/` subdirectory as `EVENTOR_REVIEW_CAPTURE_DIR`. The separate ordinary checklist, access, timetable, dependencies, cues, staffing and resource suites remain required regressions for this integration. No whole EPW-M3/M4, external clearance, automatic owning-action gate or preview activation follows from a passing bounded suite.

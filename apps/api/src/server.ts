@@ -1,3 +1,4 @@
+import {registerReadinessRoutes} from './readiness-routes.js';
 import {registerProductionResourcesRoutes} from './production-resources-routes.js';
 import {registerInternalStaffingRoutes} from './internal-staffing-routes.js';
 import {registerProductionCueRoutes} from './production-cues-routes.js';
@@ -1309,6 +1310,8 @@ function databaseError(error: unknown): ApiError {
     case "P2671": return new ApiError(409,"EVENT_PLAN_CHANGED","This planning context changed. Reload and review it again.");
     case "P2672": return new ApiError(409,"EVENT_PLAN_COMMAND_REUSED","This planning command records different choices. Retry its original submission.");
     case "P2681": return new ApiError(409,"MANUAL_ALLOCATION_CHANGED","This allocation context changed. Reload, save and review it again.");
+    case "P2781": return new ApiError(409,"READINESS_CHANGED","Refresh and review the current task, check and submission.");
+    case "P2782": return new ApiError(409,"READINESS_HISTORY_UNAVAILABLE","This readiness history needs a supported correction.");
     case "P2771": return new ApiError(409,"RESOURCE_PLAN_CHANGED","Refresh and review the current resource sources, coverage and quantities.");
     case "P2772": return new ApiError(409,"RESOURCE_PLAN_HISTORY_UNAVAILABLE","This resource plan needs a supported history correction.");
     case "P2761": return new ApiError(409,"STAFFING_CHANGED","Refresh and review the current staffing proposal, qualification and sources.");
@@ -1579,6 +1582,9 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
     }
     if (typeof error === "object" && error !== null && "validation" in error && Boolean((error as { validation?: unknown }).validation)) {
       return reply.code(400).send(safeProblem(request.id, 400, "INVALID_REQUEST", "The request does not match the API contract."));
+    }
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "FST_ERR_CTP_BODY_TOO_LARGE") {
+      return reply.code(413).send(safeProblem(request.id, 413, "PAYLOAD_TOO_LARGE", "The request body exceeds the permitted size."));
     }
     request.log.error({ err: error }, "Unhandled API error");
     return reply.code(500).send(safeProblem(request.id, 500, "INTERNAL_ERROR", "An unexpected error occurred."));
@@ -9593,6 +9599,7 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
   registerEventChecklistRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
   registerTaskAccessRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
   registerProductionTimetableRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
+  registerReadinessRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
   registerProductionResourcesRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
   registerInternalStaffingRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
   registerProductionCueRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
