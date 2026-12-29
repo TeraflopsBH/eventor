@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import {randomBytes,randomUUID} from 'node:crypto';
+import pg from 'pg';
+import {buildApi} from '../dist/src/server.js';
+import {PostgresStaffSessionAuth} from '../dist/src/session-auth.js';
+import {createResourcePlanningFixture} from './production-resources-source-smoke.mjs';
+import {resourceEffects} from './production-resources-fixture.mjs';
+export async function verifyResourceHttp(owner,env,{browser=false,browserOnly=false}={}){
+ const f=await createResourcePlanningFixture(owner),runtime=new pg.Pool({connectionString:env.RUNTIME_URL,options:'-c TimeZone=Pacific/Honolulu'}),authPool=new pg.Pool({connectionString:env.AUTH_URL});
+ const origin='http://localhost:4173',sessions=new Map(),auth=new PostgresStaffSessionAuth(authPool,{allowedOrigins:[origin],fingerprintKey:randomBytes(32)});
+ const app=buildApi({pool:runtime,privateFieldEncryptionKey:randomBytes(32),authenticateStaff:r=>auth.authenticateStaff(r),verifyMutationOrigin:(r,p)=>auth.verifyMutationOrigin(r,p),verifyLoginOrigin:r=>auth.verifyLoginOrigin(r),
+  createStaffSession:async(r,b)=>{const value=await auth.createStaffSession(r,b);if(value.principal)sessions.set(value.principal.membershipId,value.principal.sessionId);return value;},getCurrentPrincipal:p=>auth.getCurrentPrincipal(p),revokeStaffSession:p=>auth.revokeStaffSession(p),updateUserLocale:(p,l)=>auth.updateUserLocale(p,l),switchStaffOrganization:(r,p,o)=>auth.switchStaffOrganization(r,p,o)});
+ try{
+  const base=await app.listen({host:'127.0.0.1',port:0});
+  if(browserOnly){assert.equal(browser,true);const {verifyResourceBrowsers}=await import('./production-resources-browser-runner.mjs');await verifyResourceBrowsers(base,owner,env);return;}
+  const login=await fetch(base+'/auth/session',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({email:f.email,password:f.password,organizationId:f.org})});assert.equal(login.status,200);const csrf=(await login.json()).data.csrfToken,cookie=login.headers.getSetCookie().map(v=>v.split(';')[0]).join('; ');assert.ok(sessions.get(f.actor));
+  const staff=async(path,method='GET',body,key=randomUUID(),withCsrf=true)=>{const headers={origin,cookie,'idempotency-key':key};if(withCsrf)headers['x-csrf-token']=csrf;if(body!==undefined)headers['content-type']='application/json';const r=await fetch(base+path,{method,headers,...(body===undefined?{}:{body:JSON.stringify(body)})});return{status:r.status,body:r.status===204?null:await r.json(),cache:r.headers.get('cache-control')};};
+  const path=`/organizations/${f.org}/events/${f.event.eventId}/resource-plan`,reason='Synthetic explicit HTTP resources',selected=f.source.reservations[0];
+  const line={lineId:randomUUID(),taskId:f.task,reservationId:selected.reservationId,quantity:selected.quantity,startsAt:f.interval.starts,endsAt:f.interval.ends},input={expectedVersion:0,bookingId:f.booking.booking,timetableVersion:3,lines:[line],reason},save={commandId:randomUUID(),action:'save',input};
+  const before=await resourceEffects(owner,f.org);
+  for(const value of [{...save,actorMembershipId:f.actor},{...save,input:{...input,expectedVersion:'0'}},{...save,input:{...input,lines:[{...line,quantity:'1'}]}},{...save,input:{...input,lines:[{...line,booked:true}]}}])assert.equal((await staff(path+'/commands','POST',value)).status,400);
+  assert.equal((await staff(path+'/commands','POST',save,randomUUID(),false)).status,403);assert.equal((await staff(path+'?actorMembershipId='+f.actor)).status,400);
+  const unavailable=await staff(path+'/preview','POST',{expectedVersion:0,bookingId:f.booking.booking,timetableVersion:3,lines:[{...line,quantity:selected.quantity+1}]});assert.equal(unavailable.status,200);assert.equal(unavailable.body.data.analysis.feasible,false);assert.deepEqual(await resourceEffects(owner,f.org),before,'Read/strict refusal/preview left domain effects');
+  const key=randomUUID(),saved=await staff(path+'/commands','POST',save,key);assert.equal(saved.status,200,JSON.stringify(saved));assert.match(saved.cache,/no-store/);assert.deepEqual((await staff(path+'/commands','POST',save,key)).body,saved.body);
+  let state=(await staff(path+'?bookingId='+f.booking.booking)).body.data;assert.equal(state.headVersion,1);assert.equal(state.analysis.feasible,true);assert.ok(!JSON.stringify(state).includes('customerTerms'));assert.ok(!JSON.stringify(state).includes('serialReference'));
+  const command=(action,input,key=randomUUID(),commandId=randomUUID())=>staff(path+'/commands','POST',{commandId,action,input},key);
+  const fp=state.revision.sourceFingerprint;assert.equal((await command('review',{expectedVersion:1,sourceFingerprint:fp,reason})).status,200);assert.equal((await command('publish',{expectedVersion:2,sourceFingerprint:fp,reason})).status,200);
+  await f.owner(()=>owner.query("DELETE FROM eogp.idempotency_records WHERE organization_id=$1 AND principal_id=$2 AND operation_id='event.resource_plan.save' AND idempotency_key=$3",[f.org,f.actor,key]));assert.deepEqual((await staff(path+'/commands','POST',save,key)).body,saved.body);assert.equal((await staff(path)).body.data.headVersion,3,'Expired-cache original recovery republished old draft');
+  assert.equal((await staff(path+'/commands','POST',{...save,input:{...input,reason:'Changed exact original meaning'}},key)).status,409);
+  const original=JSON.stringify(saved.body);await f.owner(()=>owner.query("UPDATE eogp.idempotency_records SET response_body='{\"data\":{\"forged\":true}}'::jsonb WHERE organization_id=$1 AND principal_id=$2 AND operation_id='event.resource_plan.save' AND idempotency_key=$3",[f.org,f.actor,key]));assert.equal((await staff(path+'/commands','POST',save,key)).status,409);await f.owner(()=>owner.query("UPDATE eogp.idempotency_records SET response_body=$4::jsonb WHERE organization_id=$1 AND principal_id=$2 AND operation_id='event.resource_plan.save' AND idempotency_key=$3",[f.org,f.actor,key,original]));
+  assert.equal((await command('save',{...input,expectedVersion:3,lines:[]})).status,200);assert.equal((await staff(path)).body.data.activePublishedVersion,3);
+  await f.owner(()=>owner.query("SELECT eogp.end_event_booking_link($1,$2,$3,id) FROM eogp.booking_event_links WHERE organization_id=$1 AND event_id=$2 AND booking_id=$4",[f.org,f.event.eventId,f.actor,f.booking.booking]));state=(await staff(path)).body.data;assert.equal(state.currentSourceValid,false);assert.equal((await command('withdraw',{expectedVersion:4,publicationVersion:3,reason:'Synthetic current source-ended withdrawal'})).status,200);assert.equal((await staff(path)).body.data.activePublishedVersion,null);
+  await f.owner(()=>owner.query('UPDATE eogp.user_role_grants SET revoked_at=clock_timestamp() WHERE organization_id=$1 AND id=$2',[f.org,f.bookingGrant]));const denied=await staff(path);assert.equal(denied.status,403);assert.ok(!JSON.stringify(denied.body).includes(selected.poolName));assert.ok(!JSON.stringify(denied.body).includes('sourceFingerprint'));
+  console.log('PASS real login/CSRF/strict non-UTC resource HTTP, zero-effect preview, explicit source review/publication, empty-draft retention, original/cache-expired recovery/tamper refusal, ended-source withdrawal and independent booking-scope erasure');
+  const {verifyResourceCache}=await import('./production-resources-cache-smoke.mjs');await verifyResourceCache(owner,env,{base,origin,sessions});
+  if(browser){const {verifyResourceBrowsers}=await import('./production-resources-browser-runner.mjs');await verifyResourceBrowsers(base,owner,env);}
+ }finally{await app.close();await runtime.end();await authPool.end();}
+}

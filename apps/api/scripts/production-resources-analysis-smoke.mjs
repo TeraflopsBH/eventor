@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+export async function verifyResourceAnalysis(c){
+ const org=randomUUID(),taskId=randomUUID(),reservationId=randomUUID(),lineId=randomUUID();
+ await c.query('SET ROLE eventor_owner');await c.query("SELECT set_config('app.organization_id',$1,false)",[org]);
+ const instant=(minute,fraction='123456')=>`2032-01-01T09:${String(minute).padStart(2,'0')}:00.${fraction}Z`;
+ const source={timetable:{windows:[{taskId,startsAt:instant(10),endsAt:instant(20)}]},reservations:[{reservationId,quantity:4,startsAt:instant(0),endsAt:instant(50),usable:true}]};
+ const line={lineId,taskId,reservationId,quantity:2,startsAt:instant(5),endsAt:instant(25)};
+ const analyze=async(lines=[line],s=source,external=[]) => (await c.query('SELECT eogp.analyze_resource_plan($1,$2::jsonb,$3::jsonb,$4::jsonb) result',[org,JSON.stringify(s),JSON.stringify(lines),JSON.stringify(external)])).rows[0].result;
+ const diagnostic=(v,code)=>v.diagnostics.some(d=>d.code===code);
+ assert.equal((await analyze()).feasible,true);
+ assert.equal((await analyze([{...line,startsAt:instant(11)}])).feasible,false);assert.ok(diagnostic(await analyze([{...line,startsAt:instant(11)}]),'task_coverage_gap'));
+ assert.ok(diagnostic(await analyze([{...line,startsAt:'2032-01-01T08:59:00.123456Z'}]),'reservation_window_gap'));
+ assert.ok(diagnostic(await analyze([line],{...source,reservations:[{...source.reservations[0],usable:false}]}),'source_unavailable'));
+ assert.ok(diagnostic(await analyze([line,{...line,lineId:randomUUID(),quantity:3}]),'quantity_conflict'));
+ assert.equal((await analyze([line],source,[{...line,lineId:randomUUID(),quantity:4,startsAt:instant(25),endsAt:instant(30)}])).feasible,true,'Adjacent half-open requirements overlap');
+ assert.ok(diagnostic(await analyze([line],source,[{...line,lineId:randomUUID(),quantity:3,startsAt:instant(24),endsAt:instant(30)}]),'quantity_conflict'),'Other event consumption not counted');
+ assert.equal((await analyze([line],source,[{...line,lineId:randomUUID(),quantity:20,startsAt:instant(35),endsAt:instant(40)}])).feasible,true,'Unrelated-time existing conflict blocks this requirement');
+ const milestone={...source,timetable:{windows:[{taskId,startsAt:instant(20),endsAt:instant(20)}]}};
+ assert.equal((await analyze([{...line,endsAt:instant(20)}],milestone)).feasible,false,'Milestone at excluded end is covered');
+ assert.equal((await analyze([{...line,startsAt:instant(20),endsAt:instant(21)}],milestone)).feasible,true);
+ assert.equal((await analyze([],source)).feasible,true);
+ const nonUtc={...line,startsAt:'2032-01-01T10:05:00.123456+01:00'};assert.equal((await analyze([nonUtc])).lines[0].startsAt,'2032-01-01T09:05:00.123456+00:00');
+ for(const lines of [[line,line],[{...line,quantity:'2'}],[{...line,quantity:1.5}],[{...line,quantity:0}],[{...line,startsAt:line.endsAt}],[{...line,reservationId:randomUUID()}],[{...line,taskId:randomUUID()}],[{...line,hiddenGrant:true}],Array.from({length:201},()=>({...line,lineId:randomUUID()}))])await assert.rejects(analyze(lines),e=>e.code==='22023');
+ assert.equal((await analyze([line],source,Array.from({length:10000},()=>({...line,lineId:randomUUID(),quantity:4,startsAt:instant(25),endsAt:instant(30)})))).feasible,true,'Supported10000 external claims changed half-open adjacency');
+ await assert.rejects(analyze([line],source,Array.from({length:10001},()=>line)),e=>e.code==='P2771');
+ const full=Array.from({length:200},()=>({...line,lineId:randomUUID()}));assert.ok(diagnostic(await analyze(full),'quantity_conflict'));
+ for(const role of ['eventor_runtime','eventor_auth','eventor_worker'])for(const signature of ['eogp.validate_resource_plan_lines(jsonb,jsonb)','eogp.analyze_resource_plan(uuid,jsonb,jsonb,jsonb)'])assert.equal((await c.query("SELECT has_function_privilege($1,$2,'EXECUTE') allowed",[role,signature])).rows[0].allowed,false);
+ await c.query('RESET ROLE');console.log('PASS candidate resource analysis: precise coverage/setup/teardown, half-open milestone/adjacency, overlapping candidate/other-event consumption, unrelated-time conflicts excluded, strict200-line bounds and private helpers; no end-to-end workflow credit');
+}

@@ -1,6 +1,6 @@
 # ADR0093 — Internal staffing plans and exact own-shift responses
 
-Status: bounded engineering direction selected under the owner's recommended-choice authorization, after fully verified PR347. Candidate276 is implemented and locally verified; exact-head and actual post-merge integration remain pending. Published SQL1–275 is frozen. No preview, PAC, deployment, public programme or whole110/M2 acceptance.
+Status: bounded engineering direction selected under the owner's recommended-choice authorization, after fully verified PR347. Verified in PR348 after all required exact-head and actual post-merge checks, full-tree comparison and fresh durable receipt. The archive retains the original post failure and unproven Registry timing cause. Published SQL1–276 is frozen. No preview, PAC, deployment, public programme or whole110/M2 acceptance.
 
 Sources: EPW-05/M2/AC-09–10, ADR0088–0092 and existing canonical task assignment, eligibility and published timetable commands. Continue the existing production journey, without another task aggregate, organization directory or operations cockpit.
 
