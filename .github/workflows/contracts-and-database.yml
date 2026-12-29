@@ -468,6 +468,9 @@ jobs:
       - name: Verify internal production cues, populated preservation, separate actuals, final rollback and both browsers
         run: node apps/api/scripts/production-cues-isolated.mjs --synthetic-only --browser
 
+      - name: Verify internal staffing coverage, populated preservation, exact own consent, final qualification rollback and both browsers
+        run: node apps/api/scripts/internal-staffing-isolated.mjs --synthetic-only --browser
+
       - name: Start the built staff web preview for guest browser acceptance
         working-directory: apps/staff-web
         run: |

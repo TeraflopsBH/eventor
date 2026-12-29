@@ -54,6 +54,8 @@ try{
   for(const role of ['eventor_runtime','eventor_auth','eventor_worker'])for(const privilege of ['SELECT','INSERT','UPDATE','DELETE'])assert.equal((await owner.query("SELECT has_table_privilege($1,$2,$3) OR CASE WHEN $3='DELETE' THEN false ELSE has_any_column_privilege($1,$2,$3) END allowed",[role,'eogp.'+table,privilege])).rows[0].allowed,false);
  }
  console.log('PASS populated274 original rows/receipts/ledger/columns/owners/ACL/RLS/policies/routines/indexes/constraints/triggers unchanged; exactly2 private forced-RLS tables/5 indexes/5 triggers/10 routines/4 runtime entries, no role grants/backfill');
+ for(const later of(await readdir('database/migrations')).filter(f=>/^\d{6}_.*\.sql$/.test(f)&&f.slice(0,6)>'000275').sort())await symlink(process.cwd()+'/database/migrations/'+later,folder+'/'+later);
+ await migrate();console.log('PASS exact275 preservation precedes owned current migration tail for current API/browser regression');
  const focused=process.argv.includes('--browser-only');
  if(!focused){await verifyProductionCuesDomain(owner);await verifyProductionCueContention(owner,env);await verifyProductionCueEnvelope(owner);}
  if(focused||process.argv.includes('--http')||process.argv.includes('--browser')){const {verifyProductionCueHttp}=await import('./production-cues-http-smoke.mjs');await verifyProductionCueHttp(owner,env,{browser:focused||process.argv.includes('--browser'),browserOnly:focused});}
