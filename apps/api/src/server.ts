@@ -1,3 +1,4 @@
+import {registerInternalStaffingRoutes} from './internal-staffing-routes.js';
 import {registerProductionCueRoutes} from './production-cues-routes.js';
 import {registerProductionDependencyRoutes} from './production-dependencies-routes.js';
 import {registerProductionTimetableRoutes} from './production-timetable-routes.js';
@@ -1307,6 +1308,8 @@ function databaseError(error: unknown): ApiError {
     case "P2671": return new ApiError(409,"EVENT_PLAN_CHANGED","This planning context changed. Reload and review it again.");
     case "P2672": return new ApiError(409,"EVENT_PLAN_COMMAND_REUSED","This planning command records different choices. Retry its original submission.");
     case "P2681": return new ApiError(409,"MANUAL_ALLOCATION_CHANGED","This allocation context changed. Reload, save and review it again.");
+    case "P2761": return new ApiError(409,"STAFFING_CHANGED","Refresh and review the current staffing proposal, qualification and sources.");
+    case "P2762": return new ApiError(409,"STAFFING_HISTORY_UNAVAILABLE","This staffing history needs a supported correction.");
     case "P2751": return new ApiError(409,"RUN_SHEET_CHANGED","Refresh and review the exact current run sheet and sources.");
     case "P2752": return new ApiError(409,"RUN_SHEET_HISTORY_UNAVAILABLE","This run sheet needs a supported history correction.");
     case "P2741": return new ApiError(409,"PRODUCTION_PLAN_CHANGED","Use a current feasible graph-aware draft and review the production plan again.");
@@ -9587,6 +9590,7 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
   registerEventChecklistRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
   registerTaskAccessRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
   registerProductionTimetableRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
+  registerInternalStaffingRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
   registerProductionCueRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
   registerProductionDependencyRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
   registerAdmissionMonitorRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),databaseError);

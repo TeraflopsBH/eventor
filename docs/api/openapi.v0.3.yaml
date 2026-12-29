@@ -16907,6 +16907,298 @@ paths:
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
+  /organizations/{organizationId}/events/{eventId}/staffing-plan:
+    get:
+      tags:
+      - Event Responsibilities
+      operationId: readEventStaffing
+      summary: Read private staffing plan and current diagnostics
+      description: ADR0093. Current actual-session event.manage plus task.assign coordinates exact published task/assignee
+        shifts. At most200 positive shift windows and8 disjoint contained breaks per shift; declared tasks require
+        full coverage outside breaks, same-member overlap in this event blocks review/publication. Unplanned timed
+        tasks require explicit exact review acknowledgement. Publication is a proposal, not consent, payroll, attendance,
+        resource reservation, role grant or task/lifecycle execution. Own replies require current task.perform, exact
+        actual assignment/epoch and current publication/source; new publications require new staff responses. Original
+        receipt recovery preserves history under current authority; final source/session/target checks follow waits,
+        deferred effects and completed cache UPDATE. All data private; no public programme. Cross-event calendars,
+        external workers, handover and general mandatory coverage policy remain unsupported.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: version
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Current private staffing projection, zero-effect preview or original receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/StaffingContext'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /organizations/{organizationId}/events/{eventId}/staffing-plan/preview:
+    post:
+      tags:
+      - Event Responsibilities
+      operationId: previewEventStaffing
+      summary: Preview coverage without effects
+      description: ADR0093. Current actual-session event.manage plus task.assign coordinates exact published task/assignee
+        shifts. At most200 positive shift windows and8 disjoint contained breaks per shift; declared tasks require
+        full coverage outside breaks, same-member overlap in this event blocks review/publication. Unplanned timed
+        tasks require explicit exact review acknowledgement. Publication is a proposal, not consent, payroll, attendance,
+        resource reservation, role grant or task/lifecycle execution. Own replies require current task.perform, exact
+        actual assignment/epoch and current publication/source; new publications require new staff responses. Original
+        receipt recovery preserves history under current authority; final source/session/target checks follow waits,
+        deferred effects and completed cache UPDATE. All data private; no public programme. Cross-event calendars,
+        external workers, handover and general mandatory coverage policy remain unsupported. Strict512KiB body.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffingPreviewInput'
+      responses:
+        '200':
+          description: Current private staffing projection, zero-effect preview or original receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/StaffingPreview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /organizations/{organizationId}/events/{eventId}/staffing-plan/commands:
+    post:
+      tags:
+      - Event Responsibilities
+      operationId: executeEventStaffing
+      summary: Explicitly record staffing revision or own response
+      description: ADR0093. Current actual-session event.manage plus task.assign coordinates exact published task/assignee
+        shifts. At most200 positive shift windows and8 disjoint contained breaks per shift; declared tasks require
+        full coverage outside breaks, same-member overlap in this event blocks review/publication. Unplanned timed
+        tasks require explicit exact review acknowledgement. Publication is a proposal, not consent, payroll, attendance,
+        resource reservation, role grant or task/lifecycle execution. Own replies require current task.perform, exact
+        actual assignment/epoch and current publication/source; new publications require new staff responses. Original
+        receipt recovery preserves history under current authority; final source/session/target checks follow waits,
+        deferred effects and completed cache UPDATE. All data private; no public programme. Cross-event calendars,
+        external workers, handover and general mandatory coverage policy remain unsupported. Strict512KiB body.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffingCommand'
+      responses:
+        '200':
+          description: Current private staffing projection, zero-effect preview or original receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/StaffingReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /organizations/{organizationId}/events/{eventId}/checklist/tasks/{taskId}/staffing:
+    get:
+      tags:
+      - Event Responsibilities
+      operationId: readTaskStaffing
+      summary: Read only own published shift and current-epoch response history
+      description: ADR0093. Current actual-session event.manage plus task.assign coordinates exact published task/assignee
+        shifts. At most200 positive shift windows and8 disjoint contained breaks per shift; declared tasks require
+        full coverage outside breaks, same-member overlap in this event blocks review/publication. Unplanned timed
+        tasks require explicit exact review acknowledgement. Publication is a proposal, not consent, payroll, attendance,
+        resource reservation, role grant or task/lifecycle execution. Own replies require current task.perform, exact
+        actual assignment/epoch and current publication/source; new publications require new staff responses. Original
+        receipt recovery preserves history under current authority; final source/session/target checks follow waits,
+        deferred effects and completed cache UPDATE. All data private; no public programme. Cross-event calendars,
+        external workers, handover and general mandatory coverage policy remain unsupported. No other tasks, people,
+        source context or plan counts.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: taskId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Current private staffing projection, zero-effect preview or original receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TaskStaffing'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+
 components:
   securitySchemes:
     StaffSession:
@@ -17212,6 +17504,617 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    StaffingBreak:
+      type: object
+      required:
+      - startsAt
+      - endsAt
+      additionalProperties: false
+      properties:
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+    StaffingSlot:
+      type: object
+      required:
+      - taskId
+      - startsAt
+      - endsAt
+      - breaks
+      additionalProperties: false
+      properties:
+        taskId:
+          type: string
+          format: uuid
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        breaks:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffingBreak'
+          maxItems: 8
+    StaffingAnalysis:
+      type: object
+      required:
+      - slots
+      - feasible
+      - diagnosticCount
+      - diagnosticsTruncated
+      - diagnostics
+      - unplannedTaskIds
+      additionalProperties: false
+      properties:
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffingSlot'
+          maxItems: 200
+        feasible:
+          type: boolean
+        diagnosticCount:
+          type: integer
+          minimum: 0
+          maximum: 20300
+        diagnosticsTruncated:
+          type: boolean
+        diagnostics:
+          type: array
+          items:
+            oneOf:
+            - type: object
+              required:
+              - code
+              - taskId
+              additionalProperties: false
+              properties:
+                code:
+                  type: string
+                  enum:
+                  - unqualified_staff
+                  - coverage_gap
+                taskId:
+                  type: string
+                  format: uuid
+            - type: object
+              required:
+              - code
+              - taskId
+              - otherTaskId
+              additionalProperties: false
+              properties:
+                code:
+                  type: string
+                  const: member_overlap
+                taskId:
+                  type: string
+                  format: uuid
+                otherTaskId:
+                  type: string
+                  format: uuid
+          maxItems: 400
+        unplannedTaskIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 200
+    StaffingPlanReceipt:
+      $ref: '#/components/schemas/RunSheetReceipt'
+    StaffingResponseReceipt:
+      type: object
+      required:
+      - commandId
+      - eventId
+      - taskId
+      - revision
+      - publicationVersion
+      - status
+      - recordedAt
+      - recordedByName
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        taskId:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        publicationVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        status:
+          type: string
+          enum:
+          - acknowledged
+          - unavailable
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+    StaffingResponse:
+      type: object
+      required:
+      - receipt
+      - reason
+      additionalProperties: false
+      properties:
+        receipt:
+          $ref: '#/components/schemas/StaffingResponseReceipt'
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]+$
+    StaffingReceipt:
+      oneOf:
+      - $ref: '#/components/schemas/StaffingPlanReceipt'
+      - $ref: '#/components/schemas/StaffingResponseReceipt'
+    StaffingRevision:
+      type: object
+      required:
+      - version
+      - stage
+      - timetableVersion
+      - slots
+      - source
+      - sourceFingerprint
+      - acknowledgedUnplanned
+      - recordedAt
+      - recordedByName
+      - reason
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        stage:
+          type: string
+          enum:
+          - draft
+          - reviewed
+          - published
+        timetableVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffingSlot'
+          maxItems: 200
+        source:
+          $ref: '#/components/schemas/RunSheetSource'
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        acknowledgedUnplanned:
+          type: boolean
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]+$
+    StaffingContext:
+      oneOf:
+      - type: object
+        required:
+        - canManage
+        additionalProperties: false
+        properties:
+          canManage:
+            type: boolean
+            const: false
+      - type: object
+        required:
+        - canManage
+        - headVersion
+        - publishedVersion
+        - eventStatus
+        - currentTimetable
+        - currentSourceValid
+        - revision
+        - analysis
+        - sourceChanged
+        - responses
+        - history
+        - historyNextOffset
+        - asOf
+        additionalProperties: false
+        properties:
+          canManage:
+            type: boolean
+            const: true
+          headVersion:
+            type: integer
+            minimum: 0
+            maximum: 999999999
+          publishedVersion:
+            anyOf:
+            - type: integer
+              minimum: 1
+              maximum: 999999999
+            - type: 'null'
+          eventStatus:
+            type: string
+          currentTimetable:
+            anyOf:
+            - $ref: '#/components/schemas/RunSheetSource'
+            - type: 'null'
+          currentSourceValid:
+            type: boolean
+          revision:
+            anyOf:
+            - $ref: '#/components/schemas/StaffingRevision'
+            - type: 'null'
+          analysis:
+            anyOf:
+            - $ref: '#/components/schemas/StaffingAnalysis'
+            - type: 'null'
+          sourceChanged:
+            type: boolean
+          responses:
+            type: array
+            items:
+              $ref: '#/components/schemas/StaffingResponse'
+            maxItems: 200
+          history:
+            type: array
+            items:
+              $ref: '#/components/schemas/RunSheetHistory'
+            maxItems: 50
+          historyNextOffset:
+            anyOf:
+            - type: integer
+              minimum: 0
+              maximum: 100050
+            - type: 'null'
+          asOf:
+            type: string
+            format: date-time
+    StaffingPreviewInput:
+      type: object
+      required:
+      - expectedVersion
+      - timetableVersion
+      - slots
+      additionalProperties: false
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 0
+          maximum: 999999998
+        timetableVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffingSlot'
+          maxItems: 200
+    StaffingPreview:
+      type: object
+      required:
+      - expectedVersion
+      - timetableVersion
+      - slots
+      - source
+      - analysis
+      - fingerprint
+      - asOf
+      additionalProperties: false
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 0
+          maximum: 999999998
+        timetableVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffingSlot'
+          maxItems: 200
+        source:
+          $ref: '#/components/schemas/RunSheetSource'
+        analysis:
+          $ref: '#/components/schemas/StaffingAnalysis'
+        fingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        asOf:
+          type: string
+          format: date-time
+    TaskStaffing:
+      type: object
+      required:
+      - taskId
+      - label
+      - publishedShift
+      - canReply
+      - history
+      - nextOffset
+      additionalProperties: false
+      properties:
+        taskId:
+          type: string
+          format: uuid
+        label:
+          type: string
+        publishedShift:
+          anyOf:
+          - type: object
+            required:
+            - publicationVersion
+            - publishedAt
+            - timezone
+            - startsAt
+            - endsAt
+            - breaks
+            - response
+            additionalProperties: false
+            properties:
+              publicationVersion:
+                type: integer
+                minimum: 1
+                maximum: 999999999
+              publishedAt:
+                type: string
+                format: date-time
+              timezone:
+                type: string
+              startsAt:
+                type: string
+                format: date-time
+              endsAt:
+                type: string
+                format: date-time
+              breaks:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StaffingBreak'
+                maxItems: 8
+              response:
+                anyOf:
+                - $ref: '#/components/schemas/StaffingResponse'
+                - type: 'null'
+          - type: 'null'
+        canReply:
+          type: boolean
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/StaffingResponse'
+          maxItems: 50
+        nextOffset:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 100050
+          - type: 'null'
+    StaffingSaveCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: save
+        input:
+          type: object
+          required:
+          - reason
+          - expectedVersion
+          - timetableVersion
+          - slots
+          additionalProperties: false
+          properties:
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]+$
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            timetableVersion:
+              type: integer
+              minimum: 1
+              maximum: 999999999
+            slots:
+              type: array
+              items:
+                $ref: '#/components/schemas/StaffingSlot'
+              maxItems: 200
+    StaffingReviewCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: review
+        input:
+          type: object
+          required:
+          - reason
+          - expectedVersion
+          - sourceFingerprint
+          - acknowledgedUnplanned
+          additionalProperties: false
+          properties:
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]+$
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            sourceFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+            acknowledgedUnplanned:
+              type: boolean
+    StaffingPublishCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: publish
+        input:
+          type: object
+          required:
+          - reason
+          - expectedVersion
+          - sourceFingerprint
+          additionalProperties: false
+          properties:
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]+$
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            sourceFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+    StaffingAcknowledgeCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: acknowledge
+        input:
+          type: object
+          required:
+          - reason
+          - publicationVersion
+          - taskId
+          - expectedResponseRevision
+          additionalProperties: false
+          properties:
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]+$
+            publicationVersion:
+              type: integer
+              minimum: 1
+              maximum: 999999999
+            taskId:
+              type: string
+              format: uuid
+            expectedResponseRevision:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+    StaffingUnavailableCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: unavailable
+        input:
+          type: object
+          required:
+          - reason
+          - publicationVersion
+          - taskId
+          - expectedResponseRevision
+          additionalProperties: false
+          properties:
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]+$
+            publicationVersion:
+              type: integer
+              minimum: 1
+              maximum: 999999999
+            taskId:
+              type: string
+              format: uuid
+            expectedResponseRevision:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+    StaffingCommand:
+      oneOf:
+      - $ref: '#/components/schemas/StaffingSaveCommand'
+      - $ref: '#/components/schemas/StaffingReviewCommand'
+      - $ref: '#/components/schemas/StaffingPublishCommand'
+      - $ref: '#/components/schemas/StaffingAcknowledgeCommand'
+      - $ref: '#/components/schemas/StaffingUnavailableCommand'
+      discriminator:
+        propertyName: action
     ProductionCue:
       type: object
       required:

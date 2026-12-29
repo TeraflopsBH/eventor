@@ -1,6 +1,6 @@
 # ADR0092 — Internal production cues and separate coordination actuals
 
-Status: bounded engineering direction selected under the owner's authorization to choose recommended approaches; implemented locally after fully verified PR346; complete local workflow and predecessor regressions passed; exact-head/actual post-merge integration pending. Published SQL1–274 is frozen. No public programme, preview, PAC, deployment or whole110/M2 acceptance.
+Status: bounded engineering direction selected under the owner's recommended-choice authorization; implemented and verified in PR347 after all required corrected exact-head and actual post-merge gates. Published SQL1–275 is frozen. PROJECT_STATE/archive own exact integration receipts and original failed controls. No public programme, preview, PAC, deployment or whole110/M2 acceptance.
 
 Sources: EPW-04/M2/AC-07–08 in the approved planning workflow design, ADR0088/0090/0091 and the existing canonical task, session and published timetable commands. This is the next internal production journey, before broader staffing, resources and approvals; it is not another task aggregate or a parallel operations cockpit.
 
