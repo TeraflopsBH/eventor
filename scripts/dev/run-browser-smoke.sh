@@ -6,6 +6,10 @@ repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 playwright_image='mcr.microsoft.com/playwright:v1.56.1-noble@sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a'
 
 case "${1:-}" in
+  production-cues)
+    script='production-cues-browser-smoke.mjs'
+    base_url_env='EVENTOR_CUE_BROWSER_BASE_URL'
+    ;;
   production-dependencies)
     script='production-dependencies-browser-smoke.mjs'
     base_url_env='EVENTOR_DEPENDENCY_BROWSER_BASE_URL'
@@ -278,6 +282,9 @@ if [[ "${1:-}" == booking-amendment-fulfillment ]]; then
   browser_env+=(--env "EVENTOR_FULFILLMENT_FIXTURE=${EVENTOR_FULFILLMENT_FIXTURE:?Prepare synthetic fulfillment fixtures}")
 fi
 browser_mounts=()
+if [[ "${1:-}" == production-cues ]]; then
+  browser_env+=(--env "EVENTOR_CUE_BROWSER_FIXTURES=${EVENTOR_CUE_BROWSER_FIXTURES:?Prepare owned production cue fixtures}")
+fi
 if [[ "${1:-}" == production-dependencies ]]; then
   browser_env+=(--env "EVENTOR_DEPENDENCY_BROWSER_FIXTURES=${EVENTOR_DEPENDENCY_BROWSER_FIXTURES:?Prepare owned production dependency fixtures}")
 fi
@@ -321,7 +328,7 @@ fi
 if [[ "${1:-}" == booking-amendment ]]; then
   browser_env+=(--env "EVENTOR_AMENDMENT_BROWSER_FIXTURE=${EVENTOR_AMENDMENT_BROWSER_FIXTURE:?Prepare the synthetic amendment fixture}")
 fi
-if [[ "${1:-}" == production-dependencies || "${1:-}" == production-timetable || "${1:-}" == task-access || "${1:-}" == event-checklist || "${1:-}" == manual-allocation || "${1:-}" == event-plan || "${1:-}" == venue-capacity || "${1:-}" == venue-layout || "${1:-}" == operational-roles || "${1:-}" == event-portfolio || "${1:-}" == event-draft-copy || "${1:-}" == event-local-time || "${1:-}" == event-draft-recovery || "${1:-}" == booking-amendment || "${1:-}" == organization-access || "${1:-}" == staff-invitation || "${1:-}" == registry-matching-contacts ]]; then
+if [[ "${1:-}" == production-cues || "${1:-}" == production-dependencies || "${1:-}" == production-timetable || "${1:-}" == task-access || "${1:-}" == event-checklist || "${1:-}" == manual-allocation || "${1:-}" == event-plan || "${1:-}" == venue-capacity || "${1:-}" == venue-layout || "${1:-}" == operational-roles || "${1:-}" == event-portfolio || "${1:-}" == event-draft-copy || "${1:-}" == event-local-time || "${1:-}" == event-draft-recovery || "${1:-}" == booking-amendment || "${1:-}" == organization-access || "${1:-}" == staff-invitation || "${1:-}" == registry-matching-contacts ]]; then
   if [[ -n "${EVENTOR_REVIEW_CAPTURE_DIR:-}" ]]; then
     capture_dir="$(realpath "$EVENTOR_REVIEW_CAPTURE_DIR")"
     [[ "$capture_dir" == "$repo/.eventor-dev/captures/"* && -d "$capture_dir" ]] || {

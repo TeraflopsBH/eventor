@@ -1,3 +1,4 @@
+import {createProductionCueApi} from './production-cues-api.ts';
 import {createProductionDependencyApi} from './production-dependencies-api.ts';
 import {createProductionTimetableApi} from './production-timetable-api.ts';
 import {createOnlineAdmissionApi} from './online-admission-api.ts';
@@ -1948,6 +1949,7 @@ export const api = {
   ...createTaskAccessApi(request),
   ...createProductionTimetableApi(request),
   ...createProductionDependencyApi(request),
+  ...createProductionCueApi(request),
   ...createOnlineAdmissionApi(request,apiBase),
   getVenueCapacity:(organizationId:string,revisionId:string,confirmationId?:string,offset=0)=>request<Envelope<VenueCapacityWorkspace>>(`/organizations/${encodeURIComponent(organizationId)}/layouts/${encodeURIComponent(revisionId)}/capacity?offset=${offset}${confirmationId?'&confirmationId='+encodeURIComponent(confirmationId):''}`),
   reviewVenueCapacity:(organizationId:string,revisionId:string,body:VenueCapacityReviewBody)=>request<Envelope<VenueCapacityReview>>(`/organizations/${encodeURIComponent(organizationId)}/layouts/${encodeURIComponent(revisionId)}/capacity/review`,{method:'POST',body}),

@@ -465,6 +465,9 @@ jobs:
       - name: Verify graph-aware production planning, populated preservation, bounded advice, final rollback and both browsers
         run: node apps/api/scripts/production-dependencies-isolated.mjs --synthetic-only --browser
 
+      - name: Verify internal production cues, populated preservation, separate actuals, final rollback and both browsers
+        run: node apps/api/scripts/production-cues-isolated.mjs --synthetic-only --browser
+
       - name: Start the built staff web preview for guest browser acceptance
         working-directory: apps/staff-web
         run: |
