@@ -487,7 +487,7 @@ The suite covers current canonical task completion, explicit named verification/
 Browser response predicates must await actual responses within their bounded budget; see the [pinned-browser verification and correction](BROWSER_RESPONSE_WAIT_VERIFICATION_2026-12-29.md). The scoped asynchronous-false negative control and all existing private-control cleanup assertions remain required.
 
 
-### Owned external prerequisite coordination (candidate279; integration pending)
+### Owned external prerequisite coordination (published279; verified PR352)
 
 After loading native development connections and building API/staff artifacts, run `node apps/api/scripts/external-prerequisite-isolated.mjs --synthetic-only --browser`. It rewrites all URLs to a random owned database while retaining socket parameters, populates278 with ordinary/delegated/approver/external and nullable-attribution/cross-event legacy originals, verifies their exact preservation through279 and the intended two-table ACL closure/new-object inventory, then executes domain, real contention/authority expiry,200-record/paged-history, actual authenticated HTTP/completed-cache rollback and both built browser journeys. The actual requests use newly logged-in sessions, no real institutional contact or SMTP. Cleanup drops only that owned database and stops the temporary4173 preview. The retained donor, recovery package and historical stashes are never migrated or cleaned.
 
