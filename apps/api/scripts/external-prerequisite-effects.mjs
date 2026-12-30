@@ -1,0 +1,2 @@
+import {readinessEffects} from './readiness-effects.mjs';
+export async function externalEffects(c,org){const r=await readinessEffects(c,org);for(const table of ['external_prerequisite_module_revisions','external_prerequisite_revisions','events'])r[table]=(await c.query(`SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text),'[]') rows FROM eogp.${table} t WHERE organization_id=$1`,[org])).rows[0].rows;return r;}

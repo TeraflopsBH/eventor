@@ -38,6 +38,7 @@ tags:
   - name: Allocation
   - name: Check-in
   - name: Event Readiness
+  - name: External Coordination
   - name: Operations
   - name: Jobs
   - name: Audit
@@ -17498,6 +17499,440 @@ paths:
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
 
+  /organizations/{organizationId}/external-prerequisites/events:
+    get:
+      tags:
+      - External Coordination
+      operationId: listExternalPrerequisiteEvents
+      summary: List currently authorized coordination events
+      description: ADR0096. Organizer-recorded minimal external coordination; no external communication, clearance,
+        canonical task progress or event/booking approval. Module configuration requires current event.manage; records
+        and event list require event.manage plus task.assign with the actual selected staff session. Explicit reviewed
+        prerequisites module, exact source/version, same-event canonical pair, attributed append-only history, original
+        receipt recovery and final completed-cache proof. Legacy rows read only with arbitrary references/reasons
+        withheld. Up to200 active managed records, pages of50. Cancelled/archived events allow disabling/cancellation/retirement
+        only; module-off permits reducing records under reviewed current configuration. Edits reset current claims
+        and preserve historical facts. No new permission/grant/PAC activation.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ExternalEvents'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/external-prerequisites/module:
+    get:
+      tags:
+      - External Coordination
+      operationId: readExternalPrerequisiteModule
+      summary: Read reviewed optional coordination configuration
+      description: ADR0096. Organizer-recorded minimal external coordination; no external communication, clearance,
+        canonical task progress or event/booking approval. Module configuration requires current event.manage; records
+        and event list require event.manage plus task.assign with the actual selected staff session. Explicit reviewed
+        prerequisites module, exact source/version, same-event canonical pair, attributed append-only history, original
+        receipt recovery and final completed-cache proof. Legacy rows read only with arbitrary references/reasons
+        withheld. Up to200 active managed records, pages of50. Cancelled/archived events allow disabling/cancellation/retirement
+        only; module-off permits reducing records under reviewed current configuration. Edits reset current claims
+        and preserve historical facts. No new permission/grant/PAC activation.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ExternalModule'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/external-prerequisites/module/commands:
+    post:
+      tags:
+      - External Coordination
+      operationId: configureExternalPrerequisiteModule
+      summary: Explicitly review and configure optional external coordination
+      description: ADR0096. Organizer-recorded minimal external coordination; no external communication, clearance,
+        canonical task progress or event/booking approval. Module configuration requires current event.manage; records
+        and event list require event.manage plus task.assign with the actual selected staff session. Explicit reviewed
+        prerequisites module, exact source/version, same-event canonical pair, attributed append-only history, original
+        receipt recovery and final completed-cache proof. Legacy rows read only with arbitrary references/reasons
+        withheld. Up to200 active managed records, pages of50. Cancelled/archived events allow disabling/cancellation/retirement
+        only; module-off permits reducing records under reviewed current configuration. Edits reset current claims
+        and preserve historical facts. No new permission/grant/PAC activation.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ExternalReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '413':
+          description: The request body exceeds32KiB; no database work is performed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExternalModuleCommand'
+  /organizations/{organizationId}/events/{eventId}/external-prerequisites:
+    get:
+      tags:
+      - External Coordination
+      operationId: readExternalPrerequisites
+      summary: Read recorded coordination and read-only legacy summaries
+      description: ADR0096. Organizer-recorded minimal external coordination; no external communication, clearance,
+        canonical task progress or event/booking approval. Module configuration requires current event.manage; records
+        and event list require event.manage plus task.assign with the actual selected staff session. Explicit reviewed
+        prerequisites module, exact source/version, same-event canonical pair, attributed append-only history, original
+        receipt recovery and final completed-cache proof. Legacy rows read only with arbitrary references/reasons
+        withheld. Up to200 active managed records, pages of50. Cancelled/archived events allow disabling/cancellation/retirement
+        only; module-off permits reducing records under reviewed current configuration. Edits reset current claims
+        and preserve historical facts. No new permission/grant/PAC activation.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: includeRetired
+        in: query
+        schema:
+          type: boolean
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      - name: legacyOffset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ExternalWorkspace'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/external-prerequisites/{prerequisiteId}:
+    get:
+      tags:
+      - External Coordination
+      operationId: readExternalPrerequisite
+      summary: Read a coordination record and its retained history
+      description: ADR0096. Organizer-recorded minimal external coordination; no external communication, clearance,
+        canonical task progress or event/booking approval. Module configuration requires current event.manage; records
+        and event list require event.manage plus task.assign with the actual selected staff session. Explicit reviewed
+        prerequisites module, exact source/version, same-event canonical pair, attributed append-only history, original
+        receipt recovery and final completed-cache proof. Legacy rows read only with arbitrary references/reasons
+        withheld. Up to200 active managed records, pages of50. Cancelled/archived events allow disabling/cancellation/retirement
+        only; module-off permits reducing records under reviewed current configuration. Edits reset current claims
+        and preserve historical facts. No new permission/grant/PAC activation.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: prerequisiteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ExternalDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/external-prerequisites/{prerequisiteId}/commands:
+    post:
+      tags:
+      - External Coordination
+      operationId: executeExternalPrerequisite
+      summary: Explicitly record or correct reviewed external coordination
+      description: ADR0096. Organizer-recorded minimal external coordination; no external communication, clearance,
+        canonical task progress or event/booking approval. Module configuration requires current event.manage; records
+        and event list require event.manage plus task.assign with the actual selected staff session. Explicit reviewed
+        prerequisites module, exact source/version, same-event canonical pair, attributed append-only history, original
+        receipt recovery and final completed-cache proof. Legacy rows read only with arbitrary references/reasons
+        withheld. Up to200 active managed records, pages of50. Cancelled/archived events allow disabling/cancellation/retirement
+        only; module-off permits reducing records under reviewed current configuration. Edits reset current claims
+        and preserve historical facts. No new permission/grant/PAC activation.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: prerequisiteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                additionalProperties: false
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ExternalReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '413':
+          description: The request body exceeds32KiB; no database work is performed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExternalCommand'
   /organizations/{organizationId}/readiness/events:
     get:
       tags:
@@ -18101,6 +18536,1285 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    ExternalCreateCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: create
+        input:
+          type: object
+          required:
+          - expectedVersion
+          - reviewed
+          - reason
+          - expectedModuleVersion
+          - title
+          - authorityLabel
+          - dueAt
+          - required
+          additionalProperties: false
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            reviewed:
+              type: boolean
+              const: true
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]*$
+            expectedModuleVersion:
+              type: integer
+              minimum: 1
+              maximum: 999999999
+            title:
+              type: string
+              minLength: 2
+              maxLength: 250
+              pattern: ^[^\u0000-\u001f\u007f]*$
+            authorityLabel:
+              type: string
+              minLength: 2
+              maxLength: 250
+              pattern: ^[^\u0000-\u001f\u007f]*$
+            dueAt:
+              anyOf:
+              - type: string
+                format: date-time
+              - type: 'null'
+            required:
+              type: boolean
+    ExternalEditCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: edit
+        input:
+          type: object
+          required:
+          - expectedVersion
+          - reviewed
+          - reason
+          - expectedModuleVersion
+          - sourceFingerprint
+          - title
+          - authorityLabel
+          - dueAt
+          - required
+          additionalProperties: false
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            reviewed:
+              type: boolean
+              const: true
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]*$
+            expectedModuleVersion:
+              type: integer
+              minimum: 1
+              maximum: 999999999
+            sourceFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+            title:
+              type: string
+              minLength: 2
+              maxLength: 250
+              pattern: ^[^\u0000-\u001f\u007f]*$
+            authorityLabel:
+              type: string
+              minLength: 2
+              maxLength: 250
+              pattern: ^[^\u0000-\u001f\u007f]*$
+            dueAt:
+              anyOf:
+              - type: string
+                format: date-time
+              - type: 'null'
+            required:
+              type: boolean
+    ExternalRequestCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: request
+        input:
+          type: object
+          required:
+          - expectedVersion
+          - reviewed
+          - reason
+          - expectedModuleVersion
+          - sourceFingerprint
+          - requestedAt
+          - note
+          - reference
+          additionalProperties: false
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            reviewed:
+              type: boolean
+              const: true
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]*$
+            expectedModuleVersion:
+              type: integer
+              minimum: 1
+              maximum: 999999999
+            sourceFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+            requestedAt:
+              type: string
+              format: date-time
+            note:
+              type: string
+              minLength: 3
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]*$
+            reference:
+              anyOf:
+              - type: string
+                minLength: 0
+                maxLength: 200
+                pattern: ^[^\u0000-\u001f\u007f]*$
+              - type: 'null'
+    ExternalScheduleCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: schedule
+        input:
+          type: object
+          required:
+          - expectedVersion
+          - reviewed
+          - reason
+          - expectedModuleVersion
+          - sourceFingerprint
+          - scheduledAt
+          - note
+          - reference
+          additionalProperties: false
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            reviewed:
+              type: boolean
+              const: true
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]*$
+            expectedModuleVersion:
+              type: integer
+              minimum: 1
+              maximum: 999999999
+            sourceFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+            scheduledAt:
+              type: string
+              format: date-time
+            note:
+              type: string
+              minLength: 3
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]*$
+            reference:
+              anyOf:
+              - type: string
+                minLength: 0
+                maxLength: 200
+                pattern: ^[^\u0000-\u001f\u007f]*$
+              - type: 'null'
+    ExternalCompleteCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: complete
+        input:
+          type: object
+          required:
+          - expectedVersion
+          - reviewed
+          - reason
+          - expectedModuleVersion
+          - sourceFingerprint
+          - confirmedAt
+          - confirmationNote
+          - reference
+          additionalProperties: false
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            reviewed:
+              type: boolean
+              const: true
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]*$
+            expectedModuleVersion:
+              type: integer
+              minimum: 1
+              maximum: 999999999
+            sourceFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+            confirmedAt:
+              type: string
+              format: date-time
+            confirmationNote:
+              type: string
+              minLength: 3
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]*$
+            reference:
+              anyOf:
+              - type: string
+                minLength: 0
+                maxLength: 200
+                pattern: ^[^\u0000-\u001f\u007f]*$
+              - type: 'null'
+    ExternalBlockCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: block
+        input:
+          type: object
+          required:
+          - expectedVersion
+          - reviewed
+          - reason
+          - expectedModuleVersion
+          - sourceFingerprint
+          additionalProperties: false
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            reviewed:
+              type: boolean
+              const: true
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]*$
+            expectedModuleVersion:
+              type: integer
+              minimum: 1
+              maximum: 999999999
+            sourceFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+    ExternalNotRequiredCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: not_required
+        input:
+          type: object
+          required:
+          - expectedVersion
+          - reviewed
+          - reason
+          - expectedModuleVersion
+          - sourceFingerprint
+          additionalProperties: false
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            reviewed:
+              type: boolean
+              const: true
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]*$
+            expectedModuleVersion:
+              type: integer
+              minimum: 1
+              maximum: 999999999
+            sourceFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+    ExternalCancelCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: cancel
+        input:
+          type: object
+          required:
+          - expectedVersion
+          - reviewed
+          - reason
+          - expectedModuleVersion
+          - sourceFingerprint
+          additionalProperties: false
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            reviewed:
+              type: boolean
+              const: true
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]*$
+            expectedModuleVersion:
+              type: integer
+              minimum: 1
+              maximum: 999999999
+            sourceFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+    ExternalRetireCommand:
+      type: object
+      required:
+      - commandId
+      - action
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: retire
+        input:
+          type: object
+          required:
+          - expectedVersion
+          - reviewed
+          - reason
+          - expectedModuleVersion
+          - sourceFingerprint
+          additionalProperties: false
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            reviewed:
+              type: boolean
+              const: true
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]*$
+            expectedModuleVersion:
+              type: integer
+              minimum: 1
+              maximum: 999999999
+            sourceFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+    ExternalCommand:
+      oneOf:
+      - $ref: '#/components/schemas/ExternalCreateCommand'
+      - $ref: '#/components/schemas/ExternalEditCommand'
+      - $ref: '#/components/schemas/ExternalRequestCommand'
+      - $ref: '#/components/schemas/ExternalScheduleCommand'
+      - $ref: '#/components/schemas/ExternalCompleteCommand'
+      - $ref: '#/components/schemas/ExternalBlockCommand'
+      - $ref: '#/components/schemas/ExternalNotRequiredCommand'
+      - $ref: '#/components/schemas/ExternalCancelCommand'
+      - $ref: '#/components/schemas/ExternalRetireCommand'
+    ExternalModuleCommand:
+      type: object
+      required:
+      - commandId
+      - input
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        input:
+          type: object
+          required:
+          - expectedVersion
+          - reviewed
+          - reason
+          - sourceFingerprint
+          - enabled
+          additionalProperties: false
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            reviewed:
+              type: boolean
+              const: true
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]*$
+            sourceFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+            enabled:
+              type: boolean
+    ExternalFacts:
+      type: object
+      required:
+      - schemaVersion
+      - kind
+      - epoch
+      - required
+      - requestedAt
+      - scheduledAt
+      - confirmedAt
+      - note
+      - reference
+      additionalProperties: false
+      properties:
+        schemaVersion:
+          type: integer
+          const: 1
+        kind:
+          type: string
+          const: external_coordination
+        epoch:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        required:
+          type: boolean
+        requestedAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        scheduledAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        confirmedAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        note:
+          anyOf:
+          - type: string
+            minLength: 0
+            maxLength: 2000
+            pattern: ^[^\u0000-\u001f\u007f]*$
+          - type: 'null'
+        reference:
+          anyOf:
+          - type: string
+            minLength: 0
+            maxLength: 200
+            pattern: ^[^\u0000-\u001f\u007f]*$
+          - type: 'null'
+    ExternalModule:
+      type: object
+      required:
+      - eventId
+      - title
+      - eventStatus
+      - timezoneName
+      - version
+      - enabled
+      - reviewed
+      - sourceChanged
+      - sourceFingerprint
+      - canEnable
+      - history
+      - nextOffset
+      - asOf
+      additionalProperties: false
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        title:
+          type: string
+          minLength: 1
+          maxLength: 250
+          pattern: ^[^\u0000-\u001f\u007f]*$
+        eventStatus:
+          type: string
+        timezoneName:
+          type: string
+          minLength: 1
+          maxLength: 80
+          pattern: ^[^\u0000-\u001f\u007f]*$
+        version:
+          type: integer
+          minimum: 0
+          maximum: 999999999
+        enabled:
+          type: boolean
+        reviewed:
+          type: boolean
+        sourceChanged:
+          type: boolean
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        canEnable:
+          type: boolean
+        history:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            required:
+            - version
+            - enabled
+            - reason
+            - recordedAt
+            - recordedByName
+            additionalProperties: false
+            properties:
+              version:
+                type: integer
+                minimum: 1
+                maximum: 999999999
+              enabled:
+                type: boolean
+              reason:
+                type: string
+                minLength: 2
+                maxLength: 2000
+                pattern: ^[^\u0000-\u001f\u007f]*$
+              recordedAt:
+                type: string
+                format: date-time
+              recordedByName:
+                type: string
+                minLength: 1
+                maxLength: 250
+                pattern: ^[^\u0000-\u001f\u007f]*$
+        nextOffset:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 100000
+          - type: 'null'
+        asOf:
+          type: string
+          format: date-time
+    ExternalSummary:
+      type: object
+      required:
+      - prerequisiteId
+      - legacy
+      - version
+      - moduleVersion
+      - title
+      - authorityLabel
+      - dueAt
+      - required
+      - status
+      - retired
+      - sourceChanged
+      - sourceFingerprint
+      - recordedAt
+      - recordedByName
+      additionalProperties: false
+      properties:
+        prerequisiteId:
+          type: string
+          format: uuid
+        legacy:
+          type: boolean
+          const: false
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        moduleVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        title:
+          type: string
+          minLength: 2
+          maxLength: 250
+          pattern: ^[^\u0000-\u001f\u007f]*$
+        authorityLabel:
+          type: string
+          minLength: 2
+          maxLength: 250
+          pattern: ^[^\u0000-\u001f\u007f]*$
+        dueAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        required:
+          type: boolean
+        status:
+          type: string
+          enum:
+          - not_started
+          - submitted
+          - scheduled
+          - completed
+          - not_required
+          - blocked
+          - cancelled
+        retired:
+          type: boolean
+        sourceChanged:
+          type: boolean
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+          minLength: 1
+          maxLength: 250
+          pattern: ^[^\u0000-\u001f\u007f]*$
+    ExternalLegacy:
+      type: object
+      required:
+      - prerequisiteId
+      - legacy
+      - title
+      - authorityLabel
+      - dueAt
+      - status
+      additionalProperties: false
+      properties:
+        prerequisiteId:
+          type: string
+          format: uuid
+        legacy:
+          type: boolean
+          const: true
+        title:
+          type: string
+          minLength: 1
+          maxLength: 250
+          pattern: ^[^\u0000-\u001f\u007f]*$
+        authorityLabel:
+          anyOf:
+          - type: string
+            minLength: 0
+            maxLength: 250
+            pattern: ^[^\u0000-\u001f\u007f]*$
+          - type: 'null'
+        dueAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        status:
+          type: string
+          enum:
+          - not_started
+          - submitted
+          - scheduled
+          - completed
+          - not_required
+          - blocked
+          - cancelled
+    ExternalHistory:
+      type: object
+      required:
+      - version
+      - action
+      - reason
+      - recordedAt
+      - recordedByName
+      - title
+      - authorityLabel
+      - dueAt
+      - status
+      - retired
+      - facts
+      additionalProperties: false
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        action:
+          type: string
+          enum:
+          - create
+          - edit
+          - request
+          - schedule
+          - complete
+          - block
+          - not_required
+          - cancel
+          - retire
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]*$
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+          minLength: 1
+          maxLength: 250
+          pattern: ^[^\u0000-\u001f\u007f]*$
+        title:
+          type: string
+          minLength: 2
+          maxLength: 250
+          pattern: ^[^\u0000-\u001f\u007f]*$
+        authorityLabel:
+          type: string
+          minLength: 2
+          maxLength: 250
+          pattern: ^[^\u0000-\u001f\u007f]*$
+        dueAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        status:
+          type: string
+          enum:
+          - not_started
+          - submitted
+          - scheduled
+          - completed
+          - not_required
+          - blocked
+          - cancelled
+        retired:
+          type: boolean
+        facts:
+          $ref: '#/components/schemas/ExternalFacts'
+    ExternalDetail:
+      oneOf:
+      - type: object
+        required:
+        - prerequisiteId
+        - legacy
+        - version
+        - moduleVersion
+        - title
+        - authorityLabel
+        - dueAt
+        - required
+        - status
+        - retired
+        - sourceChanged
+        - sourceFingerprint
+        - recordedAt
+        - recordedByName
+        - facts
+        - reason
+        - history
+        - nextOffset
+        - asOf
+        additionalProperties: false
+        properties:
+          prerequisiteId:
+            type: string
+            format: uuid
+          legacy:
+            type: boolean
+            const: false
+          version:
+            type: integer
+            minimum: 1
+            maximum: 999999999
+          moduleVersion:
+            type: integer
+            minimum: 1
+            maximum: 999999999
+          title:
+            type: string
+            minLength: 2
+            maxLength: 250
+            pattern: ^[^\u0000-\u001f\u007f]*$
+          authorityLabel:
+            type: string
+            minLength: 2
+            maxLength: 250
+            pattern: ^[^\u0000-\u001f\u007f]*$
+          dueAt:
+            anyOf:
+            - type: string
+              format: date-time
+            - type: 'null'
+          required:
+            type: boolean
+          status:
+            type: string
+            enum:
+            - not_started
+            - submitted
+            - scheduled
+            - completed
+            - not_required
+            - blocked
+            - cancelled
+          retired:
+            type: boolean
+          sourceChanged:
+            type: boolean
+          sourceFingerprint:
+            type: string
+            pattern: ^[a-f0-9]{64}$
+          recordedAt:
+            type: string
+            format: date-time
+          recordedByName:
+            type: string
+            minLength: 1
+            maxLength: 250
+            pattern: ^[^\u0000-\u001f\u007f]*$
+          facts:
+            $ref: '#/components/schemas/ExternalFacts'
+          reason:
+            type: string
+            minLength: 2
+            maxLength: 2000
+            pattern: ^[^\u0000-\u001f\u007f]*$
+          history:
+            type: array
+            maxItems: 50
+            items:
+              $ref: '#/components/schemas/ExternalHistory'
+          nextOffset:
+            anyOf:
+            - type: integer
+              minimum: 0
+              maximum: 100000
+            - type: 'null'
+          asOf:
+            type: string
+            format: date-time
+      - type: object
+        required:
+        - prerequisiteId
+        - legacy
+        - title
+        - authorityLabel
+        - dueAt
+        - status
+        - attribution
+        - referencesWithheld
+        - history
+        - nextOffset
+        - asOf
+        additionalProperties: false
+        properties:
+          prerequisiteId:
+            type: string
+            format: uuid
+          legacy:
+            type: boolean
+            const: true
+          title:
+            type: string
+            minLength: 1
+            maxLength: 250
+            pattern: ^[^\u0000-\u001f\u007f]*$
+          authorityLabel:
+            anyOf:
+            - type: string
+              minLength: 0
+              maxLength: 250
+              pattern: ^[^\u0000-\u001f\u007f]*$
+            - type: 'null'
+          dueAt:
+            anyOf:
+            - type: string
+              format: date-time
+            - type: 'null'
+          status:
+            type: string
+            enum:
+            - not_started
+            - submitted
+            - scheduled
+            - completed
+            - not_required
+            - blocked
+            - cancelled
+          attribution:
+            type: string
+            const: legacy_current_names_only
+          referencesWithheld:
+            type: boolean
+            const: true
+          history:
+            type: array
+            maxItems: 50
+            items:
+              type: object
+              required:
+              - status
+              - previousStatus
+              - recordedAt
+              - currentRecorderName
+              additionalProperties: false
+              properties:
+                status:
+                  type: string
+                  enum:
+                  - not_started
+                  - submitted
+                  - scheduled
+                  - completed
+                  - not_required
+                  - blocked
+                  - cancelled
+                previousStatus:
+                  anyOf:
+                  - type: string
+                    enum:
+                    - not_started
+                    - submitted
+                    - scheduled
+                    - completed
+                    - not_required
+                    - blocked
+                    - cancelled
+                  - type: 'null'
+                recordedAt:
+                  type: string
+                  format: date-time
+                currentRecorderName:
+                  anyOf:
+                  - type: string
+                    minLength: 1
+                    maxLength: 250
+                    pattern: ^[^\u0000-\u001f\u007f]*$
+                  - type: 'null'
+          nextOffset:
+            anyOf:
+            - type: integer
+              minimum: 0
+              maximum: 100000
+            - type: 'null'
+          asOf:
+            type: string
+            format: date-time
+    ExternalWorkspace:
+      type: object
+      required:
+      - module
+      - records
+      - legacyRecords
+      - nextOffset
+      - legacyNextOffset
+      - summary
+      - asOf
+      additionalProperties: false
+      properties:
+        module:
+          $ref: '#/components/schemas/ExternalModule'
+        records:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/ExternalSummary'
+        legacyRecords:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/ExternalLegacy'
+        nextOffset:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 100000
+          - type: 'null'
+        legacyNextOffset:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 100000
+          - type: 'null'
+        summary:
+          type: object
+          required:
+          - activeCount
+          - requiredCount
+          - recordedStatusCounts
+          additionalProperties: false
+          properties:
+            activeCount:
+              type: integer
+              minimum: 0
+              maximum: 200
+            requiredCount:
+              type: integer
+              minimum: 0
+              maximum: 200
+            recordedStatusCounts:
+              type: object
+              properties:
+                not_started:
+                  type: integer
+                  minimum: 0
+                  maximum: 200
+                submitted:
+                  type: integer
+                  minimum: 0
+                  maximum: 200
+                scheduled:
+                  type: integer
+                  minimum: 0
+                  maximum: 200
+                completed:
+                  type: integer
+                  minimum: 0
+                  maximum: 200
+                not_required:
+                  type: integer
+                  minimum: 0
+                  maximum: 200
+                blocked:
+                  type: integer
+                  minimum: 0
+                  maximum: 200
+                cancelled:
+                  type: integer
+                  minimum: 0
+                  maximum: 200
+              additionalProperties: false
+        asOf:
+          type: string
+          format: date-time
+    ExternalReceipt:
+      oneOf:
+      - type: object
+        required:
+        - commandId
+        - eventId
+        - version
+        - recordedAt
+        - recordedByName
+        - kind
+        - enabled
+        additionalProperties: false
+        properties:
+          commandId:
+            type: string
+            format: uuid
+          eventId:
+            type: string
+            format: uuid
+          version:
+            type: integer
+            minimum: 1
+            maximum: 999999999
+          recordedAt:
+            type: string
+            format: date-time
+          recordedByName:
+            type: string
+            minLength: 1
+            maxLength: 250
+            pattern: ^[^\u0000-\u001f\u007f]*$
+          kind:
+            type: string
+            const: module
+          enabled:
+            type: boolean
+      - type: object
+        required:
+        - commandId
+        - eventId
+        - version
+        - recordedAt
+        - recordedByName
+        - kind
+        - prerequisiteId
+        - status
+        - retired
+        additionalProperties: false
+        properties:
+          commandId:
+            type: string
+            format: uuid
+          eventId:
+            type: string
+            format: uuid
+          version:
+            type: integer
+            minimum: 1
+            maximum: 999999999
+          recordedAt:
+            type: string
+            format: date-time
+          recordedByName:
+            type: string
+            minLength: 1
+            maxLength: 250
+            pattern: ^[^\u0000-\u001f\u007f]*$
+          kind:
+            type: string
+            const: prerequisite
+          prerequisiteId:
+            type: string
+            format: uuid
+          status:
+            type: string
+            enum:
+            - not_started
+            - submitted
+            - scheduled
+            - completed
+            - not_required
+            - blocked
+            - cancelled
+          retired:
+            type: boolean
+    ExternalEvents:
+      type: object
+      required:
+      - events
+      - nextOffset
+      additionalProperties: false
+      properties:
+        events:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            required:
+            - eventId
+            - title
+            - status
+            additionalProperties: false
+            properties:
+              eventId:
+                type: string
+                format: uuid
+              title:
+                type: string
+                minLength: 1
+                maxLength: 250
+                pattern: ^[^\u0000-\u001f\u007f]*$
+              status:
+                type: string
+        nextOffset:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 100000
+          - type: 'null'
     ReadinessConfiguration:
       type: object
       required:
@@ -31630,29 +33344,8 @@ components:
         confirmedAt: { type: string, format: date-time }
         confirmationNote: { type: string, minLength: 3, maxLength: 2000 }
         reference: { type: string, maxLength: 200 }
-
-        type:
-          type: string
-          enum: [text, textarea, email, phone, number, date, datetime, time, select, multiselect, checkbox]
-        label: { type: string, maxLength: 200 }
-        description: { type: string, maxLength: 1000 }
-        helpText: { type: string, maxLength: 1000 }
-        placeholder: { type: string, maxLength: 200 }
-        required: { type: boolean, default: false }
-        options:
-          type: array
-          minItems: 1
-          maxItems: 250
-          items: { $ref: '#/components/schemas/PublicBookingFormOptionV1' }
-        minLength: { type: integer, minimum: 0, maximum: 5000 }
-        maxLength: { type: integer, minimum: 1, maximum: 5000 }
-        min: { type: number }
-        max: { type: number }
-        integer: { type: boolean }
-        minItems: { type: integer, minimum: 0, maximum: 250 }
-        maxItems: { type: integer, minimum: 1, maximum: 250 }
       additionalProperties: false
-      description: "A v1 field. Type-specific constraints are enforced by the public inquiry API; see docs/product/PUBLIC_BOOKING_FORM_SCHEMA_v1.md."
+      description: Legacy declared completion shape; the implemented coordination workflow uses ExternalCommand with explicit current source, module, actor/session and review.
     PublicBookingFormFieldSchemaV1:
       type: object
       required: [fields]

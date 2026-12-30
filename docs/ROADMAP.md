@@ -115,7 +115,7 @@ The product remains an API-first modular monolith:
 - [ ] Add role-specific reception, gate, seating, venue, floor/zone and management workspaces.
 - [ ] Implement staff/vendor assignments, deliverables, deadlines, evidence and scoped collaboration.
 - [x] Deliver the first bounded internal task-readiness verification journey, with explicit qualified review/validity/correction and canonical task history preserved (PR350); broader typed checks, dependencies and owning-action gates remain open.
-- [ ] Implement external prerequisite/CDI tracking as a readiness checklist (request, responsible party, schedule, status, completion and restricted references).
+- [ ] Implement external prerequisite/CDI tracking as a readiness checklist (request, responsible party, schedule, status, completion and restricted references). Active bounded organizer-recorded journey: ADR0096/candidate279, explicit optional module review and independent institutional performer; integration pending. Broader typed dependencies/owning gates/delegated projections remain open.
 - [ ] Add transactional-outbox-backed realtime updates and reconnect/resynchronization.
 - [ ] Add read-only information display panels for welcome, session, venue, seating, directions and announcements.
 - [ ] Add operational reports, exports, printable plans, guest cards and signage.
