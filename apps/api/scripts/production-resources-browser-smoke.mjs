@@ -1,8 +1,9 @@
+import {signOutAndWaitForCommit} from './browser-sign-out.mjs';
 import {waitForBrowserResponse} from './browser-response-wait.mjs';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {chromium,firefox} from 'playwright';
-async function deadline(p){let timer;try{return await Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Actual held resource200 never arrived')),15000);})]);}finally{clearTimeout(timer);}}
+async function deadline(p,label='Actual held resource200 never arrived'){let timer;try{return await Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(label)),15000);})]);}finally{clearTimeout(timer);}}
 const fixtures=JSON.parse(process.env.EVENTOR_RESOURCE_BROWSER_FIXTURES),base=process.env.EVENTOR_RESOURCE_BROWSER_BASE_URL??'http://localhost:4173';
 for(const [index,engine]of [chromium,firefox].entries()){
  const f=fixtures[index],browser=await engine.launch(),contexts=[],root=`/api/organizations/${f.org}/events/${f.eventId}`,path=root+'/resource-plan';let observed;
@@ -30,10 +31,27 @@ for(const [index,engine]of [chromium,firefox].entries()){
   await first.getByLabel('Resource needed from',{exact:true}).fill('2032-10-31T02:30');await first.getByLabel('Resource needed until',{exact:true}).fill('2032-10-31T02:45');await first.getByLabel('Occurrence for Resource needed from',{exact:true}).selectOption('2032-10-31T01:30:00.000Z');await first.getByLabel('Occurrence for Resource needed until',{exact:true}).selectOption('2032-10-31T01:45:00.000Z');const dst=await inspect();assert.equal(dst.lines[0].startsAt,'2032-10-31T01:30:00+00:00');assert.equal(dst.lines[0].endsAt,'2032-10-31T01:45:00+00:00');assert.equal(dst.analysis.feasible,false);assert.equal((await request()).headVersion,6,'DST preview saved preparation');page.once('dialog',d=>d.accept());await panel.getByRole('button',{name:'Refresh resource plan',exact:true}).click();await panel.locator('xpath=self::*[@aria-busy="false"]').waitFor();
   for(const kind of ['read','preview']){
    const lateContext=await login(),late=await open(lateContext);let arrived,release,delivered;const ready=new Promise(r=>{arrived=r;}),hold=new Promise(r=>{release=r;}),done=new Promise(r=>{delivered=r;});
+   let logoutArrived,releaseLogout;const logoutReady=new Promise(r=>{logoutArrived=r;}),logoutHold=new Promise(r=>{releaseLogout=r;});
+   await late.page.route('**/api/auth/session',async route=>{assert.equal(route.request().method(),'DELETE');logoutArrived();await logoutHold;await route.continue();});
    await late.page.route('**'+path+(kind==='read'?'?*':'/preview'),async route=>{const r=await route.fetch();assert.equal(r.status(),200);assert.ok((await r.text()).includes(f.revisedPoolName));arrived();await hold;await route.fulfill({response:r});delivered();},{times:1});
    await late.panel.getByRole('button',{name:kind==='read'?'Refresh resource plan':'Preview resource coverage',exact:true}).click();await deadline(ready);
-   await late.page.getByRole('button',{name:'Sign out',exact:true}).click();await late.page.locator('form.login-panel').waitFor();assert.equal(await late.page.evaluate(async p=>(await fetch(p)).status,path),401);release();await done;await late.page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));assert.equal(await late.page.locator('[data-resource-plan]').count(),0);assert.ok(!(await late.page.locator('body').innerText()).includes(f.revisedPoolName));await lateContext.close();
+   await signOutAndWaitForCommit(late.page,async()=>{
+    try{await deadline(logoutReady,'Actual held logout DELETE never arrived');
+    assert.equal(await late.page.locator('[data-resource-plan]').count(),0,'Private resource view survived immediate local sign-out');
+    assert.ok(!(await late.page.locator('body').innerText()).includes(f.revisedPoolName));
+    // With the real DELETE deliberately held, the actual server session is
+    // still valid. Login-form visibility therefore cannot establish401 yet.
+    assert.equal((await lateContext.request.get(base+path)).status(),200,'Controlled pre-commit session was not active');}finally{releaseLogout();}
+   });
+   assert.equal(await late.page.evaluate(async p=>(await fetch(p)).status,path),401);release();await done;await late.page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));assert.equal(await late.page.locator('[data-resource-plan]').count(),0);assert.ok(!(await late.page.locator('body').innerText()).includes(f.revisedPoolName));await lateContext.close();
   }
+  // A visible cleared login form must not turn a failed server logout into a pass.
+  const failedContext=await login(),failedLogout=await open(failedContext);
+  await failedLogout.page.route('**/api/auth/session',route=>route.fulfill({status:503,contentType:'application/problem+json',body:JSON.stringify({type:'about:blank',title:'Synthetic logout failure',status:503,code:'SYNTHETIC_LOGOUT_FAILURE'})}),{times:1});
+  await assert.rejects(signOutAndWaitForCommit(failedLogout.page,async()=>{assert.equal(await failedLogout.page.locator('[data-resource-plan]').count(),0);}),/Server logout did not commit successfully/);
+  assert.equal((await failedContext.request.get(base+path)).status(),200,'The controlled failed logout unexpectedly revoked its session');
+  assert.equal((await failedContext.request.delete(base+'/api/auth/session',{headers:{origin:base,'x-csrf-token':failedContext.resourceCsrf}})).status(),204);
+  assert.equal((await failedContext.request.get(base+path)).status(),401);await failedContext.close();console.log('PASS '+engine.name()+' controlled pending DELETE preserves immediate private erasure with active200, committed204 precedes strict401, and synthetic503 is rejected');
   observed=page;await page.setViewportSize({width:390,height:844});const localeSaved=page.waitForResponse(r=>r.url().endsWith('/api/me/preferences')&&r.request().method()==='PATCH'&&r.status()===200);await page.locator('.locale-picker select').selectOption('bs-BA');await localeSaved;await page.reload();assert.equal(await page.locator('.locale-picker select').inputValue(),'bs-BA');await page.getByRole('button',{name:'Zadaci',exact:true}).click();await tasks.getByLabel('Događaj',{exact:true}).selectOption(f.eventId);await panel.getByRole('button',{name:'Pripremi ili pregledaj resurse',exact:true}).click();await panel.getByRole('button',{name:'Pregledaj pokrivenost resursima',exact:true}).waitFor();
   const parts=Object.fromEntries(new Intl.DateTimeFormat('bs-BA',{timeZone:'Europe/Sarajevo',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(f.window.startsAt)).map(p=>[p.type,p.value]));assert.ok((await panel.innerText()).includes(`${parts.day}.${parts.month}.${parts.year} ${parts.hour}:${parts.minute}`));assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Bosnian390 resource horizontal overflow');
   if(process.env.EVENTOR_REVIEW_CAPTURE_DIR){await panel.screenshot({path:process.env.EVENTOR_REVIEW_CAPTURE_DIR+`/production-resources-${engine.name()}.png`});await page.screenshot({path:process.env.EVENTOR_REVIEW_CAPTURE_DIR+`/production-resources-${engine.name()}-viewport.png`});}
