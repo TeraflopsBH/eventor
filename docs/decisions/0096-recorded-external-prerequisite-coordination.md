@@ -1,6 +1,6 @@
 # ADR0096 — Recorded external prerequisite coordination
 
-Status: bounded engineering direction selected under the owner's authorization to choose recommended approaches. Implemented locally after fully verified PR351; native preservation/domain/contention/HTTP/cache/envelope and complete bilingual browser journeys pass, including final rebuilt browser confirmation; exact/post integration remains pending. Published SQL1–278 is frozen. No whole EPW-M3/M4 acceptance.
+Status: bounded engineering direction selected under the owner's authorization to choose recommended approaches. Verified in PR352 after required local/exact-head/actual-post checks, guarded expected-head integration, equal full trees/empty full diff and a fresh durable receipt before advancement. Published SQL1–279 is frozen. No whole EPW-M3/M4 acceptance.
 
 EPW-07 and OAC-18 require usable external coordination over the existing prerequisite/responsibility/status-history records. Deliver one organizer-side journey: explicitly review module activation, declare a requirement and independent external institution, record a request, arranged schedule or minimal external completion evidence, record a block/not-applicable/cancellation/correction, and retain current scoped status/history. Eventor records staff-reported facts; it neither acts for an institution nor certifies a legal, inspection or safety outcome. No external service, credential, notification or event/booking transition follows.
 
