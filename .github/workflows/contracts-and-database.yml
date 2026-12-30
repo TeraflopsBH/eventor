@@ -19,6 +19,10 @@ on:
       - fix/pr26-high-risk-integrity-review
       - feat/booking-draft-allocation-availability-preview
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -43,6 +47,11 @@ jobs:
 
       - name: Verify approved documentation archive and file navigation
         run: python scripts/dev/docs-context.py check
+
+      - name: Verify complete CI inventory and watcher regression tests
+        run: |
+          python scripts/dev/ci_inventory.py
+          python -m unittest discover -s tests/development -p 'test_ci_*.py'
 
       - name: Validate with pinned OpenAPI 3.1 validator
         run: python -m openapi_spec_validator docs/api/openapi.v0.3.yaml
@@ -95,8 +104,8 @@ jobs:
         run: npm run build
 
 
-  postgres:
-    name: PostgreSQL 18.6 migrations, RLS and concurrency
+  postgres-legacy:
+    name: PostgreSQL legacy integration
     runs-on: ubuntu-24.04
     services:
       postgres:
@@ -395,93 +404,6 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm run build
-
-      - name: Preserve populated schema258 through the ongoing Registry migration
-        run: node apps/api/scripts/ongoing-registry-merge-preservation.mjs --synthetic-only --fresh-predecessor
-
-      - name: Verify the complete ongoing Registry workflow in an owned isolated database
-        run: node apps/api/scripts/ongoing-registry-merge-isolated.mjs --synthetic-only --fresh-database --browser
-
-      - name: Preserve populated schema259 through organization contact profiles
-        run: node apps/api/scripts/organization-contact-profile-preservation.mjs --synthetic-only --fresh-predecessor
-
-      - name: Verify complete organization contact profiles in an owned isolated database
-        run: node apps/api/scripts/organization-contact-profile-isolated.mjs --synthetic-only --fresh-database --browser
-
-      - name: Preserve populated schema260 through bulk guest fields
-        run: node apps/api/scripts/bulk-guest-fields-preservation.mjs --synthetic-only --fresh-predecessor
-
-      - name: Verify atomic bulk fields with observed contention and both browsers
-        run: node apps/api/scripts/bulk-guest-fields-isolated.mjs --synthetic-only --fresh-database --browser
-
-      - name: Preserve populated schema261 through closed-event Registry overlaps
-        run: node apps/api/scripts/closed-event-registry-overlap-preservation.mjs --synthetic-only --fresh-predecessor
-
-      - name: Preserve populated schema262 through reviewed operational overlap correction
-        run: node apps/api/scripts/operational-event-registry-overlap-preservation.mjs --synthetic-only --fresh-predecessor
-
-      - name: Verify complete closed and operational Registry correction workflows
-        run: node apps/api/scripts/closed-event-registry-overlap-isolated.mjs --synthetic-only --fresh-database --browser
-
-      - name: Preserve populated schema263 through private event setup
-        run: node apps/api/scripts/event-setup-preservation.mjs --synthetic-only --fresh-predecessor
-
-      - name: Verify complete private resumable event setup with expiry rollback and both browsers
-        run: node apps/api/scripts/event-setup-isolated.mjs --synthetic-only --fresh-database --browser
-
-      - name: Preserve populated schema264 through reviewed native venue layouts
-        run: node apps/api/scripts/venue-layout-preservation.mjs --synthetic-only --fresh-predecessor
-
-      - name: Verify native venue editing, reviewed publication, contention and both browsers
-        run: node apps/api/scripts/venue-layout-isolated.mjs --synthetic-only --fresh-database --browser
-
-      - name: Preserve populated schema265 through explicit layout capacity
-        run: node apps/api/scripts/venue-capacity-preservation.mjs --synthetic-only --fresh-predecessor
-
-      - name: Verify explicit capacity confirmation, retained recovery, contention and both browsers
-        run: node apps/api/scripts/venue-layout-isolated.mjs --synthetic-only --fresh-database --capacity --browser
-
-      - name: Verify internal event-plan adoption, populated preservation, scoped recovery and both browsers
-        run: node apps/api/scripts/event-plan-isolated.mjs --synthetic-only --browser
-
-      - name: Verify reviewed manual allocation, populated preservation, final expiry rollback and both browsers
-        run: node apps/api/scripts/manual-allocation-isolated.mjs --synthetic-only --browser
-
-      - name: Verify complete online admission, populated preservation, final expiry rollback and both browsers
-        run: node apps/api/scripts/admission-isolated.mjs --synthetic-only --browser --final-probes
-
-      - name: Verify live supervisory admission monitor, committed cursor, final expiry, reconnect and both browsers
-        run: node apps/api/scripts/admission-monitor-isolated.mjs --synthetic-only --browser
-
-      - name: Verify internal checklist, populated preservation, scoped assigned work, final cache expiry and both browsers
-        run: node apps/api/scripts/event-checklist-isolated.mjs --synthetic-only --browser
-
-      - name: Verify reviewed task access, populated preservation, independent issuer coverage, final cache rollback and both browsers
-        run: node apps/api/scripts/task-access-isolated.mjs --synthetic-only --browser
-
-      - name: Verify reviewed production timetable, populated preservation, current sources, final cache rollback and both browsers
-        run: node apps/api/scripts/production-timetable-isolated.mjs --synthetic-only --browser
-
-      - name: Verify graph-aware production planning, populated preservation, bounded advice, final rollback and both browsers
-        run: node apps/api/scripts/production-dependencies-isolated.mjs --synthetic-only --browser
-
-      - name: Verify internal production cues, populated preservation, separate actuals, final rollback and both browsers
-        run: node apps/api/scripts/production-cues-isolated.mjs --synthetic-only --browser
-
-      - name: Verify internal staffing coverage, populated preservation, exact own consent, final qualification rollback and both browsers
-        run: node apps/api/scripts/internal-staffing-isolated.mjs --synthetic-only --browser
-
-      - name: Verify reviewed production resources, populated preservation, current source and capacity, final cache rollback and both browsers
-        run: node apps/api/scripts/production-resources-isolated.mjs --synthetic-only --browser
-
-      - name: Verify internal task readiness, populated preservation, independent review, expiry and final rollback in both browsers
-        run: node apps/api/scripts/readiness-isolated.mjs --synthetic-only --browser
-
-      - name: Verify reviewed external coordination, populated preservation, authority expiry, final rollback and both browsers
-        run: node apps/api/scripts/external-prerequisite-isolated.mjs --synthetic-only --browser
-
-      - name: Verify independent production publication approvals, populated preservation, current quorum, final rollback and both browsers
-        run: node apps/api/scripts/production-approval-isolated.mjs --synthetic-only --browser
 
       - name: Start the built staff web preview for guest browser acceptance
         working-directory: apps/staff-web
@@ -1179,6 +1101,448 @@ jobs:
           bash -n scripts/db/test-ci-logical-backup-restore.sh
           bash scripts/db/test-ci-logical-backup-restore.sh
 
+
+  postgres-acceptance-1:
+    name: PostgreSQL isolated acceptance 1
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:18.6
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_ci_password
+          POSTGRES_DB: postgres
+        ports:
+        - 5432:5432
+        options: --health-cmd "pg_isready -U postgres -d postgres" --health-interval 5s --health-timeout 5s --health-retries
+          20
+    env:
+      ADMIN_URL: postgresql://postgres:postgres_ci_password@127.0.0.1:5432/postgres
+      MIGRATOR_URL: postgresql://eventor_migrator:eventor_ci_migrator_password@127.0.0.1:5432/eventor
+      RUNTIME_URL: postgresql://eventor_runtime:eventor_ci_runtime_password@127.0.0.1:5432/eventor
+      AUTH_URL: postgresql://eventor_auth:eventor_ci_auth_password@127.0.0.1:5432/eventor
+      WORKER_URL: postgresql://eventor_worker:eventor_ci_worker_password@127.0.0.1:5432/eventor
+      DATABASE_URL: postgresql://eventor_migrator:eventor_ci_migrator_password@127.0.0.1:5432/eventor
+      EVENTOR_CONTACT_ENCRYPTION_KEY: MTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTE=
+      EVENTOR_DELIVERY_CREDENTIALS_KEY: QkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkI=
+    steps:
+    - name: Check out repository
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    - name: Install PostgreSQL 18 client and shell tools
+      run: |
+        sudo install -d /usr/share/postgresql-common/pgdg
+        key_file="$RUNNER_TEMP/eventor-pgdg.asc"
+        curl --fail --silent --show-error --retry 3 --retry-all-errors \
+          --connect-timeout 15 --max-time 90 --output "$key_file" \
+          https://www.postgresql.org/media/keys/ACCC4CF8.asc
+        gpg --show-keys "$key_file" >/dev/null
+        sudo install -m 0644 "$key_file" /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+        echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo "$VERSION_CODENAME")-pgdg main" \
+          | sudo tee /etc/apt/sources.list.d/pgdg.list
+        sudo apt-get update
+        sudo apt-get install --yes postgresql-client-18
+        psql --version
+        pg_dump --version
+        pg_restore --version
+        bash -n scripts/db/migrate.sh
+        bash -n scripts/db/test_resource_concurrency.sh
+        bash -n scripts/db/test_space_expiry_confirmation_race.sh
+        bash -n scripts/db/test_space_overlap_concurrency.sh
+        bash -n scripts/db/test_guest_invitation_authorization_revocation_race.sh
+        bash -n scripts/db/test_guest_invitation_command_authorization_lock.sh
+        bash -n scripts/db/test-concurrency.sh
+        bash -n scripts/db/test-migrations.sh
+        bash -n scripts/db/test-migration-history-gap.sh
+        bash -n scripts/dev/check-partner-introductions.sh
+        bash -n scripts/dev/check-amendment-evidence.sh
+        bash -n scripts/dev/run-booking-amendment-fulfillment-acceptance.sh
+    - name: Bootstrap least-privilege roles
+      run: |
+        psql "$ADMIN_URL" -X -v ON_ERROR_STOP=1 \
+          -c "CREATE DATABASE eventor OWNER postgres;"
+        psql "$ADMIN_URL" -X -v ON_ERROR_STOP=1 -v database_name=eventor \
+          -f scripts/db/bootstrap-roles.sql
+        psql "$ADMIN_URL" -X -v ON_ERROR_STOP=1 \
+          -c "ALTER DATABASE eventor OWNER TO eventor_owner;"
+        psql "$ADMIN_URL" -X -v ON_ERROR_STOP=1 \
+          -c "ALTER ROLE eventor_migrator WITH PASSWORD 'eventor_ci_migrator_password';"
+        psql "$ADMIN_URL" -X -v ON_ERROR_STOP=1 \
+          -c "ALTER ROLE eventor_runtime WITH PASSWORD 'eventor_ci_runtime_password';"
+        psql "$ADMIN_URL" -X -v ON_ERROR_STOP=1 \
+          -c "ALTER ROLE eventor_worker WITH PASSWORD 'eventor_ci_worker_password';"
+        psql "$ADMIN_URL" -X -v ON_ERROR_STOP=1 \
+          -c "ALTER ROLE eventor_auth WITH PASSWORD 'eventor_ci_auth_password';"
+    - name: Set up Node.js for PostgreSQL-backed worker and browser acceptance
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+      with:
+        node-version: 22.16.0
+        package-manager-cache: false
+    - name: Install API dependencies and build the production API
+      working-directory: apps/api
+      run: |
+        npm ci --no-audit --no-fund
+        npm run build
+    - name: Install the pinned Playwright client
+      working-directory: apps/api
+      run: npm install --no-save --package-lock=false playwright@1.56.1
+    - name: Install and build staff web for guest browser acceptance
+      working-directory: apps/staff-web
+      run: |
+        npm ci --no-audit --no-fund
+        npm run build
+    - name: Preserve populated schema258 through the ongoing Registry migration
+      run: node apps/api/scripts/ongoing-registry-merge-preservation.mjs --synthetic-only --fresh-predecessor
+    - name: Verify the complete ongoing Registry workflow in an owned isolated database
+      run: node apps/api/scripts/ongoing-registry-merge-isolated.mjs --synthetic-only --fresh-database --browser
+    - name: Preserve populated schema265 through explicit layout capacity
+      run: node apps/api/scripts/venue-capacity-preservation.mjs --synthetic-only --fresh-predecessor
+    - name: Verify explicit capacity confirmation, retained recovery, contention and both browsers
+      run: node apps/api/scripts/venue-layout-isolated.mjs --synthetic-only --fresh-database --capacity --browser
+    - name: Verify reviewed manual allocation, populated preservation, final expiry rollback and both browsers
+      run: node apps/api/scripts/manual-allocation-isolated.mjs --synthetic-only --browser
+    - name: Verify complete online admission, populated preservation, final expiry rollback and both browsers
+      run: node apps/api/scripts/admission-isolated.mjs --synthetic-only --browser --final-probes
+    - name: Verify internal checklist, populated preservation, scoped assigned work, final cache expiry and both browsers
+      run: node apps/api/scripts/event-checklist-isolated.mjs --synthetic-only --browser
+  postgres-acceptance-2:
+    name: PostgreSQL isolated acceptance 2
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:18.6
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_ci_password
+          POSTGRES_DB: postgres
+        ports:
+        - 5432:5432
+        options: --health-cmd "pg_isready -U postgres -d postgres" --health-interval 5s --health-timeout 5s --health-retries
+          20
+    env:
+      ADMIN_URL: postgresql://postgres:postgres_ci_password@127.0.0.1:5432/postgres
+      MIGRATOR_URL: postgresql://eventor_migrator:eventor_ci_migrator_password@127.0.0.1:5432/eventor
+      RUNTIME_URL: postgresql://eventor_runtime:eventor_ci_runtime_password@127.0.0.1:5432/eventor
+      AUTH_URL: postgresql://eventor_auth:eventor_ci_auth_password@127.0.0.1:5432/eventor
+      WORKER_URL: postgresql://eventor_worker:eventor_ci_worker_password@127.0.0.1:5432/eventor
+      DATABASE_URL: postgresql://eventor_migrator:eventor_ci_migrator_password@127.0.0.1:5432/eventor
+      EVENTOR_CONTACT_ENCRYPTION_KEY: MTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTE=
+      EVENTOR_DELIVERY_CREDENTIALS_KEY: QkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkI=
+    steps:
+    - name: Check out repository
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    - name: Install PostgreSQL 18 client and shell tools
+      run: |
+        sudo install -d /usr/share/postgresql-common/pgdg
+        key_file="$RUNNER_TEMP/eventor-pgdg.asc"
+        curl --fail --silent --show-error --retry 3 --retry-all-errors \
+          --connect-timeout 15 --max-time 90 --output "$key_file" \
+          https://www.postgresql.org/media/keys/ACCC4CF8.asc
+        gpg --show-keys "$key_file" >/dev/null
+        sudo install -m 0644 "$key_file" /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+        echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo "$VERSION_CODENAME")-pgdg main" \
+          | sudo tee /etc/apt/sources.list.d/pgdg.list
+        sudo apt-get update
+        sudo apt-get install --yes postgresql-client-18
+        psql --version
+        pg_dump --version
+        pg_restore --version
+        bash -n scripts/db/migrate.sh
+        bash -n scripts/db/test_resource_concurrency.sh
+        bash -n scripts/db/test_space_expiry_confirmation_race.sh
+        bash -n scripts/db/test_space_overlap_concurrency.sh
+        bash -n scripts/db/test_guest_invitation_authorization_revocation_race.sh
+        bash -n scripts/db/test_guest_invitation_command_authorization_lock.sh
+        bash -n scripts/db/test-concurrency.sh
+        bash -n scripts/db/test-migrations.sh
+        bash -n scripts/db/test-migration-history-gap.sh
+        bash -n scripts/dev/check-partner-introductions.sh
+        bash -n scripts/dev/check-amendment-evidence.sh
+        bash -n scripts/dev/run-booking-amendment-fulfillment-acceptance.sh
+    - name: Bootstrap least-privilege roles
+      run: |
+        psql "$ADMIN_URL" -X -v ON_ERROR_STOP=1 \
+          -c "CREATE DATABASE eventor OWNER postgres;"
+        psql "$ADMIN_URL" -X -v ON_ERROR_STOP=1 -v database_name=eventor \
+          -f scripts/db/bootstrap-roles.sql
+        psql "$ADMIN_URL" -X -v ON_ERROR_STOP=1 \
+          -c "ALTER DATABASE eventor OWNER TO eventor_owner;"
+        psql "$ADMIN_URL" -X -v ON_ERROR_STOP=1 \
+          -c "ALTER ROLE eventor_migrator WITH PASSWORD 'eventor_ci_migrator_password';"
+        psql "$ADMIN_URL" -X -v ON_ERROR_STOP=1 \
+          -c "ALTER ROLE eventor_runtime WITH PASSWORD 'eventor_ci_runtime_password';"
+        psql "$ADMIN_URL" -X -v ON_ERROR_STOP=1 \
+          -c "ALTER ROLE eventor_worker WITH PASSWORD 'eventor_ci_worker_password';"
+        psql "$ADMIN_URL" -X -v ON_ERROR_STOP=1 \
+          -c "ALTER ROLE eventor_auth WITH PASSWORD 'eventor_ci_auth_password';"
+    - name: Set up Node.js for PostgreSQL-backed worker and browser acceptance
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+      with:
+        node-version: 22.16.0
+        package-manager-cache: false
+    - name: Install API dependencies and build the production API
+      working-directory: apps/api
+      run: |
+        npm ci --no-audit --no-fund
+        npm run build
+    - name: Install the pinned Playwright client
+      working-directory: apps/api
+      run: npm install --no-save --package-lock=false playwright@1.56.1
+    - name: Install and build staff web for guest browser acceptance
+      working-directory: apps/staff-web
+      run: |
+        npm ci --no-audit --no-fund
+        npm run build
+    - name: Preserve populated schema260 through bulk guest fields
+      run: node apps/api/scripts/bulk-guest-fields-preservation.mjs --synthetic-only --fresh-predecessor
+    - name: Verify atomic bulk fields with observed contention and both browsers
+      run: node apps/api/scripts/bulk-guest-fields-isolated.mjs --synthetic-only --fresh-database --browser
+    - name: Preserve populated schema261 through closed-event Registry overlaps
+      run: node apps/api/scripts/closed-event-registry-overlap-preservation.mjs --synthetic-only --fresh-predecessor
+    - name: Preserve populated schema262 through reviewed operational overlap correction
+      run: node apps/api/scripts/operational-event-registry-overlap-preservation.mjs --synthetic-only --fresh-predecessor
+    - name: Verify complete closed and operational Registry correction workflows
+      run: node apps/api/scripts/closed-event-registry-overlap-isolated.mjs --synthetic-only --fresh-database --browser
+    - name: Preserve populated schema264 through reviewed native venue layouts
+      run: node apps/api/scripts/venue-layout-preservation.mjs --synthetic-only --fresh-predecessor
+    - name: Verify native venue editing, reviewed publication, contention and both browsers
+      run: node apps/api/scripts/venue-layout-isolated.mjs --synthetic-only --fresh-database --browser
+    - name: Verify reviewed production resources, populated preservation, current source and capacity, final cache
+        rollback and both browsers
+      run: node apps/api/scripts/production-resources-isolated.mjs --synthetic-only --browser
+    - name: Verify reviewed external coordination, populated preservation, authority expiry, final rollback and both
+        browsers
+      run: node apps/api/scripts/external-prerequisite-isolated.mjs --synthetic-only --browser
+  postgres-acceptance-3:
+    name: PostgreSQL isolated acceptance 3
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:18.6
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_ci_password
+          POSTGRES_DB: postgres
+        ports:
+        - 5432:5432
+        options: --health-cmd "pg_isready -U postgres -d postgres" --health-interval 5s --health-timeout 5s --health-retries
+          20
+    env:
+      ADMIN_URL: postgresql://postgres:postgres_ci_password@127.0.0.1:5432/postgres
+      MIGRATOR_URL: postgresql://eventor_migrator:eventor_ci_migrator_password@127.0.0.1:5432/eventor
+      RUNTIME_URL: postgresql://eventor_runtime:eventor_ci_runtime_password@127.0.0.1:5432/eventor
+      AUTH_URL: postgresql://eventor_auth:eventor_ci_auth_password@127.0.0.1:5432/eventor
+      WORKER_URL: postgresql://eventor_worker:eventor_ci_worker_password@127.0.0.1:5432/eventor
+      DATABASE_URL: postgresql://eventor_migrator:eventor_ci_migrator_password@127.0.0.1:5432/eventor
+      EVENTOR_CONTACT_ENCRYPTION_KEY: MTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTE=
+      EVENTOR_DELIVERY_CREDENTIALS_KEY: QkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkI=
+    steps:
+    - name: Check out repository
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    - name: Install PostgreSQL 18 client and shell tools
+      run: |
+        sudo install -d /usr/share/postgresql-common/pgdg
+        key_file="$RUNNER_TEMP/eventor-pgdg.asc"
+        curl --fail --silent --show-error --retry 3 --retry-all-errors \
+          --connect-timeout 15 --max-time 90 --output "$key_file" \
+          https://www.postgresql.org/media/keys/ACCC4CF8.asc
+        gpg --show-keys "$key_file" >/dev/null
+        sudo install -m 0644 "$key_file" /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+        echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo "$VERSION_CODENAME")-pgdg main" \
+          | sudo tee /etc/apt/sources.list.d/pgdg.list
+        sudo apt-get update
+        sudo apt-get install --yes postgresql-client-18
+        psql --version
+        pg_dump --version
+        pg_restore --version
+        bash -n scripts/db/migrate.sh
+        bash -n scripts/db/test_resource_concurrency.sh
+        bash -n scripts/db/test_space_expiry_confirmation_race.sh
+        bash -n scripts/db/test_space_overlap_concurrency.sh
+        bash -n scripts/db/test_guest_invitation_authorization_revocation_race.sh
+        bash -n scripts/db/test_guest_invitation_command_authorization_lock.sh
+        bash -n scripts/db/test-concurrency.sh
+        bash -n scripts/db/test-migrations.sh
+        bash -n scripts/db/test-migration-history-gap.sh
+        bash -n scripts/dev/check-partner-introductions.sh
+        bash -n scripts/dev/check-amendment-evidence.sh
+        bash -n scripts/dev/run-booking-amendment-fulfillment-acceptance.sh
+    - name: Bootstrap least-privilege roles
+      run: |
+        psql "$ADMIN_URL" -X -v ON_ERROR_STOP=1 \
+          -c "CREATE DATABASE eventor OWNER postgres;"
+        psql "$ADMIN_URL" -X -v ON_ERROR_STOP=1 -v database_name=eventor \
+          -f scripts/db/bootstrap-roles.sql
+        psql "$ADMIN_URL" -X -v ON_ERROR_STOP=1 \
+          -c "ALTER DATABASE eventor OWNER TO eventor_owner;"
+        psql "$ADMIN_URL" -X -v ON_ERROR_STOP=1 \
+          -c "ALTER ROLE eventor_migrator WITH PASSWORD 'eventor_ci_migrator_password';"
+        psql "$ADMIN_URL" -X -v ON_ERROR_STOP=1 \
+          -c "ALTER ROLE eventor_runtime WITH PASSWORD 'eventor_ci_runtime_password';"
+        psql "$ADMIN_URL" -X -v ON_ERROR_STOP=1 \
+          -c "ALTER ROLE eventor_worker WITH PASSWORD 'eventor_ci_worker_password';"
+        psql "$ADMIN_URL" -X -v ON_ERROR_STOP=1 \
+          -c "ALTER ROLE eventor_auth WITH PASSWORD 'eventor_ci_auth_password';"
+    - name: Set up Node.js for PostgreSQL-backed worker and browser acceptance
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+      with:
+        node-version: 22.16.0
+        package-manager-cache: false
+    - name: Install API dependencies and build the production API
+      working-directory: apps/api
+      run: |
+        npm ci --no-audit --no-fund
+        npm run build
+    - name: Install the pinned Playwright client
+      working-directory: apps/api
+      run: npm install --no-save --package-lock=false playwright@1.56.1
+    - name: Install and build staff web for guest browser acceptance
+      working-directory: apps/staff-web
+      run: |
+        npm ci --no-audit --no-fund
+        npm run build
+    - name: Preserve populated schema259 through organization contact profiles
+      run: node apps/api/scripts/organization-contact-profile-preservation.mjs --synthetic-only --fresh-predecessor
+    - name: Verify complete organization contact profiles in an owned isolated database
+      run: node apps/api/scripts/organization-contact-profile-isolated.mjs --synthetic-only --fresh-database --browser
+    - name: Preserve populated schema263 through private event setup
+      run: node apps/api/scripts/event-setup-preservation.mjs --synthetic-only --fresh-predecessor
+    - name: Verify complete private resumable event setup with expiry rollback and both browsers
+      run: node apps/api/scripts/event-setup-isolated.mjs --synthetic-only --fresh-database --browser
+    - name: Verify live supervisory admission monitor, committed cursor, final expiry, reconnect and both browsers
+      run: node apps/api/scripts/admission-monitor-isolated.mjs --synthetic-only --browser
+    - name: Verify reviewed task access, populated preservation, independent issuer coverage, final cache rollback
+        and both browsers
+      run: node apps/api/scripts/task-access-isolated.mjs --synthetic-only --browser
+    - name: Verify internal production cues, populated preservation, separate actuals, final rollback and both browsers
+      run: node apps/api/scripts/production-cues-isolated.mjs --synthetic-only --browser
+    - name: Verify internal staffing coverage, populated preservation, exact own consent, final qualification rollback
+        and both browsers
+      run: node apps/api/scripts/internal-staffing-isolated.mjs --synthetic-only --browser
+  postgres-acceptance-4:
+    name: PostgreSQL isolated acceptance 4
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:18.6
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_ci_password
+          POSTGRES_DB: postgres
+        ports:
+        - 5432:5432
+        options: --health-cmd "pg_isready -U postgres -d postgres" --health-interval 5s --health-timeout 5s --health-retries
+          20
+    env:
+      ADMIN_URL: postgresql://postgres:postgres_ci_password@127.0.0.1:5432/postgres
+      MIGRATOR_URL: postgresql://eventor_migrator:eventor_ci_migrator_password@127.0.0.1:5432/eventor
+      RUNTIME_URL: postgresql://eventor_runtime:eventor_ci_runtime_password@127.0.0.1:5432/eventor
+      AUTH_URL: postgresql://eventor_auth:eventor_ci_auth_password@127.0.0.1:5432/eventor
+      WORKER_URL: postgresql://eventor_worker:eventor_ci_worker_password@127.0.0.1:5432/eventor
+      DATABASE_URL: postgresql://eventor_migrator:eventor_ci_migrator_password@127.0.0.1:5432/eventor
+      EVENTOR_CONTACT_ENCRYPTION_KEY: MTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTE=
+      EVENTOR_DELIVERY_CREDENTIALS_KEY: QkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkI=
+    steps:
+    - name: Check out repository
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    - name: Install PostgreSQL 18 client and shell tools
+      run: |
+        sudo install -d /usr/share/postgresql-common/pgdg
+        key_file="$RUNNER_TEMP/eventor-pgdg.asc"
+        curl --fail --silent --show-error --retry 3 --retry-all-errors \
+          --connect-timeout 15 --max-time 90 --output "$key_file" \
+          https://www.postgresql.org/media/keys/ACCC4CF8.asc
+        gpg --show-keys "$key_file" >/dev/null
+        sudo install -m 0644 "$key_file" /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+        echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo "$VERSION_CODENAME")-pgdg main" \
+          | sudo tee /etc/apt/sources.list.d/pgdg.list
+        sudo apt-get update
+        sudo apt-get install --yes postgresql-client-18
+        psql --version
+        pg_dump --version
+        pg_restore --version
+        bash -n scripts/db/migrate.sh
+        bash -n scripts/db/test_resource_concurrency.sh
+        bash -n scripts/db/test_space_expiry_confirmation_race.sh
+        bash -n scripts/db/test_space_overlap_concurrency.sh
+        bash -n scripts/db/test_guest_invitation_authorization_revocation_race.sh
+        bash -n scripts/db/test_guest_invitation_command_authorization_lock.sh
+        bash -n scripts/db/test-concurrency.sh
+        bash -n scripts/db/test-migrations.sh
+        bash -n scripts/db/test-migration-history-gap.sh
+        bash -n scripts/dev/check-partner-introductions.sh
+        bash -n scripts/dev/check-amendment-evidence.sh
+        bash -n scripts/dev/run-booking-amendment-fulfillment-acceptance.sh
+    - name: Bootstrap least-privilege roles
+      run: |
+        psql "$ADMIN_URL" -X -v ON_ERROR_STOP=1 \
+          -c "CREATE DATABASE eventor OWNER postgres;"
+        psql "$ADMIN_URL" -X -v ON_ERROR_STOP=1 -v database_name=eventor \
+          -f scripts/db/bootstrap-roles.sql
+        psql "$ADMIN_URL" -X -v ON_ERROR_STOP=1 \
+          -c "ALTER DATABASE eventor OWNER TO eventor_owner;"
+        psql "$ADMIN_URL" -X -v ON_ERROR_STOP=1 \
+          -c "ALTER ROLE eventor_migrator WITH PASSWORD 'eventor_ci_migrator_password';"
+        psql "$ADMIN_URL" -X -v ON_ERROR_STOP=1 \
+          -c "ALTER ROLE eventor_runtime WITH PASSWORD 'eventor_ci_runtime_password';"
+        psql "$ADMIN_URL" -X -v ON_ERROR_STOP=1 \
+          -c "ALTER ROLE eventor_worker WITH PASSWORD 'eventor_ci_worker_password';"
+        psql "$ADMIN_URL" -X -v ON_ERROR_STOP=1 \
+          -c "ALTER ROLE eventor_auth WITH PASSWORD 'eventor_ci_auth_password';"
+    - name: Set up Node.js for PostgreSQL-backed worker and browser acceptance
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+      with:
+        node-version: 22.16.0
+        package-manager-cache: false
+    - name: Install API dependencies and build the production API
+      working-directory: apps/api
+      run: |
+        npm ci --no-audit --no-fund
+        npm run build
+    - name: Install the pinned Playwright client
+      working-directory: apps/api
+      run: npm install --no-save --package-lock=false playwright@1.56.1
+    - name: Install and build staff web for guest browser acceptance
+      working-directory: apps/staff-web
+      run: |
+        npm ci --no-audit --no-fund
+        npm run build
+    - name: Verify internal event-plan adoption, populated preservation, scoped recovery and both browsers
+      run: node apps/api/scripts/event-plan-isolated.mjs --synthetic-only --browser
+    - name: Verify reviewed production timetable, populated preservation, current sources, final cache rollback and
+        both browsers
+      run: node apps/api/scripts/production-timetable-isolated.mjs --synthetic-only --browser
+    - name: Verify graph-aware production planning, populated preservation, bounded advice, final rollback and both
+        browsers
+      run: node apps/api/scripts/production-dependencies-isolated.mjs --synthetic-only --browser
+    - name: Verify internal task readiness, populated preservation, independent review, expiry and final rollback
+        in both browsers
+      run: node apps/api/scripts/readiness-isolated.mjs --synthetic-only --browser
+    - name: Verify independent production publication approvals, populated preservation, current quorum, final rollback
+        and both browsers
+      run: node apps/api/scripts/production-approval-isolated.mjs --synthetic-only --browser
+  postgres:
+    name: PostgreSQL 18.6 migrations, RLS and concurrency
+    runs-on: ubuntu-latest
+    if: ${{ always() }}
+    needs:
+    - postgres-legacy
+    - postgres-acceptance-1
+    - postgres-acceptance-2
+    - postgres-acceptance-3
+    - postgres-acceptance-4
+    steps:
+    - name: Require every PostgreSQL group to succeed
+      env:
+        GROUP_RESULTS: ${{ toJSON(needs) }}
+      run: |
+        python3 - <<'PYAGG'
+        import json, os
+        expected = {'postgres-legacy', 'postgres-acceptance-1', 'postgres-acceptance-2', 'postgres-acceptance-3', 'postgres-acceptance-4'}
+        results = json.loads(os.environ['GROUP_RESULTS'])
+        if set(results) != expected or any(value.get('result') != 'success' for value in results.values()):
+            raise SystemExit('PostgreSQL group inventory incomplete or unsuccessful: ' + json.dumps(results, sort_keys=True))
+        print('All expected isolated PostgreSQL groups succeeded.')
+        PYAGG
 
   systemd:
     name: systemd service unit verification

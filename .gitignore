@@ -44,3 +44,7 @@ temp/
 !.vscode/extensions.json
 .DS_Store
 Thumbs.db
+
+# Python development helpers
+__pycache__/
+*.py[cod]

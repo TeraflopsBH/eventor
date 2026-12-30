@@ -1,0 +1,18 @@
+{
+  "workflows": {
+    "contracts-and-database.yml": [
+      "OpenAPI 3.1 contract",
+      "Staff web type-check and production build",
+      "PostgreSQL legacy integration",
+      "PostgreSQL isolated acceptance 1",
+      "PostgreSQL isolated acceptance 2",
+      "PostgreSQL isolated acceptance 3",
+      "PostgreSQL isolated acceptance 4",
+      "PostgreSQL 18.6 migrations, RLS and concurrency",
+      "systemd service unit verification"
+    ],
+    "secret-history-scan.yml": [
+      "Scan all reachable Git history for secrets"
+    ]
+  }
+}
