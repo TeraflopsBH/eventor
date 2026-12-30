@@ -477,6 +477,9 @@ jobs:
       - name: Verify internal task readiness, populated preservation, independent review, expiry and final rollback in both browsers
         run: node apps/api/scripts/readiness-isolated.mjs --synthetic-only --browser
 
+      - name: Verify reviewed external coordination, populated preservation, authority expiry, final rollback and both browsers
+        run: node apps/api/scripts/external-prerequisite-isolated.mjs --synthetic-only --browser
+
       - name: Start the built staff web preview for guest browser acceptance
         working-directory: apps/staff-web
         run: |
