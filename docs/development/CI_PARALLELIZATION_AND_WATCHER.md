@@ -38,3 +38,9 @@ python3 scripts/dev/ci_inventory.py
 python3 -m unittest discover -s tests/development -p 'test_ci_*.py'
 python3 scripts/dev/ci_wake.py --probe  # read-only official bridge handshake
 ```
+
+## First exact run and forward dependency repair
+
+PR355's exact contracts52849197065/secrets52849197053 completed all ten checks. The legacy job took40.7minutes; the four isolated jobs took12.8–17.7minutes including setup. The aggregate passed, all252 original steps remained, and tested/merged full trees matched. This is one observed improvement, not a guaranteed duration.
+
+Its post contracts52855825287 OpenAPI job163624693849 failed `npm audit --audit-level=high`: [GHSA-2xrw-5p2q-h55j](https://github.com/advisories/GHSA-2xrw-5p2q-h55j) now includes locked `js-yaml`4.3.2; patched4.3.3 is available. No post-pass receipt for355 is claimed, and its other main jobs remain uncancelled. A separate recovery worktree from verified354 preserves355's complete tree and prepares the minimal parent patch `@redocly/openapi-core`1.34.25, which pins the corrected parser. Updating `js-yaml` alone made no change because the parent pins an exact version. No override, manifest change, audit exception or threshold reduction. Fresh full exact/post checks and a durable receipt for the repaired main, with prior verified354 and blocked355 distinguished, precede product advancement. This is a forward correction of merged main, not retrospective credit for355's failed audit.
