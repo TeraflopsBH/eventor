@@ -1,6 +1,6 @@
 # ADR0095 — Explicit internal task readiness verification
 
-Status: bounded engineering direction selected under the owner's authorization to choose recommended approaches. Local bounded workflow implemented after fully verified191; exact-head and post-merge integration pending; published SQL1–277 is frozen. No whole EPW-M3/M4 acceptance.
+Status: bounded engineering direction selected under the owner's authorization to choose recommended approaches. The bounded workflow is verified in PR350 through all required exact-head and actual post-merge gates; published SQL1–278 is frozen. No whole EPW-M3/M4 acceptance.
 
 EPW-07/M3 requires a usable readiness journey; EPW-08/09/M4 retains separate constrained approval obligations. First deliver an explicit verification over existing canonical ordinary internal tasks: configure a required or optional check, name a qualified verifier, submit the completed task's evidence, verify or reject the exact submission, record explicit validity, withdraw/correct or retire, and display current scoped readiness and history. A canonical task's completion alone never supplies verification. This does not approve an event, booking, plan or external prerequisite.
 
