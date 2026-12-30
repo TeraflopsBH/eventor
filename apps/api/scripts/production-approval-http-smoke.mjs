@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import {randomBytes,randomUUID} from 'node:crypto';
+import pg from 'pg';
+import {buildApi} from '../dist/src/server.js';
+import {PostgresStaffSessionAuth} from '../dist/src/session-auth.js';
+import {productionApprovalFixture,productionApprovalEffects} from './production-approval-fixture.mjs';
+export async function verifyProductionApprovalHttp(owner,env,{browser=false,browserOnly=false}={}){
+ const runtime=new pg.Pool({connectionString:env.RUNTIME_URL,options:'-c TimeZone=Pacific/Honolulu'}),authPool=new pg.Pool({connectionString:env.AUTH_URL}),origin='http://localhost:4173',sessions=new Map(),auth=new PostgresStaffSessionAuth(authPool,{allowedOrigins:[origin],fingerprintKey:randomBytes(32)});
+ const app=buildApi({pool:runtime,privateFieldEncryptionKey:randomBytes(32),authenticateStaff:r=>auth.authenticateStaff(r),verifyMutationOrigin:(r,p)=>auth.verifyMutationOrigin(r,p),verifyLoginOrigin:r=>auth.verifyLoginOrigin(r),createStaffSession:async(r,b)=>{const value=await auth.createStaffSession(r,b);if(value.principal)sessions.set(value.principal.membershipId,value.principal.sessionId);return value;},getCurrentPrincipal:p=>auth.getCurrentPrincipal(p),revokeStaffSession:p=>auth.revokeStaffSession(p),updateUserLocale:(p,l)=>auth.updateUserLocale(p,l),switchStaffOrganization:(r,p,o)=>auth.switchStaffOrganization(r,p,o)});
+ try{
+  const baseUrl=await app.listen({host:'127.0.0.1',port:0});
+  if(!browserOnly){
+   const f=await productionApprovalFixture(owner),clients={};
+   for(const key of ['preparer','coordinator','replacement','performer','outsider']){const a=f.actors[key],r=await fetch(baseUrl+'/auth/session',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({email:a.email,password:f.password,organizationId:f.org})});assert.equal(r.status,200);clients[key]={cookie:r.headers.getSetCookie().map(v=>v.split(';')[0]).join('; '),csrf:(await r.json()).data.csrfToken};assert.ok(sessions.get(a.member)&&sessions.get(a.member)!==a.session);}
+   const root='/organizations/'+f.org+'/events/'+f.eventId+'/production-approvals';
+   const send=async(key,suffix='',method='GET',body,idem=randomUUID(),csrf=true)=>{const headers={origin,cookie:clients[key].cookie,'idempotency-key':idem};if(csrf)headers['x-csrf-token']=clients[key].csrf;if(body!==undefined)headers['content-type']='application/json';const r=await fetch(baseUrl+root+suffix,{method,headers,...(body===undefined?{}:{body:JSON.stringify(body)})});return{status:r.status,body:await r.json(),cache:r.headers.get('cache-control')};};
+   assert.equal((await send('coordinator')).status,200);assert.equal((await send('coordinator','/reviewers')).status,403);assert.equal((await send('outsider')).status,403);assert.equal((await send('coordinator','?actorMembershipId='+f.actors.preparer.member)).status,400);
+   const before=await productionApprovalEffects(owner,f.org),policyInput={expectedVersion:0,enabled:true,reviewerMembershipIds:[f.actors.replacement.member],quorum:1};
+   for(const body of [{...policyInput,enabled:'true'},{...policyInput,expectedVersion:'0'},{...policyInput,quorum:'1'},{...policyInput,actorMembershipId:f.actors.preparer.member},{...policyInput,reviewerMembershipIds:[false]}])assert.equal((await send('preparer','/policy/preview','POST',body)).status,400);
+   assert.equal((await send('preparer','/policy/preview','POST',policyInput,randomUUID(),false)).status,403);assert.deepEqual(await productionApprovalEffects(owner,f.org),before);
+   const preview=await send('preparer','/policy/preview','POST',policyInput);assert.equal(preview.status,200,JSON.stringify(preview));assert.match(preview.cache,/no-store/);
+   const policyCommand={commandId:randomUUID(),input:{...policyInput,reviewFingerprint:preview.body.data.reviewFingerprint,reviewed:true,reason:'Synthetic actual-session reviewed policy'}},policyKey=randomUUID();
+   const configured=await send('preparer','/policy/commands','POST',policyCommand,policyKey);assert.equal(configured.status,200,JSON.stringify(configured));assert.deepEqual((await send('preparer','/policy/commands','POST',policyCommand,policyKey)).body,configured.body);
+   const p=await f.prepare(),id=randomUUID(),body={commandId:randomUUID(),action:'submit',input:{expectedVersion:0,expectedPolicyVersion:1,expectedPlanVersion:p.headVersion,sourceFingerprint:p.revision.sourceFingerprint,validUntil:'2032-01-01T12:00:00.123456Z',reviewed:true,reason:'Synthetic actual-session exact plan submission'}},submitKey=randomUUID();
+   for(const invalid of [{...body,actorMembershipId:f.actors.preparer.member},{...body,input:{...body.input,reviewed:'true'}},{...body,input:{...body.input,expectedVersion:'0'}},{...body,input:{...body.input,validUntil:123}},{...body,input:{...body.input,reason:'  '}}])assert.ok([400,422].includes((await send('coordinator','/'+id+'/commands','POST',invalid)).status));
+   const submitted=await send('coordinator','/'+id+'/commands','POST',body,submitKey);assert.equal(submitted.status,200,JSON.stringify(submitted));assert.deepEqual((await send('coordinator','/'+id+'/commands','POST',body,submitKey)).body,submitted.body);
+   const d=(await send('replacement','/'+id)).body.data;assert.equal(d.canDecide,true);assert.deepEqual(d.subject.dependencyDocument,f.dependencyDocument);assert.match(d.subject.revision.windows[0].startsAt,/\.123456/);
+   assert.equal((await send('coordinator','/'+id+'/commands','POST',{commandId:randomUUID(),action:'decide',input:{...f.base(1),decision:'approve'}})).status,403);
+   const approved=await send('replacement','/'+id+'/commands','POST',{commandId:randomUUID(),action:'decide',input:{...f.base(1),decision:'approve'}});assert.equal(approved.status,200,JSON.stringify(approved));
+   const execute={commandId:randomUUID(),action:'execute',input:f.base(2)},executeKey=randomUUID();assert.equal((await send('replacement','/'+id+'/commands','POST',execute)).status,409);
+   const publication=await send('coordinator','/'+id+'/commands','POST',execute,executeKey);assert.equal(publication.status,200,JSON.stringify(publication));assert.equal(publication.body.data.nativeReceipt.stage,'published');assert.deepEqual((await send('coordinator','/'+id+'/commands','POST',execute,executeKey)).body,publication.body);
+   assert.equal((await send('coordinator','/'+id+'/commands','POST',{...execute,input:{...execute.input,reason:'Synthetic different idempotency meaning'}},executeKey)).status,409);
+   const cachedBefore=await productionApprovalEffects(owner,f.org);await owner.query("UPDATE eogp.idempotency_records SET response_body=jsonb_set(response_body,'{data,version}','999'::jsonb) WHERE organization_id=$1 AND idempotency_key=$2",[f.org,executeKey]);assert.equal((await send('coordinator','/'+id+'/commands','POST',execute,executeKey)).status,409);await owner.query('UPDATE eogp.idempotency_records SET response_body=$3::jsonb WHERE organization_id=$1 AND idempotency_key=$2',[f.org,executeKey,JSON.stringify(publication.body)]);assert.deepEqual(await productionApprovalEffects(owner,f.org),cachedBefore);
+   await owner.query('DELETE FROM eogp.idempotency_records WHERE organization_id=$1 AND idempotency_key=$2',[f.org,executeKey]);assert.deepEqual((await send('coordinator','/'+id+'/commands','POST',execute,executeKey)).body,publication.body);
+   const recorded=(await owner.query('SELECT staff_session_id FROM eogp.production_approval_revisions WHERE organization_id=$1 ORDER BY version',[f.org])).rows;assert.ok(recorded.every(r=>!Object.values(f.actors).some(a=>a.session===r.staff_session_id)));
+   console.log('PASS strict actual-cookie HTTP, CSRF, current selected sessions, named reviewer scope, exact graph subject, independent vote, explicit native publication, cached response tamper rejection and retained command recovery after response-cache deletion');
+   const {verifyProductionApprovalCache}=await import('./production-approval-cache-smoke.mjs');await verifyProductionApprovalCache(owner,env,{baseUrl,origin,sessions});
+  }
+  if(browser){const {verifyProductionApprovalBrowsers}=await import('./production-approval-browser-runner.mjs');await verifyProductionApprovalBrowsers(baseUrl,owner,env);}
+ }finally{await app.close();await runtime.end();await authPool.end();}
+}

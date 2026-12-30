@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {productionApprovalFixture,productionApprovalEffects} from './production-approval-fixture.mjs';
+export async function verifyProductionApprovalDomain(c){
+ const f=await productionApprovalFixture(c),{org,eventId,actors,call,args,owner,policyRead,policyPreview,policyCommand,configure,prepare,submit,command,read,list,plan,native,base}=f;
+ const originalCanonical=await owner(async()=>(await c.query("SELECT jsonb_build_object('event',to_jsonb(e),'tasks',(SELECT jsonb_agg(to_jsonb(a) ORDER BY a.id) FROM eogp.event_responsibility_assignments a WHERE a.organization_id=e.organization_id AND a.event_id=e.id),'modules',(SELECT jsonb_agg(to_jsonb(m) ORDER BY capability_code) FROM eogp.event_capability_overrides m WHERE m.organization_id=e.organization_id AND m.event_id=e.id)) value FROM eogp.events e WHERE e.organization_id=$1 AND e.id=$2",[org,eventId])).rows[0].value);
+ assert.equal((await policyRead()).version,0);assert.equal((await policyRead()).canConfigure,false);assert.equal((await policyRead('preparer')).canConfigure,true);
+ await assert.rejects(policyRead('outsider'),e=>e.code==='42501');await assert.rejects(call('coordinator','SELECT eogp.read_production_approval_policy($1,$2,$3,$4) result',[org,actors.coordinator.member,actors.outsider.session,eventId]),e=>e.code==='42501');
+ const previewInput={expectedVersion:0,enabled:true,reviewerMembershipIds:[actors.replacement.member],quorum:1};
+ await assert.rejects(policyPreview(previewInput,'coordinator'),e=>e.code==='42501');
+ for(const input of [{...previewInput,enabled:'true'},{...previewInput,expectedVersion:'0'},{...previewInput,quorum:0},{...previewInput,quorum:2},{...previewInput,reviewerMembershipIds:[actors.replacement.member,actors.replacement.member]},{...previewInput,reviewerMembershipIds:[actors.outsider.member]},{...previewInput,actorMembershipId:actors.preparer.member}])await assert.rejects(policyPreview(input),e=>['22023','P2801'].includes(e.code));
+ const pv=await policyPreview(previewInput),policyInput={...previewInput,reviewFingerprint:pv.reviewFingerprint,reviewed:true,reason:'Synthetic explicit exact policy publication'},policyId=randomUUID();
+ await assert.rejects(policyCommand({...policyInput,reviewFingerprint:'0'.repeat(64)}),e=>e.code==='P2801');
+ const originalPolicy=await policyCommand(policyInput,policyId);assert.equal(originalPolicy.createdNow,true);assert.deepEqual((await policyCommand(policyInput,policyId)).receipt,originalPolicy.receipt);
+ await assert.rejects(policyCommand({...policyInput,reason:'Synthetic changed original meaning'},policyId),e=>e.code==='P2801');
+ const reviewed=await prepare(),pub={expectedVersion:reviewed.headVersion,sourceFingerprint:reviewed.revision.sourceFingerprint,reason:'Synthetic direct publication is refused'};
+ for(const legacy of [false,true])await assert.rejects(native('publish',pub,randomUUID(),'coordinator',legacy),e=>e.code==='P2801');
+ const first=await submit(),id=first.id;assert.deepEqual((await command('coordinator',id,'submit',first.input,first.cmd)).receipt,first.result.receipt);
+ let d=await read(id);assert.equal(d.subject.planningFormat,2);assert.deepEqual(d.subject.dependencyDocument,f.dependencyDocument);assert.match(d.subject.revision.windows[0].startsAt,/\.123456/);assert.equal(d.policyDocument.reviewers[0].membershipId,actors.replacement.member);
+ await assert.rejects(submit(),e=>e.code==='P2801');await assert.rejects(command('coordinator',id,'decide',{...base(1),decision:'approve'}),e=>e.code==='42501');await assert.rejects(command('performer',id,'decide',{...base(1),decision:'approve'}),e=>e.code==='42501');
+ for(const input of [{...base(1),decision:'approve',reviewed:'true'},{...base(1),decision:'approve',expectedVersion:'1'},{...base(1),decision:'approve',reason:'  '},{...base(1),decision:'approve',role:'admin'}])await assert.rejects(command('replacement',id,'decide',input),e=>e.code==='22023');
+ const approvalId=randomUUID(),approvalInput={...base(1),decision:'approve'},approval=await command('replacement',id,'decide',approvalInput,approvalId);
+ assert.equal((await read(id)).canExecute,true);assert.equal((await read(id,'replacement')).canExecute,false);
+ await assert.rejects(command('replacement',id,'execute',base(2)),e=>e.code==='P2801');
+ await command('replacement',id,'decide',{...base(2),decision:'withdraw'});assert.equal((await read(id)).currentApprovalCount,0);await command('replacement',id,'decide',{...base(3),decision:'approve'});
+ // A current grant change invalidates execution without rewriting any decision.
+ await owner(()=>c.query('UPDATE eogp.user_role_grants SET revoked_at=clock_timestamp() WHERE id=$1',[f.reviewerGrants.replacement]));
+ assert.equal((await read(id)).status,'reviewers_changed');await assert.rejects(command('coordinator',id,'execute',base(4)),e=>e.code==='P2801');
+ await owner(()=>c.query('UPDATE eogp.user_role_grants SET revoked_at=NULL WHERE id=$1',[f.reviewerGrants.replacement]));
+ const collisionBefore=await productionApprovalEffects(c,org);await assert.rejects(command('coordinator',id,'execute',base(4),f.legacyCommand.commandId),e=>e.code==='P2731');assert.deepEqual(await productionApprovalEffects(c,org),collisionBefore);
+ assert.deepEqual((await native('save',f.legacyCommand.input,f.legacyCommand.commandId,'coordinator',true)).receipt,f.legacyReceipt);
+ const execId=randomUUID(),execInput=base(4),published=await command('coordinator',id,'execute',execInput,execId);assert.equal(published.receipt.nativeReceipt.version,reviewed.headVersion+1);assert.equal(published.receipt.nativeReceipt.stage,'published');assert.deepEqual((await native('publish',{expectedVersion:reviewed.headVersion,sourceFingerprint:reviewed.revision.sourceFingerprint,reason:execInput.reason},execId)).receipt,published.receipt.nativeReceipt);
+ const before=await productionApprovalEffects(c,org);assert.deepEqual((await command('coordinator',id,'execute',execInput,execId)).receipt,published.receipt);assert.deepEqual(await productionApprovalEffects(c,org),before);
+ await assert.rejects(command('coordinator',id,'withdraw',base(5)),e=>e.code==='55000');
+ // Policy/source changes preserve executed history and original receipts.
+ await configure({reviewers:['replacement','performer'],quorum:2});assert.equal((await read(id)).status,'executed');assert.deepEqual((await policyCommand(policyInput,policyId)).receipt,originalPolicy.receipt);
+ await prepare();const second=await submit();await command('replacement',second.id,'decide',{...base(1),decision:'reject'});await assert.rejects(command('performer',second.id,'decide',{...base(2),decision:'approve'}),e=>e.code==='55000');
+ const third=await submit();await command('performer',third.id,'decide',{...base(1),decision:'return'});assert.equal((await read(third.id)).stage,'returned');
+ const fourth=await submit();await command('replacement',fourth.id,'decide',{...base(1),decision:'approve'});assert.equal((await read(fourth.id)).stage,'under_review');await command('performer',fourth.id,'decide',{...base(2),decision:'approve'});assert.equal((await read(fourth.id)).stage,'approved');
+ await configure();assert.equal((await read(fourth.id)).status,'policy_changed');await assert.rejects(command('coordinator',fourth.id,'execute',base(3)),e=>e.code==='P2801');await command('preparer',fourth.id,'withdraw',base(3));
+ const changed=await submit();await prepare();assert.equal((await read(changed.id)).status,'subject_changed');await assert.rejects(command('replacement',changed.id,'decide',{...base(1),decision:'approve'}),e=>e.code==='P2801');await command('coordinator',changed.id,'withdraw',base(1));
+ const expiry=await submit({validUntil:new Date(Date.now()+300).toISOString()});await new Promise(r=>setTimeout(r,320));assert.equal((await read(expiry.id)).status,'expired');await assert.rejects(command('replacement',expiry.id,'decide',{...base(1),decision:'approve'}),e=>e.code==='P2801');assert.deepEqual((await command('coordinator',expiry.id,'submit',expiry.input,expiry.cmd)).receipt,expiry.result.receipt);await command('coordinator',expiry.id,'withdraw',base(1));
+ await assert.rejects(submit({validUntil:'2020-01-01T00:00:00Z'}),e=>e.code==='P2801');
+ const closed=await submit();const originalStatus=originalCanonical.event.status;await owner(()=>c.query("UPDATE eogp.events SET status='cancelled' WHERE organization_id=$1 AND id=$2",[org,eventId]));assert.equal((await read(closed.id)).status,'event_closed');await assert.rejects(command('replacement',closed.id,'decide',{...base(1),decision:'approve'}),e=>e.code==='55000');await command('coordinator',closed.id,'withdraw',base(1));await configure({enabled:false});await owner(()=>c.query('UPDATE eogp.events SET status=$3 WHERE organization_id=$1 AND id=$2',[org,eventId,originalStatus]));
+ const policyOffPlan=await plan();await native('publish',{expectedVersion:policyOffPlan.headVersion,sourceFingerprint:policyOffPlan.revision.sourceFingerprint,reason:'Synthetic canonical publication with additional policy off'});
+ assert.deepEqual((await command('replacement',id,'decide',approvalInput,approvalId)).receipt,approval.receipt);assert.deepEqual((await command('coordinator',id,'execute',execInput,execId)).receipt,published.receipt);
+ await owner(()=>c.query("DELETE FROM eogp.outbox_events WHERE organization_id=$1 AND topic='event.production_approval.changed.v1'",[org]));assert.deepEqual((await command('coordinator',id,'execute',execInput,execId)).receipt,published.receipt);
+ const finalCanonical=await owner(async()=>(await c.query("SELECT jsonb_build_object('event',to_jsonb(e),'tasks',(SELECT jsonb_agg(to_jsonb(a) ORDER BY a.id) FROM eogp.event_responsibility_assignments a WHERE a.organization_id=e.organization_id AND a.event_id=e.id),'modules',(SELECT jsonb_agg(to_jsonb(m) ORDER BY capability_code) FROM eogp.event_capability_overrides m WHERE m.organization_id=e.organization_id AND m.event_id=e.id)) value FROM eogp.events e WHERE e.organization_id=$1 AND e.id=$2",[org,eventId])).rows[0].value);
+ // Explicit synthetic event close/reopen changes its updated_at only.
+ finalCanonical.event.updated_at=originalCanonical.event.updated_at;assert.deepEqual(finalCanonical,originalCanonical);
+ assert.equal((await list()).requests.length,7);
+ console.log('PASS actual independent policy/submit/decision/withdrawal/quorum/execution, both native publication gates, exact graph/microsecond subject, current reviewer revocation, policy/head/deadline staleness, rejection/return, closed-event withdrawal, policy-off canonical publication and original receipts after retention; no task/module/lifecycle mutation');
+}

@@ -62,6 +62,9 @@ try{
  for(const routine of routines)for(const role of ['eventor_runtime','eventor_auth','eventor_worker'])assert.equal((await owner.query("SELECT has_function_privilege($1,$2,'EXECUTE') allowed",[role,routine.signature])).rows[0].allowed,role==='eventor_runtime'&&entries.has(routine.signature.split('(')[0].split('.')[1]));
  for(const table of [...tables,...closed]){const row=after.relations.find(r=>r.relname===table);assert.equal(row.relrowsecurity,true);assert.equal(row.relforcerowsecurity,true);for(const role of ['eventor_runtime','eventor_auth','eventor_worker'])for(const privilege of ['SELECT','INSERT','UPDATE','DELETE'])assert.equal((await owner.query("SELECT has_table_privilege($1,$2,$3) OR CASE WHEN $3='DELETE' THEN false ELSE has_any_column_privilege($1,$2,$3) END allowed",[role,'eogp.'+table,privilege])).rows[0].allowed,false);}
  console.log('PASS populated278 canonical ordinary/delegated/approver/external facts and all old rows/objects preserved; intended2-table ACL closure only,2 private forced-RLS journals/7 indexes/5 triggers/20 routines/8 runtime entries');
+ // Preserve the exact279 footprint above before exercising the current application tail.
+ for(const tail of migrations.filter(f=>f.slice(0,6)>'000279'))await symlink(process.cwd()+'/database/migrations/'+tail,folder+'/'+tail);
+ await migrate();
  const focused=process.argv.includes('--browser-only');
  if(!focused){await verifyExternalDomain(owner,predecessor);await verifyExternalContention(owner,env);await verifyExternalEnvelope(owner);}
  if(focused||process.argv.includes('--http')||process.argv.includes('--browser')){const {verifyExternalHttp}=await import('./external-prerequisite-http-smoke.mjs');await verifyExternalHttp(owner,env,{browser:focused||process.argv.includes('--browser'),browserOnly:focused});}
