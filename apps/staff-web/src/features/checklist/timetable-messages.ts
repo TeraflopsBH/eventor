@@ -1,4 +1,4 @@
-export const timetableEn={title:'Production timetable',intro:'Plan windows for existing tasks. Saved plans do not assign work, reserve resources or record actual progress.',
+export const timetableEn={approvalRequired:'Independent production approval is required. Open Tasks → Plan approvals to submit the reviewed plan and record independent decisions before publication.',title:'Production timetable',intro:'Plan windows for existing tasks. Saved plans do not assign work, reserve resources or record actual progress.',
  refresh:'Refresh timetable',latest:'Latest working revision',version:'Revision',published:'Published',reviewed:'Reviewed',draft:'Draft',superseded:'Superseded',history:'Timetable history',
  sourceChanged:'Current sources differ from this revision. Save and review a new draft before publishing.',limited:'The supported task inventory limit is exceeded. Saved history remains readable; new publication is blocked.',
  invalid:'A placed task is cancelled or unavailable. Remove it in a new draft before reviewing.',outside:'Outside the event schedule',milestone:'Milestone',unplanned:'Tasks without planned windows',
@@ -15,7 +15,7 @@ export const timetableEn={title:'Production timetable',intro:'Plan windows for e
  notAssigned:'Unassigned',none:'Not recorded',closed:'This event is read-only.',emptyWindows:'This draft has no windows. Add and save at least one before review.',
  changedDraft:'Save your changes before recording a review.',noAutomatic:'Publication never starts or completes a task. Record actual work through the task checklist.',
  timezone:'Recorded timezone',status:'Current status',removeHelp:'Removing a window does not cancel or delete its task.'};
-export const timetableBs:Record<keyof typeof timetableEn,string>={title:'Produkcijska satnica',intro:'Planirajte termine postojećih zadataka. Sačuvani plan ne dodjeljuje zaduženja, ne rezerviše resurse niti bilježi stvarni napredak.',
+export const timetableBs:Record<keyof typeof timetableEn,string>={approvalRequired:'Potrebno je nezavisno odobrenje produkcijskog plana. Otvorite Zadaci → Odobrenja plana da pošaljete pregledani plan i zabilježite nezavisne odluke prije objavljivanja.',title:'Produkcijska satnica',intro:'Planirajte termine postojećih zadataka. Sačuvani plan ne dodjeljuje zaduženja, ne rezerviše resurse niti bilježi stvarni napredak.',
  refresh:'Osvježi satnicu',latest:'Najnovija radna verzija',version:'Verzija',published:'Objavljena',reviewed:'Pregledana',draft:'Nacrt',superseded:'Zamijenjena',history:'Historija satnice',
  sourceChanged:'Trenutni izvori se razlikuju od ove verzije. Sačuvajte i pregledajte novi nacrt prije objave.',limited:'Premašeno je podržano ograničenje broja zadataka. Sačuvana historija je dostupna; nova objava je blokirana.',
  invalid:'Planirani zadatak je otkazan ili nedostupan. Uklonite ga u novom nacrtu prije pregleda.',outside:'Izvan termina događaja',milestone:'Prekretnica',unplanned:'Zadaci bez planiranog termina',

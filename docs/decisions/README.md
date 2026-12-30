@@ -1,6 +1,6 @@
 # Architectural decision status and supersession index
 
-**Date:** 2026-12-30. The 96 decisions record accepted design or bounded implementation direction. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
+**Date:** 2026-12-30. The 97 decisions record accepted design or bounded implementation direction. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
 
 | ADR | Design status | Relationship / implementation caveat |
 |---|---|---|
@@ -142,3 +142,5 @@ Read both decisions. ADR 0025 is accepted and supersedes only the blanket manage
 | [0094 — reviewed production resource coordination](0094-reviewed-production-resource-coordination.md) | Bounded engineering direction under owner autonomy; verified PR349, published277 | One confirmed linked booking and exact canonical timetable, independent booking authority, explicit quantity/time review/publication/withdrawal; no new reservations or grants. |
 | [0095 — explicit internal task readiness verification](0095-explicit-internal-task-readiness-verification.md) | Bounded engineering direction under owner autonomy; verified PR350, published278 | Canonical completed task evidence, explicit named qualification/independence, attributed verification and validity; no task mutation, external clearance or automatic owning-action approval. |
 | [0096 — recorded external prerequisite coordination](0096-recorded-external-prerequisite-coordination.md) | Bounded direction under owner autonomy; verified PR352, published279 | Explicit optional module review and staff-recorded request/schedule/minimal completion/correction/history; no external clearance, ordinary task progress, grant or owning approval. |
+
+| [0097 — reviewed production publication approvals](0097-reviewed-production-publication-approvals.md) | Bounded engineering direction under owner autonomy; candidate280 under verification, not integrated | Optional reviewed per-event policy, exact canonical graph/source pins, independent current quorum and explicit owning publication; no new permission or whole EPW-M4 acceptance. |

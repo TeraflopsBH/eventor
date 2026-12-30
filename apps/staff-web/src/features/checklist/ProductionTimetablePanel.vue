@@ -49,6 +49,7 @@ watch(pending,()=>emit('busy',!!pending.value));
 async function focus(){await nextTick();feedback.value?.focus();}
 async function failed(e:unknown,s:ReturnType<typeof scope>,write=false){if(!current(s))return;
  if(e instanceof ApiError&&[401,403,404].includes(e.status)){clearPrivateView();error.value='access';}
+ else if(e instanceof ApiError&&e.status===409&&e.code==='PRODUCTION_APPROVAL_CHANGED'){pending.value=null;context.value=null;clearPreparation();error.value='approvalRequired';}
  else if(e instanceof ApiError&&e.status===409){pending.value=null;context.value=null;clearPreparation();error.value='conflict';}
  else if(e instanceof ApiError&&[400,422].includes(e.status)){pending.value=null;confirmReview.value=false;confirmPublish.value=false;error.value='validation';}
  else error.value=write?'uncertain':'failed';await focus();

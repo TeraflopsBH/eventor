@@ -1,5 +1,6 @@
 import {registerReadinessRoutes} from './readiness-routes.js';
 import {registerExternalPrerequisiteRoutes} from './external-prerequisite-routes.js';
+import {registerProductionApprovalRoutes} from './production-approval-routes.js';
 import {registerProductionResourcesRoutes} from './production-resources-routes.js';
 import {registerInternalStaffingRoutes} from './internal-staffing-routes.js';
 import {registerProductionCueRoutes} from './production-cues-routes.js';
@@ -1315,6 +1316,8 @@ function databaseError(error: unknown): ApiError {
     case "P2782": return new ApiError(409,"READINESS_HISTORY_UNAVAILABLE","This readiness history needs a supported correction.");
     case "P2791": return new ApiError(409,"EXTERNAL_COORDINATION_CHANGED","Refresh and review the current module and coordination record.");
     case "P2792": return new ApiError(409,"EXTERNAL_COORDINATION_HISTORY_UNAVAILABLE","This coordination history needs a supported correction.");
+    case "P2801": return new ApiError(409,"PRODUCTION_APPROVAL_CHANGED","Review the current policy, exact plan and independent approval before publishing.");
+    case "P2802": return new ApiError(409,"PRODUCTION_APPROVAL_HISTORY_UNAVAILABLE","This approval history needs a supported correction.");
     case "P2771": return new ApiError(409,"RESOURCE_PLAN_CHANGED","Refresh and review the current resource sources, coverage and quantities.");
     case "P2772": return new ApiError(409,"RESOURCE_PLAN_HISTORY_UNAVAILABLE","This resource plan needs a supported history correction.");
     case "P2761": return new ApiError(409,"STAFFING_CHANGED","Refresh and review the current staffing proposal, qualification and sources.");
@@ -9604,6 +9607,7 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
   registerProductionTimetableRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
   registerReadinessRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
   registerExternalPrerequisiteRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
+  registerProductionApprovalRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
   registerProductionResourcesRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
   registerInternalStaffingRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
   registerProductionCueRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);

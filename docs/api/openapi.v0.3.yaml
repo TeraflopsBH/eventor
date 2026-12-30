@@ -18231,6 +18231,575 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
 
+  /organizations/{organizationId}/production-approvals/events:
+    get:
+      tags:
+      - Production Approvals
+      operationId: listProductionApprovalEvents
+      summary: List events available to current production planners
+      description: 'ADR0097. Current actual-session event.manage + task.assign planning authority; policy administration
+        also requires organization.manage. Opt-in policy initially off; named independent reviewers confer no grants.
+        Exact reviewed graph/windows/source and policy version, explicit finite deadline, distinct current quorum
+        excluding submitter and publishing member. No automatic execution: explicitly invoke the canonical production
+        publication once. Changed subject/policy or expiry blocks new effects; original receipts/history never reactivate
+        prior state. Closed events permit authorized withdrawal or policy disable only. Strict32KiB JSON, pages of50,
+        at most20 reviewers; no lifecycle, task, booking, guest, permission or PAC activation.'
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductionApprovalEvents'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/production-approvals/policy:
+    get:
+      tags:
+      - Production Approvals
+      operationId: readProductionApprovalPolicy
+      summary: Read current policy and attributed history
+      description: 'ADR0097. Current actual-session event.manage + task.assign planning authority; policy administration
+        also requires organization.manage. Opt-in policy initially off; named independent reviewers confer no grants.
+        Exact reviewed graph/windows/source and policy version, explicit finite deadline, distinct current quorum
+        excluding submitter and publishing member. No automatic execution: explicitly invoke the canonical production
+        publication once. Changed subject/policy or expiry blocks new effects; original receipts/history never reactivate
+        prior state. Closed events permit authorized withdrawal or policy disable only. Strict32KiB JSON, pages of50,
+        at most20 reviewers; no lifecycle, task, booking, guest, permission or PAC activation.'
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductionApprovalPolicy'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/production-approvals/policy/preview:
+    post:
+      tags:
+      - Production Approvals
+      operationId: previewProductionApprovalPolicy
+      summary: Review explicit named independent reviewers and quorum
+      description: 'ADR0097. Current actual-session event.manage + task.assign planning authority; policy administration
+        also requires organization.manage. Opt-in policy initially off; named independent reviewers confer no grants.
+        Exact reviewed graph/windows/source and policy version, explicit finite deadline, distinct current quorum
+        excluding submitter and publishing member. No automatic execution: explicitly invoke the canonical production
+        publication once. Changed subject/policy or expiry blocks new effects; original receipts/history never reactivate
+        prior state. Closed events permit authorized withdrawal or policy disable only. Strict32KiB JSON, pages of50,
+        at most20 reviewers; no lifecycle, task, booking, guest, permission or PAC activation.'
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductionApprovalPolicyPreview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '413':
+          description: The request body exceeds32KiB; no database work is performed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductionApprovalPolicyInput'
+  /organizations/{organizationId}/events/{eventId}/production-approvals/reviewers:
+    get:
+      tags:
+      - Production Approvals
+      operationId: listProductionApprovalReviewers
+      summary: Find independently qualified reviewers under current policy administration authority
+      description: 'ADR0097. Current actual-session event.manage + task.assign planning authority; policy administration
+        also requires organization.manage. Opt-in policy initially off; named independent reviewers confer no grants.
+        Exact reviewed graph/windows/source and policy version, explicit finite deadline, distinct current quorum
+        excluding submitter and publishing member. No automatic execution: explicitly invoke the canonical production
+        publication once. Changed subject/policy or expiry blocks new effects; original receipts/history never reactivate
+        prior state. Closed events permit authorized withdrawal or policy disable only. Strict32KiB JSON, pages of50,
+        at most20 reviewers; no lifecycle, task, booking, guest, permission or PAC activation.'
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 100
+          pattern: "^[^\0-\x1F\x7F]*$"
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductionApprovalReviewers'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/production-approvals:
+    get:
+      tags:
+      - Production Approvals
+      operationId: readProductionApprovals
+      summary: Read current publication workspace and requests
+      description: 'ADR0097. Current actual-session event.manage + task.assign planning authority; policy administration
+        also requires organization.manage. Opt-in policy initially off; named independent reviewers confer no grants.
+        Exact reviewed graph/windows/source and policy version, explicit finite deadline, distinct current quorum
+        excluding submitter and publishing member. No automatic execution: explicitly invoke the canonical production
+        publication once. Changed subject/policy or expiry blocks new effects; original receipts/history never reactivate
+        prior state. Closed events permit authorized withdrawal or policy disable only. Strict32KiB JSON, pages of50,
+        at most20 reviewers; no lifecycle, task, booking, guest, permission or PAC activation.'
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductionApprovalWorkspace'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/production-approvals/{approvalId}:
+    get:
+      tags:
+      - Production Approvals
+      operationId: readProductionApproval
+      summary: Read exact pinned subject, policy and decision history
+      description: 'ADR0097. Current actual-session event.manage + task.assign planning authority; policy administration
+        also requires organization.manage. Opt-in policy initially off; named independent reviewers confer no grants.
+        Exact reviewed graph/windows/source and policy version, explicit finite deadline, distinct current quorum
+        excluding submitter and publishing member. No automatic execution: explicitly invoke the canonical production
+        publication once. Changed subject/policy or expiry blocks new effects; original receipts/history never reactivate
+        prior state. Closed events permit authorized withdrawal or policy disable only. Strict32KiB JSON, pages of50,
+        at most20 reviewers; no lifecycle, task, booking, guest, permission or PAC activation.'
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: approvalId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductionApprovalDetails'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/production-approvals/policy/commands:
+    post:
+      tags:
+      - Production Approvals
+      operationId: configureProductionApprovalPolicy
+      summary: Explicitly publish a reviewed additional publication policy
+      description: 'ADR0097. Current actual-session event.manage + task.assign planning authority; policy administration
+        also requires organization.manage. Opt-in policy initially off; named independent reviewers confer no grants.
+        Exact reviewed graph/windows/source and policy version, explicit finite deadline, distinct current quorum
+        excluding submitter and publishing member. No automatic execution: explicitly invoke the canonical production
+        publication once. Changed subject/policy or expiry blocks new effects; original receipts/history never reactivate
+        prior state. Closed events permit authorized withdrawal or policy disable only. Strict32KiB JSON, pages of50,
+        at most20 reviewers; no lifecycle, task, booking, guest, permission or PAC activation.'
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductionApprovalReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '413':
+          description: The request body exceeds32KiB; no database work is performed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductionApprovalPolicyCommand'
+  /organizations/{organizationId}/events/{eventId}/production-approvals/{approvalId}/commands:
+    post:
+      tags:
+      - Production Approvals
+      operationId: executeProductionApproval
+      summary: Submit, decide, withdraw or explicitly publish the exact approved plan
+      description: 'ADR0097. Current actual-session event.manage + task.assign planning authority; policy administration
+        also requires organization.manage. Opt-in policy initially off; named independent reviewers confer no grants.
+        Exact reviewed graph/windows/source and policy version, explicit finite deadline, distinct current quorum
+        excluding submitter and publishing member. No automatic execution: explicitly invoke the canonical production
+        publication once. Changed subject/policy or expiry blocks new effects; original receipts/history never reactivate
+        prior state. Closed events permit authorized withdrawal or policy disable only. Strict32KiB JSON, pages of50,
+        at most20 reviewers; no lifecycle, task, booking, guest, permission or PAC activation.'
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: approvalId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductionApprovalReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '413':
+          description: The request body exceeds32KiB; no database work is performed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductionApprovalCommand'
 components:
   securitySchemes:
     StaffSession:
@@ -18536,6 +19105,902 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    ProductionApprovalPolicyInput:
+      type: object
+      additionalProperties: false
+      required:
+      - expectedVersion
+      - enabled
+      - reviewerMembershipIds
+      - quorum
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 0
+          maximum: 999999998
+        enabled:
+          type: boolean
+        reviewerMembershipIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 20
+          uniqueItems: true
+        quorum:
+          type: integer
+          minimum: 1
+          maximum: 20
+    ProductionApprovalPolicyCommand:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - input
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        input:
+          type: object
+          additionalProperties: false
+          required:
+          - expectedVersion
+          - enabled
+          - reviewerMembershipIds
+          - quorum
+          - reviewFingerprint
+          - reviewed
+          - reason
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            enabled:
+              type: boolean
+            reviewerMembershipIds:
+              type: array
+              items:
+                type: string
+                format: uuid
+              maxItems: 20
+              uniqueItems: true
+            quorum:
+              type: integer
+              minimum: 1
+              maximum: 20
+            reviewFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+            reviewed:
+              type: boolean
+              const: true
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: "^[^\0-\x1F\x7F]*$"
+    ProductionApprovalPolicyDocument:
+      type: object
+      additionalProperties: false
+      required:
+      - target
+      - enabled
+      - reviewers
+      - quorum
+      - separation
+      properties:
+        target:
+          type: string
+          const: production_plan.publish
+        enabled:
+          type: boolean
+        reviewers:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - membershipId
+            - name
+            properties:
+              membershipId:
+                type: string
+                format: uuid
+              name:
+                type: string
+          maxItems: 20
+        quorum:
+          type: integer
+          minimum: 1
+          maximum: 20
+        separation:
+          type: string
+          const: submitter_and_executor
+    ProductionApprovalPolicyPreview:
+      type: object
+      additionalProperties: false
+      required:
+      - eventId
+      - version
+      - document
+      - reviewFingerprint
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 0
+          maximum: 999999998
+        document:
+          $ref: '#/components/schemas/ProductionApprovalPolicyDocument'
+        reviewFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+    ProductionApprovalPolicy:
+      type: object
+      additionalProperties: false
+      required:
+      - eventId
+      - title
+      - timezoneName
+      - eventStatus
+      - version
+      - enabled
+      - document
+      - canConfigure
+      - canEnable
+      - history
+      - nextOffset
+      - asOf
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        timezoneName:
+          type: string
+        eventStatus:
+          type: string
+        version:
+          type: integer
+          minimum: 0
+          maximum: 999999998
+        enabled:
+          type: boolean
+        document:
+          anyOf:
+          - $ref: '#/components/schemas/ProductionApprovalPolicyDocument'
+          - type: 'null'
+        canConfigure:
+          type: boolean
+        canEnable:
+          type: boolean
+        history:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - version
+            - document
+            - reason
+            - recordedAt
+            - recordedByName
+            properties:
+              version:
+                type: integer
+                minimum: 1
+                maximum: 999999999
+              document:
+                $ref: '#/components/schemas/ProductionApprovalPolicyDocument'
+              reason:
+                type: string
+                minLength: 2
+                maxLength: 2000
+                pattern: "^[^\0-\x1F\x7F]*$"
+              recordedAt:
+                type: string
+                format: date-time
+              recordedByName:
+                type: string
+          maxItems: 50
+        nextOffset:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          maximum: 100000
+        asOf:
+          type: string
+          format: date-time
+    ProductionApprovalSubmitCommand:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - action
+      - input
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: submit
+        input:
+          type: object
+          additionalProperties: false
+          required:
+          - expectedVersion
+          - reviewed
+          - reason
+          - expectedPolicyVersion
+          - expectedPlanVersion
+          - sourceFingerprint
+          - validUntil
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            reviewed:
+              type: boolean
+              const: true
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: "^[^\0-\x1F\x7F]*$"
+            expectedPolicyVersion:
+              type: integer
+              minimum: 1
+              maximum: 999999999
+            expectedPlanVersion:
+              type: integer
+              minimum: 1
+              maximum: 999999999
+            sourceFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+            validUntil:
+              type: string
+              format: date-time
+    ProductionApprovalDecideCommand:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - action
+      - input
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: decide
+        input:
+          type: object
+          additionalProperties: false
+          required:
+          - expectedVersion
+          - reviewed
+          - reason
+          - decision
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            reviewed:
+              type: boolean
+              const: true
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: "^[^\0-\x1F\x7F]*$"
+            decision:
+              type: string
+              enum:
+              - approve
+              - reject
+              - return
+              - withdraw
+    ProductionApprovalWithdrawCommand:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - action
+      - input
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: withdraw
+        input:
+          type: object
+          additionalProperties: false
+          required:
+          - expectedVersion
+          - reviewed
+          - reason
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            reviewed:
+              type: boolean
+              const: true
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: "^[^\0-\x1F\x7F]*$"
+    ProductionApprovalExecuteCommand:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - action
+      - input
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: execute
+        input:
+          type: object
+          additionalProperties: false
+          required:
+          - expectedVersion
+          - reviewed
+          - reason
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            reviewed:
+              type: boolean
+              const: true
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: "^[^\0-\x1F\x7F]*$"
+    ProductionApprovalCommand:
+      oneOf:
+      - $ref: '#/components/schemas/ProductionApprovalSubmitCommand'
+      - $ref: '#/components/schemas/ProductionApprovalDecideCommand'
+      - $ref: '#/components/schemas/ProductionApprovalWithdrawCommand'
+      - $ref: '#/components/schemas/ProductionApprovalExecuteCommand'
+      discriminator:
+        propertyName: action
+    ProductionApprovalNativeReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - eventId
+      - version
+      - stage
+      - recordedAt
+      - recordedByName
+      - sourceFingerprint
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        stage:
+          type: string
+          const: published
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+    ProductionApprovalReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - kind
+      - eventId
+      - version
+      - recordedAt
+      - recordedByName
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - policy
+          - request
+        eventId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+        approvalId:
+          type: string
+          format: uuid
+        enabled:
+          type: boolean
+        stage:
+          type: string
+          enum:
+          - submitted
+          - under_review
+          - approved
+          - rejected
+          - returned
+          - withdrawn
+          - executed
+        nativeReceipt:
+          anyOf:
+          - $ref: '#/components/schemas/ProductionApprovalNativeReceipt'
+          - type: 'null'
+    ProductionApprovalVote:
+      type: object
+      additionalProperties: false
+      required:
+      - membershipId
+      - name
+      - recordedAt
+      - commandId
+      - decision
+      properties:
+        membershipId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        recordedAt:
+          type: string
+          format: date-time
+        commandId:
+          type: string
+          format: uuid
+        decision:
+          type: string
+          enum:
+          - approve
+          - reject
+          - return
+          - withdraw
+    ProductionApprovalSummary:
+      type: object
+      additionalProperties: false
+      required:
+      - approvalId
+      - version
+      - policyVersion
+      - planVersion
+      - sourceFingerprint
+      - proposerMembershipId
+      - proposerName
+      - validUntil
+      - stage
+      - status
+      - quorum
+      - currentApprovalCount
+      - canDecide
+      - canExecute
+      - canWithdraw
+      - recordedAt
+      - recordedByName
+      properties:
+        approvalId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        policyVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        planVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        proposerMembershipId:
+          type: string
+          format: uuid
+        proposerName:
+          type: string
+        validUntil:
+          type: string
+          format: date-time
+        stage:
+          type: string
+          enum:
+          - submitted
+          - under_review
+          - approved
+          - rejected
+          - returned
+          - withdrawn
+          - executed
+        status:
+          type: string
+          enum:
+          - submitted
+          - under_review
+          - approved
+          - rejected
+          - returned
+          - withdrawn
+          - executed
+          - event_closed
+          - policy_changed
+          - subject_changed
+          - expired
+          - reviewers_changed
+        quorum:
+          type: integer
+          minimum: 1
+          maximum: 20
+        currentApprovalCount:
+          type: integer
+          minimum: 0
+          maximum: 20
+        canDecide:
+          type: boolean
+        canExecute:
+          type: boolean
+        canWithdraw:
+          type: boolean
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+    ProductionApprovalSubject:
+      type: object
+      additionalProperties: false
+      required:
+      - revision
+      - planningFormat
+      - dependencyDocument
+      - analysis
+      - analysisUnavailable
+      properties:
+        revision:
+          $ref: '#/components/schemas/TimetableRevision'
+        planningFormat:
+          type: integer
+          enum:
+          - 1
+          - 2
+        dependencyDocument:
+          $ref: '#/components/schemas/ProductionDependencyDocument'
+        analysis:
+          anyOf:
+          - $ref: '#/components/schemas/ProductionDependencyAnalysis'
+          - type: 'null'
+        analysisUnavailable:
+          type:
+          - string
+          - 'null'
+          enum:
+          - unsupported_legacy_window
+          - null
+    ProductionApprovalDetails:
+      type: object
+      additionalProperties: false
+      required:
+      - approvalId
+      - version
+      - policyVersion
+      - planVersion
+      - sourceFingerprint
+      - proposerMembershipId
+      - proposerName
+      - validUntil
+      - stage
+      - status
+      - quorum
+      - currentApprovalCount
+      - canDecide
+      - canExecute
+      - canWithdraw
+      - recordedAt
+      - recordedByName
+      - policyDocument
+      - votes
+      - reason
+      - nativeReceipt
+      - subject
+      - history
+      - nextOffset
+      - asOf
+      properties:
+        approvalId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        policyVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        planVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        proposerMembershipId:
+          type: string
+          format: uuid
+        proposerName:
+          type: string
+        validUntil:
+          type: string
+          format: date-time
+        stage:
+          type: string
+          enum:
+          - submitted
+          - under_review
+          - approved
+          - rejected
+          - returned
+          - withdrawn
+          - executed
+        status:
+          type: string
+          enum:
+          - submitted
+          - under_review
+          - approved
+          - rejected
+          - returned
+          - withdrawn
+          - executed
+          - event_closed
+          - policy_changed
+          - subject_changed
+          - expired
+          - reviewers_changed
+        quorum:
+          type: integer
+          minimum: 1
+          maximum: 20
+        currentApprovalCount:
+          type: integer
+          minimum: 0
+          maximum: 20
+        canDecide:
+          type: boolean
+        canExecute:
+          type: boolean
+        canWithdraw:
+          type: boolean
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+        policyDocument:
+          $ref: '#/components/schemas/ProductionApprovalPolicyDocument'
+        votes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductionApprovalVote'
+          maxItems: 20
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: "^[^\0-\x1F\x7F]*$"
+        nativeReceipt:
+          anyOf:
+          - $ref: '#/components/schemas/ProductionApprovalNativeReceipt'
+          - type: 'null'
+        subject:
+          $ref: '#/components/schemas/ProductionApprovalSubject'
+        history:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - version
+            - action
+            - stage
+            - reason
+            - recordedAt
+            - recordedByName
+            - votes
+            - nativeReceipt
+            properties:
+              version:
+                type: integer
+                minimum: 1
+                maximum: 999999999
+              action:
+                type: string
+                enum:
+                - submit
+                - decide
+                - withdraw
+                - execute
+              stage:
+                type: string
+                enum:
+                - submitted
+                - under_review
+                - approved
+                - rejected
+                - returned
+                - withdrawn
+                - executed
+              reason:
+                type: string
+                minLength: 2
+                maxLength: 2000
+                pattern: "^[^\0-\x1F\x7F]*$"
+              recordedAt:
+                type: string
+                format: date-time
+              recordedByName:
+                type: string
+              votes:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductionApprovalVote'
+                maxItems: 20
+              nativeReceipt:
+                anyOf:
+                - $ref: '#/components/schemas/ProductionApprovalNativeReceipt'
+                - type: 'null'
+          maxItems: 50
+        nextOffset:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          maximum: 100000
+        asOf:
+          type: string
+          format: date-time
+    ProductionApprovalWorkspace:
+      type: object
+      additionalProperties: false
+      required:
+      - openRequest
+      - policy
+      - plan
+      - requests
+      - nextOffset
+      - asOf
+      properties:
+        openRequest:
+          anyOf:
+          - $ref: '#/components/schemas/ProductionApprovalSummary'
+          - type: 'null'
+        policy:
+          $ref: '#/components/schemas/ProductionApprovalPolicy'
+        plan:
+          allOf:
+          - $ref: '#/components/schemas/ProductionPlanContext'
+          - properties:
+              canManage:
+                const: true
+            required:
+            - canManage
+        requests:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductionApprovalSummary'
+          maxItems: 50
+        nextOffset:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          maximum: 100000
+        asOf:
+          type: string
+          format: date-time
+    ProductionApprovalEvents:
+      type: object
+      additionalProperties: false
+      required:
+      - events
+      - nextOffset
+      properties:
+        events:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - eventId
+            - title
+            - status
+            properties:
+              eventId:
+                type: string
+                format: uuid
+              title:
+                type: string
+              status:
+                type: string
+          maxItems: 50
+        nextOffset:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          maximum: 100000
+    ProductionApprovalReviewers:
+      type: object
+      additionalProperties: false
+      required:
+      - members
+      - nextOffset
+      properties:
+        members:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - membershipId
+            - displayName
+            properties:
+              membershipId:
+                type: string
+                format: uuid
+              displayName:
+                type: string
+          maxItems: 50
+        nextOffset:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          maximum: 100000
     ExternalCreateCommand:
       type: object
       required:

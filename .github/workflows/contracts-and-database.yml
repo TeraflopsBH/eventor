@@ -480,6 +480,9 @@ jobs:
       - name: Verify reviewed external coordination, populated preservation, authority expiry, final rollback and both browsers
         run: node apps/api/scripts/external-prerequisite-isolated.mjs --synthetic-only --browser
 
+      - name: Verify independent production publication approvals, populated preservation, current quorum, final rollback and both browsers
+        run: node apps/api/scripts/production-approval-isolated.mjs --synthetic-only --browser
+
       - name: Start the built staff web preview for guest browser acceptance
         working-directory: apps/staff-web
         run: |
