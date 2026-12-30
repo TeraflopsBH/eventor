@@ -1,6 +1,6 @@
 # ADR0097 — Reviewed production-plan publication approvals
 
-Status: bounded engineering direction under the owner's authorization to choose recommended approaches. Candidate implementation and full local verification after fully verified303; integration remains pending. Published SQL1–279 is frozen; only forward280 may change. No whole EPW-M4 or Phase9 acceptance.
+Status: accepted bounded engineering direction under the owner's autonomy; the complete bounded workflow is verified in PR353, including exact-head and actual post-merge checks with a fresh durable receipt. Published SQL1–280 is frozen. No whole EPW-M4 or Phase9 acceptance.
 
 EPW-08/09 approve constrained policy/instance scope with explicit owning execution. The first complete target is graph-aware production-plan publication. Reuse the canonical reviewed timetable, source/windows/dependency fingerprint, current planner authority and actual publication receipt; approval never performs a task, changes event lifecycle, reserves a resource, grants a role or changes commercial/customer agreement. Other action templates, typed conditional rules, sequential stages and escalation remain owning follow-ups.
 
