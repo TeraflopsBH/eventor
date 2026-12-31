@@ -4,8 +4,8 @@ import pg from 'pg';
 import {stagedProductionApprovalFixture} from './staged-production-approval-fixture.mjs';
 import {operationalIssueEffects as tenantEffects} from './operational-issue-fixture.mjs';
 
-export async function verifyStagedProductionApprovalContention({owner,env}){
- const f=await stagedProductionApprovalFixture(owner),keys=['replacement','performer'].sort((a,b)=>f.actors[a].member<f.actors[b].member?-1:1);
+export async function verifyStagedProductionApprovalContention({owner,env,fixtureFactory=stagedProductionApprovalFixture}){
+ const f=await fixtureFactory(owner),keys=['replacement','performer'].sort((a,b)=>f.actors[a].member<f.actors[b].member?-1:1);
  f.stages[0].reviewerMembershipIds=[f.actors[keys[0]].member];f.stages[1].reviewerMembershipIds=[f.actors[keys[1]].member];
  await f.configureStages();await f.prepare();const submitted=await f.submit(),id=submitted.id,clients=[];
  const pending=promise=>promise.then(value=>({value}),error=>({error}));

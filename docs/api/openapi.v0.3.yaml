@@ -18360,6 +18360,75 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         '500':
           $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/production-approvals/policy/conditions/preview:
+    post:
+      tags:
+      - Production Approvals
+      operationId: previewProductionApprovalConditions
+      summary: Review an exact conditional policy with explicitly synthetic planning counts
+      description: Read-only policy administration with actual selected session and current organization.manage/event.manage/task.assign.
+        Synthetic counts never authorize submission, decisions or publication. Returns qualified named policy review
+        plus a bounded predicate trace. Execution derives facts only from the pinned canonical production source.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductionApprovalSyntheticPreview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '413':
+          description: The request body exceeds32KiB; no database work is performed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductionApprovalSyntheticInput'
   /organizations/{organizationId}/events/{eventId}/production-approvals/policy/preview:
     post:
       tags:
@@ -21220,10 +21289,303 @@ components:
         asOf:
           type: string
           format: date-time
+    ProductionApprovalCondition:
+      type: object
+      additionalProperties: false
+      required:
+      - conditionId
+      - fact
+      - operator
+      - threshold
+      properties:
+        conditionId:
+          type: string
+          format: uuid
+        fact:
+          type: string
+          enum:
+          - windowCount
+          - unplannedTaskCount
+        operator:
+          type: string
+          enum:
+          - at_least
+          - at_most
+        threshold:
+          type: integer
+          minimum: 0
+          maximum: 999999999
+      description: Explicit stable condition identity, allowlisted canonical planning fact and nonnegative integer threshold.
+        All1–10 predicates must pass; no stage is skipped. Condition identities are unique within a policy.
+    ProductionApprovalConditionFacts:
+      type: object
+      additionalProperties: false
+      required:
+      - windowCount
+      - unplannedTaskCount
+      properties:
+        windowCount:
+          type: integer
+          minimum: 0
+          maximum: 999999999
+        unplannedTaskCount:
+          type: integer
+          minimum: 0
+          maximum: 999999999
+    ProductionApprovalConditionTrace:
+      type: object
+      additionalProperties: false
+      required:
+      - conditionId
+      - fact
+      - operator
+      - threshold
+      - actual
+      - satisfied
+      properties:
+        conditionId:
+          type: string
+          format: uuid
+        fact:
+          type: string
+          enum:
+          - windowCount
+          - unplannedTaskCount
+        operator:
+          type: string
+          enum:
+          - at_least
+          - at_most
+        threshold:
+          type: integer
+          minimum: 0
+          maximum: 999999999
+        actual:
+          type: integer
+          minimum: 0
+          maximum: 999999999
+        satisfied:
+          type: boolean
+    ProductionApprovalConditionEvaluation:
+      type: object
+      additionalProperties: false
+      required:
+      - facts
+      - allSatisfied
+      - conditions
+      properties:
+        facts:
+          $ref: '#/components/schemas/ProductionApprovalConditionFacts'
+        allSatisfied:
+          type: boolean
+        conditions:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/ProductionApprovalConditionTrace'
+    ProductionApprovalSubjectEvaluation:
+      type: object
+      additionalProperties: false
+      required:
+      - facts
+      - allSatisfied
+      - conditions
+      - planVersion
+      - sourceFingerprint
+      properties:
+        facts:
+          $ref: '#/components/schemas/ProductionApprovalConditionFacts'
+        allSatisfied:
+          type: boolean
+        conditions:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/ProductionApprovalConditionTrace'
+        planVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+    ProductionApprovalConditionalPolicyInput:
+      type: object
+      additionalProperties: false
+      required:
+      - expectedVersion
+      - enabled
+      - format
+      - stages
+      - conditions
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 0
+          maximum: 999999998
+        enabled:
+          type: boolean
+          const: true
+        format:
+          type: integer
+          const: 3
+        stages:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/ProductionApprovalReviewStageInput'
+        conditions:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/ProductionApprovalCondition'
+      description: Explicit conjunction of typed canonical production facts plus all configured ordered review stages.
+        Every predicate and current independent stage quorum is required. No client-supplied execution facts or implicit
+        thresholds.
+    ProductionApprovalConditionalPolicyCommandInput:
+      type: object
+      additionalProperties: false
+      required:
+      - expectedVersion
+      - enabled
+      - format
+      - stages
+      - reviewFingerprint
+      - reviewed
+      - reason
+      - conditions
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 0
+          maximum: 999999998
+        enabled:
+          type: boolean
+          const: true
+        format:
+          type: integer
+          const: 3
+        stages:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/ProductionApprovalReviewStageInput'
+        reviewFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        reviewed:
+          type: boolean
+          const: true
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: "^[^\0-\x1F\x7F]*$"
+        conditions:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/ProductionApprovalCondition'
+      description: Explicit conjunction of typed canonical production facts plus all configured ordered review stages.
+        Every predicate and current independent stage quorum is required. No client-supplied execution facts or implicit
+        thresholds.
+    ProductionApprovalConditionalPolicyDocument:
+      type: object
+      additionalProperties: false
+      required:
+      - target
+      - enabled
+      - reviewers
+      - quorum
+      - separation
+      - format
+      - stages
+      - conditions
+      properties:
+        target:
+          type: string
+          const: production_plan.publish
+        enabled:
+          type: boolean
+          const: true
+        reviewers:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - membershipId
+            - name
+            properties:
+              membershipId:
+                type: string
+                format: uuid
+              name:
+                type: string
+          maxItems: 20
+          minItems: 1
+        quorum:
+          type: integer
+          minimum: 1
+          maximum: 20
+        separation:
+          type: string
+          const: submitter_and_executor
+        format:
+          type: integer
+          const: 3
+        stages:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/ProductionApprovalReviewStage'
+        conditions:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/ProductionApprovalCondition'
+      description: Explicit conjunction of typed canonical production facts plus all configured ordered review stages.
+        Every predicate and current independent stage quorum is required. No client-supplied execution facts or implicit
+        thresholds.
+    ProductionApprovalSyntheticInput:
+      type: object
+      additionalProperties: false
+      required:
+      - policy
+      - facts
+      properties:
+        policy:
+          $ref: '#/components/schemas/ProductionApprovalConditionalPolicyInput'
+        facts:
+          $ref: '#/components/schemas/ProductionApprovalConditionFacts'
+    ProductionApprovalSyntheticPreview:
+      type: object
+      additionalProperties: false
+      required:
+      - preview
+      - synthetic
+      - evaluation
+      properties:
+        preview:
+          $ref: '#/components/schemas/ProductionApprovalPolicyPreview'
+        synthetic:
+          type: boolean
+          const: true
+        evaluation:
+          $ref: '#/components/schemas/ProductionApprovalConditionEvaluation'
     ProductionApprovalPolicyInput:
       oneOf:
       - $ref: '#/components/schemas/ProductionApprovalLegacyPolicyInput'
       - $ref: '#/components/schemas/ProductionApprovalOrderedPolicyInput'
+      - $ref: '#/components/schemas/ProductionApprovalConditionalPolicyInput'
     ProductionApprovalPolicyCommand:
       type: object
       additionalProperties: false
@@ -21238,10 +21600,12 @@ components:
           oneOf:
           - $ref: '#/components/schemas/ProductionApprovalLegacyPolicyCommandInput'
           - $ref: '#/components/schemas/ProductionApprovalOrderedPolicyCommandInput'
+          - $ref: '#/components/schemas/ProductionApprovalConditionalPolicyCommandInput'
     ProductionApprovalPolicyDocument:
       oneOf:
       - $ref: '#/components/schemas/ProductionApprovalLegacyPolicyDocument'
       - $ref: '#/components/schemas/ProductionApprovalOrderedPolicyDocument'
+      - $ref: '#/components/schemas/ProductionApprovalConditionalPolicyDocument'
     ProductionApprovalPolicyPreview:
       type: object
       additionalProperties: false
@@ -21783,6 +22147,8 @@ components:
           type: string
         reviewSequence:
           $ref: '#/components/schemas/ProductionApprovalReviewSequence'
+        conditionEvaluation:
+          $ref: '#/components/schemas/ProductionApprovalSubjectEvaluation'
     ProductionApprovalSubject:
       type: object
       additionalProperties: false
@@ -21998,6 +22364,8 @@ components:
           format: date-time
         reviewSequence:
           $ref: '#/components/schemas/ProductionApprovalReviewSequence'
+        conditionEvaluation:
+          $ref: '#/components/schemas/ProductionApprovalSubjectEvaluation'
     ProductionApprovalWorkspace:
       type: object
       additionalProperties: false
@@ -22037,6 +22405,10 @@ components:
         asOf:
           type: string
           format: date-time
+        policyConditionEvaluation:
+          anyOf:
+          - $ref: '#/components/schemas/ProductionApprovalSubjectEvaluation'
+          - type: 'null'
     ProductionApprovalEvents:
       type: object
       additionalProperties: false

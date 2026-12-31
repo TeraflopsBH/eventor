@@ -1355,6 +1355,12 @@
         "name": "Verify ordered production publication review, populated preservation, legacy compatibility, final rollback and both browsers",
         "run": "node apps/api/scripts/staged-production-approvals-isolated.mjs --synthetic-only --browser"
       }
+    ],
+    "postgres-acceptance-2": [
+      {
+        "name": "Verify typed production conditions, populated preservation, flat and ordered compatibility, final cache rollback and both browsers",
+        "run": "node apps/api/scripts/conditional-production-approvals-isolated.mjs --synthetic-only --browser"
+      }
     ]
   }
 }
