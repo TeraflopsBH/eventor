@@ -49,13 +49,23 @@ export async function runVenueLayoutContention({base,fixture,owner,env}){
   const rows=(await owner.query('SELECT pid FROM pg_stat_activity WHERE datname=current_database() AND $1::integer=ANY(pg_blocking_pids(pid)) AND($2::integer IS NULL OR pid=$2)',[by,pid])).rows;
   if(rows.length){assert.equal(rows.length,1,'Ambiguous controlled native wait');return rows[0].pid;}await new Promise(resolve=>setTimeout(resolve,10));
  }throw Error('Native wait was not observed; no contention/expiry credit');}
- async function past(deadline){for(let n=0;n<500;n++){if((await owner.query('SELECT clock_timestamp()>$1::timestamptz passed',[deadline])).rows[0].passed)return;await new Promise(resolve=>setTimeout(resolve,10));}throw Error('Database deadline did not pass');}
+ // Observe the actual stored authority deadline; node-postgres Date values
+ // truncate PostgreSQL microseconds and can release a wait before expiry.
+ async function past(control){for(let n=0;n<500;n++){
+  const row=(await owner.query(`SELECT expires_at::text deadline,clock_timestamp()::text observed,expires_at<=clock_timestamp() passed FROM eogp.${control.table} WHERE id=$1`,[control.id])).rows[0];
+  assert.ok(row,'Controlled authority row disappeared');
+  assert.equal(row.deadline,control.deadline,'Controlled authority deadline changed');
+  if(row.passed)return row;
+  await new Promise(resolve=>setTimeout(resolve,10));
+ }throw Error('Stored database deadline did not pass');}
+
  async function limit(scope){
   const table=scope==='session'?'user_sessions':'user_role_grants';
-  const prior=scope==='session'?(await owner.query('SELECT id,expires_at FROM eogp.user_sessions WHERE id=$1',[session])).rows[0]
-   :(await owner.query('SELECT id,expires_at FROM eogp.user_role_grants WHERE organization_id=$1 AND membership_id=$2 AND role_id=$3 AND revoked_at IS NULL',[org,actor,fixture.roleA])).rows[0];
-  const deadline=(await owner.query(`UPDATE eogp.${table} SET expires_at=clock_timestamp()+interval '2 seconds' WHERE id=$1 RETURNING expires_at`,[prior.id])).rows[0].expires_at;
-  return {deadline,restore:()=>owner.query(`UPDATE eogp.${table} SET expires_at=$2 WHERE id=$1`,[prior.id,prior.expires_at])};
+  const prior=scope==='session'?(await owner.query('SELECT id,expires_at::text expires_at FROM eogp.user_sessions WHERE id=$1',[session])).rows[0]
+   :(await owner.query('SELECT id,expires_at::text expires_at FROM eogp.user_role_grants WHERE organization_id=$1 AND membership_id=$2 AND role_id=$3 AND revoked_at IS NULL',[org,actor,fixture.roleA])).rows[0];
+  const deadline=(await owner.query(`UPDATE eogp.${table} SET expires_at=clock_timestamp()+interval '2 seconds' WHERE id=$1 RETURNING expires_at::text deadline`,[prior.id])).rows[0].deadline;
+  assert.equal(typeof deadline,'string','Keep exact PostgreSQL timestamp precision');
+  return {table,id:prior.id,deadline,restore:()=>owner.query(`UPDATE eogp.${table} SET expires_at=$2 WHERE id=$1`,[prior.id,prior.expires_at])};
  }
  async function cleanup(){
   if(triggerTable){await owner.query(`DROP TRIGGER ci_native_wait ON eogp.${triggerTable}`);triggerTable=null;}
@@ -79,6 +89,12 @@ export async function runVenueLayoutContention({base,fixture,owner,env}){
    }else{await owner.query(`CREATE TRIGGER ci_native_wait AFTER UPDATE ON eogp.idempotency_records FOR EACH ROW WHEN(${condition}) EXECUTE FUNCTION eogp.ci_native_wait()`);triggerTable='idempotency_records';}
   }
  }
+ // A deterministic boundary demonstrates why a rounded Date is not expiry
+ // evidence. Both simulated observation and exact deadline retain microseconds.
+ const precision=(await owner.query("SELECT '2100-01-01 00:00:00.000999+00'::timestamptz rounded,'2100-01-01 00:00:00.000999+00'::timestamptz::text exact,'2100-01-01 00:00:00.000500+00'::timestamptz::text observed")).rows[0];
+ const boundary=(await owner.query('SELECT $1::timestamptz>$2::timestamptz rounded_expired,$1::timestamptz>$3::timestamptz exact_expired',[precision.observed,precision.rounded,precision.exact])).rows[0];
+ assert.equal(boundary.rounded_expired,true);assert.equal(boundary.exact_expired,false);
+ console.log('PASS PostgreSQL microsecond boundary: rounded Date is not stored-expiry evidence');
  const cases=[['save','row','session'],['save','row','grant'],['publish','row','session'],['publish','row','grant'],['read','row','session'],['read','row','grant'],
   ['create','audit','session'],['create','cache_deferred','grant'],['save','audit','grant'],['publish','audit','session'],['save','deferred','session'],['publish','deferred','grant'],
   ['save','cache','session'],['publish','cache','grant'],['save','cache_deferred','grant'],['publish','cache_deferred','session']];
@@ -92,7 +108,7 @@ export async function runVenueLayoutContention({base,fixture,owner,env}){
     const http=stage.startsWith('cache');let pending;
     if(http)pending=signed.request(p.path,p.method,p.body,p.key).then(result=>({result}),error=>({error}));
     else{await begin();pending=invoke(runtime,p).then(result=>({result}),error=>({error}));}
-    await blocked(http?null:runtimePid);await past(control.deadline);await blocker.query('COMMIT');const outcome=await pending;
+    await blocked(http?null:runtimePid);await past(control);await blocker.query('COMMIT');const outcome=await pending;
     if(http){assert.equal(outcome.result?.status,403,JSON.stringify(outcome));assert.ok(!JSON.stringify(outcome.result.body).includes('Synthetic contended'));}
     else{assert.equal(outcome.error?.code,'42501',`${action}/${stage}/${scope} did not refuse after the observed wait`);await runtime.query('ROLLBACK');}
     assert.deepEqual(await snapshot(),before,`${action}/${stage}/${scope} left partial native graph, metadata, receipt, audit, outbox or cache effects`);
