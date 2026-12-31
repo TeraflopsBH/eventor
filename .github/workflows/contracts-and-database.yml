@@ -1422,6 +1422,8 @@ jobs:
     - name: Verify internal staffing coverage, populated preservation, exact own consent, final qualification rollback
         and both browsers
       run: node apps/api/scripts/internal-staffing-isolated.mjs --synthetic-only --browser
+    - name: Verify reviewed internal handover, populated preservation, complete source, independent acceptance, final rollback and both browsers
+      run: node apps/api/scripts/event-handover-isolated.mjs --synthetic-only --browser
   postgres-acceptance-4:
     name: PostgreSQL isolated acceptance 4
     runs-on: ubuntu-24.04
