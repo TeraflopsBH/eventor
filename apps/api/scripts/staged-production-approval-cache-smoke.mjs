@@ -4,8 +4,8 @@ import pg from 'pg';
 import {stagedProductionApprovalFixture} from './staged-production-approval-fixture.mjs';
 import {productionApprovalEffects} from './production-approval-fixture.mjs';
 
-export async function verifyStagedProductionApprovalCache(owner,env,{baseUrl,origin,sessions}){
- const f=await stagedProductionApprovalFixture(owner);await f.configureStages();await f.prepare();const submitted=await f.submit();let requestId=submitted.id;
+export async function verifyStagedProductionApprovalCache(owner,env,{baseUrl,origin,sessions,fixtureFactory=stagedProductionApprovalFixture}){
+ const f=await fixtureFactory(owner);await f.configureStages();await f.prepare();const submitted=await f.submit();let requestId=submitted.id;
  await f.command('replacement',requestId,'decide',await f.decisionInput(requestId,1,0,'approve'));
  const clients={};
  for(const key of ['coordinator','replacement','performer']){

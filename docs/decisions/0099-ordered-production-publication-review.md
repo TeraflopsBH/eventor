@@ -1,6 +1,6 @@
 # ADR0099 — Ordered production-publication review
 
-Status: accepted bounded engineering direction under the owner's authorization to choose recommended approaches; implemented with complete local verification; remote integration pending. Date:2026-12-31.
+Status: accepted bounded engineering direction under the owner's authorization to choose recommended approaches; complete bounded implementation verified in PR359, including exact-head/actual-post checks and a fresh durable receipt before advancement. Published1–282 is frozen. Date:2026-12-31.
 
 ## Scope and compatibility
 
@@ -30,4 +30,4 @@ Expose explicit stage progress, current eligibility and stale preceding-basis di
 
 Require owned populated281→282 preservation of every old row and object except an exact reviewed function-body replacement allowlist, retaining original OIDs/ACLs and exact canonical cores. Prove legacy approval behavior, malformed/unknown input rejection, stage ordering/basis/withdrawal/review, same-member separate stages, per-stage current quorum and publisher exclusion, exact source/policy/deadline, observed current authority/session expiry across waits, same-command/concurrent execution, real HTTP/canonical cache and atomic rollback. Demonstrate the complete EN/BS Chromium/Firefox policy→subject→ordered review→explicit publication/history journey, mobile/keyboard and late-response cleanup. All existing CI commands/browsers/concrete checks, exact-head/actual-post/full-tree/frozen/schema and durable-receipt gates remain.
 
-Typed policy conditions/thresholds, other actions, escalation/reminders/delegation, cross-party review, templates/series/handover/output and whole EPW-M4/Phase9 acceptance remain owning follow-ups. Published migrations1–281 are frozen; candidate282 has complete local acceptance evidence in the [verification report](../development/ORDERED_PRODUCTION_APPROVAL_VERIFICATION_2026-12-31.md), with remote integration still pending. This ADR confers no preview, deployment, real SMTP or PAC activation.
+Typed policy conditions/thresholds, other actions, escalation/reminders/delegation, cross-party review, templates/series/handover/output and whole EPW-M4/Phase9 acceptance remain owning follow-ups. Published migrations1–282 are frozen; complete local and remote integration evidence is retained in the [verification report](../development/ORDERED_PRODUCTION_APPROVAL_VERIFICATION_2026-12-31.md). This ADR confers no preview, deployment, real SMTP or PAC activation.
