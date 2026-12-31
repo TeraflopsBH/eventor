@@ -14,7 +14,7 @@ import OwnShiftPanel from './OwnShiftPanel.vue';
 import TaskTimetableWindow from './TaskTimetableWindow.vue';
 import type {ChecklistAction,ChecklistCommand,ChecklistEvent,ChecklistMember,ChecklistReceipt,ChecklistTask,ChecklistTaskDetails,ChecklistWorkspace} from '../../../../../packages/contracts/event-checklist.js';
 import {en,bs} from './messages';
-const props=defineProps<{organizationId:string}>();
+const props=defineProps<{organizationId:string;initialTarget?:{eventId:string;taskId:string}|null}>();
 const {locale}=useI18n(),m=computed(()=>locale.value==='bs-BA'?bs:en);
 const events=ref<ChecklistEvent[]>([]),eventId=ref(''),eventOffset=ref(0),nextEventOffset=ref<number|null>(null);
 const workspace=ref<ChecklistWorkspace|null>(null),taskOffset=ref(0),selectedId=ref(''),detail=ref<ChecklistTaskDetails|null>(null),historyOffset=ref(0);
@@ -112,7 +112,7 @@ async function refresh(){if(!eventId.value){await loadEvents(eventOffset.value);
  const selected=selectedId.value;if(selected)await openTask(selected,historyOffset.value);else await chooseEvent(eventId.value);
 }
 const beforeUnload=(event:BeforeUnloadEvent)=>{if(dirty.value||pending.value){event.preventDefault();event.returnValue='';}};
-onMounted(()=>{window.addEventListener('beforeunload',beforeUnload);void loadEvents();});
+onMounted(()=>{window.addEventListener('beforeunload',beforeUnload);void(async()=>{await loadEvents();if(!active||!props.initialTarget)return;const target={...props.initialTarget};await chooseEvent(target.eventId);if(active&&eventId.value===target.eventId&&workspace.value)await openTask(target.taskId);})();});
 onBeforeUnmount(()=>{active=false;clearPrivateView();window.removeEventListener('beforeunload',beforeUnload);});
 </script>
 

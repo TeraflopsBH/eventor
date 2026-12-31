@@ -1520,6 +1520,8 @@ jobs:
     - name: Verify independent production publication approvals, populated preservation, current quorum, final rollback
         and both browsers
       run: node apps/api/scripts/production-approval-isolated.mjs --synthetic-only --browser
+    - name: Verify internal operational issues, populated preservation, current ownership, final cache rollback and both browsers
+      run: node apps/api/scripts/operational-issues-isolated.mjs --synthetic-only --browser
   postgres:
     name: PostgreSQL 18.6 migrations, RLS and concurrency
     runs-on: ubuntu-latest

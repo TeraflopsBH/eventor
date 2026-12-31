@@ -2,11 +2,54 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import importlib.util
+import tempfile
 import unittest
 
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
+SPEC = importlib.util.spec_from_file_location('ci_inventory', ROOT / 'scripts/dev/ci_inventory.py')
+INVENTORY = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(INVENTORY)
+
+
+class InventoryTests(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.root = Path(self.folder.name)
+        for relative in ['scripts/dev/ci-postgres-inventory.json', '.github/workflows/contracts-and-database.yml']:
+            target = self.root / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes((ROOT / relative).read_bytes())
+
+    def change(self, mutation):
+        path = self.root / '.github/workflows/contracts-and-database.yml'
+        workflow = yaml.safe_load(path.read_text())
+        mutation(workflow['jobs'])
+        path.write_text(yaml.safe_dump(workflow))
+
+    def test_complete_original_and_added_inventory_passes(self):
+        INVENTORY.verify(self.root)
+
+    def test_missing_added_or_original_test_fails(self):
+        for index in [-1, 7]:
+            with self.subTest(index=index):
+                path = self.root / '.github/workflows/contracts-and-database.yml'
+                path.write_bytes((ROOT / '.github/workflows/contracts-and-database.yml').read_bytes())
+                self.change(lambda jobs: jobs['postgres-acceptance-4']['steps'].pop(index))
+                with self.assertRaises(AssertionError):
+                    INVENTORY.verify(self.root)
+
+    def test_added_test_cannot_be_soft_failed_or_skipped(self):
+        for field, value in [('continue-on-error', True), ('if', '${{ false }}')]:
+            with self.subTest(field=field):
+                path = self.root / '.github/workflows/contracts-and-database.yml'
+                path.write_bytes((ROOT / '.github/workflows/contracts-and-database.yml').read_bytes())
+                self.change(lambda jobs: jobs['postgres-acceptance-4']['steps'][-1].update({field: value}))
+                with self.assertRaises(AssertionError):
+                    INVENTORY.verify(self.root)
 
 
 class AggregateTests(unittest.TestCase):
