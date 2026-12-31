@@ -1,6 +1,6 @@
 # ADR0098 — Internal ordinary operational issues
 
-- Status: bounded engineering direction under the owner's authorization to choose recommended approaches; implementation and verification pending.
+- Status: accepted bounded engineering direction under the owner's authorization to choose recommended approaches; complete internal workflow verified in PR358 with exact-head/actual post checks and a fresh durable receipt. Published SQL1–281 is frozen.
 - Date:2026-12-31.
 - Sources: approved EPW-10, EPW-M3, EPW-AC-20/21, #110 and its remaining #112/#106 owning links; ADR0003/0015/0025/0088/0095/0097. This does not activate PAC or close whole EPW-M3/#110.
 

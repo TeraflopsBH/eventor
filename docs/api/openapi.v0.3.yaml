@@ -20850,7 +20850,7 @@ components:
           minLength: 2
           maxLength: 2000
           pattern: ^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]*$
-    ProductionApprovalPolicyInput:
+    ProductionApprovalLegacyPolicyInput:
       type: object
       additionalProperties: false
       required:
@@ -20876,57 +20876,144 @@ components:
           type: integer
           minimum: 1
           maximum: 20
-    ProductionApprovalPolicyCommand:
+    ProductionApprovalReviewStageInput:
       type: object
       additionalProperties: false
       required:
-      - commandId
-      - input
+      - stageId
+      - name
+      - reviewerMembershipIds
+      - quorum
       properties:
-        commandId:
+        stageId:
           type: string
           format: uuid
-        input:
-          type: object
-          additionalProperties: false
-          required:
-          - expectedVersion
-          - enabled
-          - reviewerMembershipIds
-          - quorum
-          - reviewFingerprint
-          - reviewed
-          - reason
-          properties:
-            expectedVersion:
-              type: integer
-              minimum: 0
-              maximum: 999999998
-            enabled:
-              type: boolean
-            reviewerMembershipIds:
-              type: array
-              items:
-                type: string
-                format: uuid
-              maxItems: 20
-              uniqueItems: true
-            quorum:
-              type: integer
-              minimum: 1
-              maximum: 20
-            reviewFingerprint:
-              type: string
-              pattern: ^[a-f0-9]{64}$
-            reviewed:
-              type: boolean
-              const: true
-            reason:
-              type: string
-              minLength: 2
-              maxLength: 2000
-              pattern: "^[^\0-\x1F\x7F]*$"
-    ProductionApprovalPolicyDocument:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+          pattern: ^[^\u0000-\u001f\u007f]*$
+        reviewerMembershipIds:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: string
+            format: uuid
+          uniqueItems: true
+        quorum:
+          type: integer
+          minimum: 1
+          maximum: 20
+    ProductionApprovalOrderedPolicyInput:
+      type: object
+      additionalProperties: false
+      required:
+      - expectedVersion
+      - enabled
+      - format
+      - stages
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 0
+          maximum: 999999998
+        enabled:
+          type: boolean
+          const: true
+        format:
+          type: integer
+          const: 2
+        stages:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/ProductionApprovalReviewStageInput'
+      description: Explicit ordered production-publication review. At most20 reviewer entries across all stages; reviewers
+        are distinct within a stage. Stage order and current qualified names are bound by the reviewed policy fingerprint.
+    ProductionApprovalLegacyPolicyCommandInput:
+      type: object
+      additionalProperties: false
+      required:
+      - expectedVersion
+      - enabled
+      - reviewerMembershipIds
+      - quorum
+      - reviewFingerprint
+      - reviewed
+      - reason
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 0
+          maximum: 999999998
+        enabled:
+          type: boolean
+        reviewerMembershipIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 20
+          uniqueItems: true
+        quorum:
+          type: integer
+          minimum: 1
+          maximum: 20
+        reviewFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        reviewed:
+          type: boolean
+          const: true
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: "^[^\0-\x1F\x7F]*$"
+    ProductionApprovalOrderedPolicyCommandInput:
+      type: object
+      additionalProperties: false
+      required:
+      - expectedVersion
+      - enabled
+      - format
+      - stages
+      - reviewFingerprint
+      - reviewed
+      - reason
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 0
+          maximum: 999999998
+        enabled:
+          type: boolean
+          const: true
+        format:
+          type: integer
+          const: 2
+        stages:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/ProductionApprovalReviewStageInput'
+        reviewFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        reviewed:
+          type: boolean
+          const: true
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: "^[^\0-\x1F\x7F]*$"
+      description: Explicit ordered production-publication review. At most20 reviewer entries across all stages; reviewers
+        are distinct within a stage. Stage order and current qualified names are bound by the reviewed policy fingerprint.
+    ProductionApprovalLegacyPolicyDocument:
       type: object
       additionalProperties: false
       required:
@@ -20963,6 +21050,198 @@ components:
         separation:
           type: string
           const: submitter_and_executor
+    ProductionApprovalReviewStage:
+      type: object
+      additionalProperties: false
+      required:
+      - stageId
+      - name
+      - reviewers
+      - quorum
+      properties:
+        stageId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+          pattern: ^[^\u0000-\u001f\u007f]*$
+        reviewers:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - membershipId
+            - name
+            properties:
+              membershipId:
+                type: string
+                format: uuid
+              name:
+                type: string
+          maxItems: 20
+          minItems: 1
+        quorum:
+          type: integer
+          minimum: 1
+          maximum: 20
+    ProductionApprovalOrderedPolicyDocument:
+      type: object
+      additionalProperties: false
+      required:
+      - target
+      - enabled
+      - reviewers
+      - quorum
+      - separation
+      - format
+      - stages
+      properties:
+        target:
+          type: string
+          const: production_plan.publish
+        enabled:
+          type: boolean
+          const: true
+        reviewers:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - membershipId
+            - name
+            properties:
+              membershipId:
+                type: string
+                format: uuid
+              name:
+                type: string
+          maxItems: 20
+          minItems: 1
+        quorum:
+          type: integer
+          minimum: 1
+          maximum: 20
+        separation:
+          type: string
+          const: submitter_and_executor
+        format:
+          type: integer
+          const: 2
+        stages:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/ProductionApprovalReviewStage'
+    ProductionApprovalReviewStageProgress:
+      type: object
+      additionalProperties: false
+      required:
+      - stageId
+      - name
+      - quorum
+      - stageFingerprint
+      - recordedApprovalCount
+      - hasStaleApprovals
+      - recordedSatisfied
+      - currentApprovalCount
+      - currentSatisfied
+      - canReview
+      - canWithdrawVote
+      properties:
+        stageId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+          pattern: ^[^\u0000-\u001f\u007f]*$
+        quorum:
+          type: integer
+          minimum: 1
+          maximum: 20
+        stageFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        recordedApprovalCount:
+          type: integer
+          minimum: 0
+          maximum: 20
+        hasStaleApprovals:
+          type: boolean
+        recordedSatisfied:
+          type: boolean
+        currentApprovalCount:
+          type: integer
+          minimum: 0
+          maximum: 20
+        currentSatisfied:
+          type: boolean
+        canReview:
+          type: boolean
+        canWithdrawVote:
+          type: boolean
+    ProductionApprovalReviewSequence:
+      type: object
+      additionalProperties: false
+      required:
+      - potential
+      - allCurrentSatisfied
+      - activeStageId
+      - currentApprovalCount
+      - stages
+      - asOf
+      properties:
+        potential:
+          type: boolean
+          const: false
+        allCurrentSatisfied:
+          type: boolean
+        activeStageId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        currentApprovalCount:
+          type: integer
+          minimum: 0
+          maximum: 20
+        stages:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/ProductionApprovalReviewStageProgress'
+        asOf:
+          type: string
+          format: date-time
+    ProductionApprovalPolicyInput:
+      oneOf:
+      - $ref: '#/components/schemas/ProductionApprovalLegacyPolicyInput'
+      - $ref: '#/components/schemas/ProductionApprovalOrderedPolicyInput'
+    ProductionApprovalPolicyCommand:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - input
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        input:
+          oneOf:
+          - $ref: '#/components/schemas/ProductionApprovalLegacyPolicyCommandInput'
+          - $ref: '#/components/schemas/ProductionApprovalOrderedPolicyCommandInput'
+    ProductionApprovalPolicyDocument:
+      oneOf:
+      - $ref: '#/components/schemas/ProductionApprovalLegacyPolicyDocument'
+      - $ref: '#/components/schemas/ProductionApprovalOrderedPolicyDocument'
     ProductionApprovalPolicyPreview:
       type: object
       additionalProperties: false
@@ -21156,6 +21435,41 @@ components:
               - reject
               - return
               - withdraw
+            stageId:
+              type: string
+              format: uuid
+            stageFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+          allOf:
+          - if:
+              anyOf:
+              - required:
+                - stageId
+                properties:
+                  stageId:
+                    type: string
+                    format: uuid
+              - required:
+                - stageFingerprint
+                properties:
+                  stageFingerprint:
+                    type: string
+                    pattern: ^[a-f0-9]{64}$
+            then:
+              required:
+              - stageId
+              - stageFingerprint
+              properties:
+                stageId:
+                  type: string
+                  format: uuid
+                stageFingerprint:
+                  type: string
+                  pattern: ^[a-f0-9]{64}$
+      description: Legacy decisions omit stage fields. An ordered policy requires the selected current stage and exact
+        reviewed preceding-decision fingerprint; own earlier approval withdrawal preserves history and can invalidate
+        later review.
     ProductionApprovalWithdrawCommand:
       type: object
       additionalProperties: false
@@ -21343,6 +21657,38 @@ components:
           - reject
           - return
           - withdraw
+        stageId:
+          type: string
+          format: uuid
+        stageFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+      allOf:
+      - if:
+          anyOf:
+          - required:
+            - stageId
+            properties:
+              stageId:
+                type: string
+                format: uuid
+          - required:
+            - stageFingerprint
+            properties:
+              stageFingerprint:
+                type: string
+                pattern: ^[a-f0-9]{64}$
+        then:
+          required:
+          - stageId
+          - stageFingerprint
+          properties:
+            stageId:
+              type: string
+              format: uuid
+            stageFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
     ProductionApprovalSummary:
       type: object
       additionalProperties: false
@@ -21435,6 +21781,8 @@ components:
           format: date-time
         recordedByName:
           type: string
+        reviewSequence:
+          $ref: '#/components/schemas/ProductionApprovalReviewSequence'
     ProductionApprovalSubject:
       type: object
       additionalProperties: false
@@ -21648,6 +21996,8 @@ components:
         asOf:
           type: string
           format: date-time
+        reviewSequence:
+          $ref: '#/components/schemas/ProductionApprovalReviewSequence'
     ProductionApprovalWorkspace:
       type: object
       additionalProperties: false

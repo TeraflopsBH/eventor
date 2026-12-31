@@ -10,9 +10,21 @@ const uuid={type:'string',pattern:'^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F
 const object=(properties:Record<string,unknown>)=>({type:'object',required:Object.keys(properties),properties,additionalProperties:false}),query=(properties:Record<string,unknown>)=>({type:'object',properties,additionalProperties:false});
 const text=(minLength:number,maxLength:number)=>({type:'string',minLength,maxLength,pattern:'^[^\\u0000-\\u001f\\u007f]*$'}),reason=text(2,2000),fingerprint={type:'string',pattern:'^[a-f0-9]{64}$'};
 const reviewed={expectedVersion:version,reviewed:{type:'boolean',const:true},reason},policyFields={expectedVersion:version,enabled:{type:'boolean'},reviewerMembershipIds:{type:'array',maxItems:20,uniqueItems:true,items:uuid},quorum:{type:'integer',minimum:1,maximum:20}};
-const policyCommandFields={...policyFields,reviewFingerprint:fingerprint,reviewed:{type:'boolean',const:true},reason};
+const policyCommandExtra={reviewFingerprint:fingerprint,reviewed:{type:'boolean',const:true},reason};
+const policyCommandFields={...policyFields,...policyCommandExtra};
+const stageFields={stageId:uuid,name:text(1,80),reviewerMembershipIds:{type:'array',minItems:1,maxItems:20,uniqueItems:true,items:uuid},quorum:{type:'integer',minimum:1,maximum:20}};
+const orderedPolicyFields={expectedVersion:version,enabled:{type:'boolean',const:true},format:{type:'integer',const:2},stages:{type:'array',minItems:1,maxItems:20,items:object(stageFields)}};
+const stageDecisionFields={stageId:uuid,stageFingerprint:fingerprint};
+// Keep all permitted properties on the enclosing object: Fastify's installed
+// validator removes additional properties, including while evaluating branches.
+const policySchema=(extra:Record<string,unknown>={})=>({type:'object',properties:{...policyFields,...orderedPolicyFields,enabled:{type:'boolean'},...extra},required:['expectedVersion','enabled',...Object.keys(extra)],additionalProperties:false,allOf:[{
+ if:{required:['format'],properties:{format:{const:2}}},
+ then:{required:['format','stages'],properties:{enabled:{const:true}},not:{anyOf:[{required:['reviewerMembershipIds']},{required:['quorum']}]}},
+ else:{required:['reviewerMembershipIds','quorum'],not:{anyOf:[{required:['format']},{required:['stages']}]}}
+}]});
+const normalizePolicy=<T extends ProductionApprovalPolicyInput>(input:T):T=>(input.format===2?{...input,stages:input.stages.map(stage=>({...stage,stageId:stage.stageId.toLowerCase(),name:stage.name.trim(),reviewerMembershipIds:stage.reviewerMembershipIds.map(id=>id.toLowerCase()).sort()}))}:{...input,reviewerMembershipIds:input.reviewerMembershipIds.map(id=>id.toLowerCase()).sort()}) as T;
 const fields:Record<ProductionApprovalAction,Record<string,unknown>>={submit:{...reviewed,expectedPolicyVersion:positive,expectedPlanVersion:positive,sourceFingerprint:fingerprint,validUntil:{type:'string',format:'date-time'}},decide:{...reviewed,decision:{type:'string',enum:['approve','reject','return','withdraw']}},withdraw:reviewed,execute:reviewed};
-const commandSchema={...object({commandId:uuid,action:{type:'string',enum:Object.keys(fields)},input:{type:'object'}}),allOf:Object.entries(fields).map(([action,properties])=>({if:{properties:{action:{const:action}}},then:{properties:{input:object(properties)}}}))};
+const commandSchema={...object({commandId:uuid,action:{type:'string',enum:Object.keys(fields)},input:{type:'object'}}),allOf:Object.entries(fields).map(([action,properties])=>({if:{properties:{action:{const:action}}},then:{properties:{input:action==='decide'?{...object(properties),properties:{...properties,...stageDecisionFields},allOf:[{if:{anyOf:[{required:['stageId'],properties:{stageId:uuid}},{required:['stageFingerprint'],properties:{stageFingerprint:fingerprint}}]},then:{required:['stageId','stageFingerprint'],properties:stageDecisionFields}}]}:object(properties)}}}))};
 type Scope={organizationId:string;eventId:string;approvalId:string};
 export function registerProductionApprovalRoutes(server:FastifyInstance,deps:ApiDependencies,fail:Fail,command:Runner,translate:(error:unknown)=>Error):void{
  const root='/organizations/:organizationId/events/:eventId/production-approvals';
@@ -23,33 +35,43 @@ export function registerProductionApprovalRoutes(server:FastifyInstance,deps:Api
  function boundary(allowed:string[],mode:'read'|'preview'|'policy'|'request'='read'){return async(request:FastifyRequest)=>{
   const obj=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
   if(!obj(request.query)||Object.keys(request.query).some(k=>!allowed.includes(k))||Object.values(request.query).some(v=>typeof v!=='string'))throw fail(400,'VALIDATION_FAILED','Use documented approval query fields.');
-  if(mode==='read'){if(request.body!==undefined)throw fail(400,'VALIDATION_FAILED','This read has no body.');return;}
+  if(request.query.offset!==undefined&&!/^(0|[1-9][0-9]{0,5})$/.test(String(request.query.offset)))throw fail(400,'VALIDATION_FAILED','Use a whole bounded approval page offset.');
+  if(mode==='read'){if(request.body!==undefined||request.headers['transfer-encoding']!==undefined||request.headers['content-length']!==undefined&&request.headers['content-length']!=='0')throw fail(400,'VALIDATION_FAILED','This read has no body.');return;}
   const b=request.body;if(!obj(b))throw fail(400,'VALIDATION_FAILED','Use explicit approval JSON.');
   let input:Record<string,unknown>,shape:Record<string,unknown>;
-  if(mode==='preview'){input=b;shape=policyFields;}else{
+  if(mode==='preview'){input=b;shape=b.format===2?orderedPolicyFields:policyFields;}else{
    const top=mode==='policy'?['commandId','input']:['commandId','action','input'];
    if(Object.keys(b).some(k=>!top.includes(k))||typeof b.commandId!=='string'||!obj(b.input)||mode==='request'&&(typeof b.action!=='string'||!Object.hasOwn(fields,b.action)))throw fail(400,'VALIDATION_FAILED','Use a documented approval command.');
-   input=b.input;shape=mode==='policy'?policyCommandFields:fields[b.action as ProductionApprovalAction];
+   input=b.input;shape=mode==='policy'?(input.format===2?{...orderedPolicyFields,...policyCommandExtra}:policyCommandFields):b.action==='decide'&&(Object.hasOwn(input,'stageId')||Object.hasOwn(input,'stageFingerprint'))?{...fields.decide,...stageDecisionFields}:fields[b.action as ProductionApprovalAction];
   }
-  if(Object.keys(shape).some(k=>!Object.hasOwn(input,k))||Object.keys(input).some(k=>!Object.hasOwn(shape,k)))throw fail(400,'VALIDATION_FAILED','Use exactly the documented approval fields.');
-  for(const [key,value]of Object.entries(shape)){const s=value as {type?:string};const v=input[key];
-   if(s.type==='integer'&&(typeof v!=='number'||!Number.isInteger(v))||s.type==='boolean'&&typeof v!=='boolean'||s.type==='string'&&typeof v!=='string'||s.type==='array'&&(!Array.isArray(v)||v.some(x=>typeof x!=='string')))throw fail(400,'VALIDATION_FAILED','Use strict approval JSON versions, identities, text and booleans.');
-  }
+  const strict=(value:unknown,schema:Record<string,unknown>):boolean=>{
+   if(schema.type==='integer')return typeof value==='number'&&Number.isInteger(value);
+   if(schema.type==='array')return Array.isArray(value)&&value.every(item=>strict(item,schema.items as Record<string,unknown>));
+   if(schema.type==='object'){
+    if(!obj(value))return false;const properties=schema.properties as Record<string,Record<string,unknown>>;
+    return Object.keys(properties).every(key=>Object.hasOwn(value,key)&&strict(value[key],properties[key]!))&&Object.keys(value).every(key=>Object.hasOwn(properties,key));
+   }
+   return typeof value===schema.type;
+  };
+  if(!strict(input,object(shape)))throw fail(400,'VALIDATION_FAILED','Use exactly the documented approval fields and JSON types.');
+  const duplicates=request.raw.rawHeaders.filter((_,index)=>index%2===0&&request.raw.rawHeaders[index]?.toLowerCase()==='idempotency-key').length;
+  if(duplicates>1)throw fail(400,'VALIDATION_FAILED','Use one idempotency key.');
  };}
  const params=object({organizationId:uuid,eventId:uuid}),detailParams=object({organizationId:uuid,eventId:uuid,approvalId:uuid});
  server.get<{Params:{organizationId:string};Querystring:{offset?:number}}>('/organizations/:organizationId/production-approvals/events',{preValidation:boundary(['offset']),schema:{params:object({organizationId:uuid}),querystring:query({offset})}},async(request,reply)=>{reply.header('Cache-Control','no-store, private');const p=actor(request,request.params.organizationId);return{data:await read(p,c=>sql(c,'SELECT eogp.list_production_approval_events($1,$2,$3,$4) result',[p.organizationId,p.membershipId,p.sessionId,request.query.offset??0]))};});
  server.get<{Params:Scope;Querystring:{offset?:number}}>(root+'/policy',{preValidation:boundary(['offset']),schema:{params,querystring:query({offset})}},async(request,reply)=>{reply.header('Cache-Control','no-store, private');const p=actor(request,request.params.organizationId);return{data:await read(p,c=>sql(c,'SELECT eogp.read_production_approval_policy($1,$2,$3,$4,$5) result',[...args(p,request.params),request.query.offset??0]))};});
- server.post<{Params:Scope;Body:ProductionApprovalPolicyInput}>(root+'/policy/preview',{bodyLimit:32*1024,preValidation:boundary([],'preview'),schema:{params,querystring:query({}),body:object(policyFields)}},async(request,reply)=>{reply.header('Cache-Control','no-store, private');const p=actor(request,request.params.organizationId),input={...request.body,reviewerMembershipIds:request.body.reviewerMembershipIds.map(id=>id.toLowerCase()).sort()};return{data:await read(p,c=>sql(c,'SELECT eogp.preview_production_approval_policy($1,$2,$3,$4,$5::jsonb) result',[...args(p,request.params),JSON.stringify(input)]))};});
+ server.post<{Params:Scope;Body:ProductionApprovalPolicyInput}>(root+'/policy/preview',{bodyLimit:32*1024,preValidation:boundary([],'preview'),schema:{params,querystring:query({}),body:policySchema()}},async(request,reply)=>{reply.header('Cache-Control','no-store, private');const p=actor(request,request.params.organizationId),input=normalizePolicy(request.body);return{data:await read(p,c=>sql(c,'SELECT eogp.preview_production_approval_policy($1,$2,$3,$4,$5::jsonb) result',[...args(p,request.params),JSON.stringify(input)]))};});
  server.get<{Params:Scope;Querystring:{q?:string;offset?:number}}>(root+'/reviewers',{preValidation:boundary(['q','offset']),schema:{params,querystring:query({q:text(0,100),offset})}},async(request,reply)=>{reply.header('Cache-Control','no-store, private');const p=actor(request,request.params.organizationId);return{data:await read(p,c=>sql(c,'SELECT eogp.list_production_approval_reviewers($1,$2,$3,$4,$5,$6) result',[...args(p,request.params),request.query.q??'',request.query.offset??0]))};});
  server.get<{Params:Scope;Querystring:{offset?:number}}>(root,{preValidation:boundary(['offset']),schema:{params,querystring:query({offset})}},async(request,reply)=>{reply.header('Cache-Control','no-store, private');const p=actor(request,request.params.organizationId);return{data:await read(p,c=>sql(c,'SELECT eogp.read_production_approvals($1,$2,$3,$4,$5) result',[...args(p,request.params),request.query.offset??0]))};});
  server.get<{Params:Scope;Querystring:{offset?:number}}>(root+'/:approvalId',{preValidation:boundary(['offset']),schema:{params:detailParams,querystring:query({offset})}},async(request,reply)=>{reply.header('Cache-Control','no-store, private');const p=actor(request,request.params.organizationId);return{data:await read(p,c=>sql(c,'SELECT eogp.read_production_approval($1,$2,$3,$4,$5,$6) result',[...args(p,request.params),request.params.approvalId.toLowerCase(),request.query.offset??0]))};});
  async function write(request:FastifyRequest,reply:FastifyReply,s:Scope,raw:ProductionApprovalPolicyCommand|ProductionApprovalCommand,policy:boolean){
   reply.header('Cache-Control','no-store, private');const p=actor(request,s.organizationId),id=s.approvalId?.toLowerCase();
-  let body=raw;if(policy){const b=raw as ProductionApprovalPolicyCommand;body={...b,input:{...b.input,reviewerMembershipIds:b.input.reviewerMembershipIds.map(v=>v.toLowerCase()).sort()}};}
+  let body=raw;if(policy){const b=raw as ProductionApprovalPolicyCommand;body={...b,input:normalizePolicy(b.input)};}
+  if(!policy){const b=body as ProductionApprovalCommand;if(b.action==='decide'&&b.input.stageId!==undefined)body={...b,input:{...b.input,stageId:b.input.stageId.toLowerCase()}};}
   body={...body,commandId:body.commandId.toLowerCase()};const action=policy?'policy':(body as ProductionApprovalCommand).action,values=policy?[...args(p,s),body.commandId,JSON.stringify(body.input)]:[...args(p,s),id,body.commandId,action,JSON.stringify(body.input)],name=policy?'production_approval_policy':'production_approval',slots=policy?'$1,$2,$3,$4,$5,$6::jsonb':'$1,$2,$3,$4,$5,$6,$7,$8::jsonb',last=policy?'$7':'$9',operationId='event.production_approval.'+action,key=typeof request.headers['idempotency-key']==='string'?request.headers['idempotency-key']:'';let fresh=false;
   const verify=async(c:PoolClient,current:boolean)=>{await c.query('SET CONSTRAINTS ALL IMMEDIATE');await c.query("SET LOCAL statement_timeout='15s'");const receipt=await sql(c,'SELECT eogp.recover_'+name+'('+slots+','+last+') result',[...values,current]);const match=(await c.query<{matches:boolean}>("SELECT response_status=200 AND response_body=jsonb_build_object('data',$5::jsonb) matches FROM eogp.idempotency_records WHERE organization_id=$1 AND principal_kind='membership' AND principal_id=$2 AND operation_id=$3 AND idempotency_key=$4",[p.organizationId,p.membershipId,operationId,key,JSON.stringify(receipt)])).rows[0]?.matches;if(match!==true)throw fail(409,'PRODUCTION_APPROVAL_RECOVERY_CONFLICT','The cached response differs from this recorded approval command.');};
   return command(request,reply,operationId,{eventId:s.eventId.toLowerCase(),...(policy?{}:{approvalId:id}),...body},async c=>{await c.query("SET LOCAL statement_timeout='15s'");const r=await sql(c,'SELECT eogp.execute_'+name+'('+slots+') result',values);if(typeof r.createdNow!=='boolean'||!r.receipt||typeof r.receipt!=='object'||Array.isArray(r.receipt))throw fail(500,'PRODUCTION_APPROVAL_FAILED','Retry the original submission.');fresh=r.createdNow;return r.receipt as Record<string,unknown>;},c=>verify(c,false),200,c=>verify(c,fresh));
  }
- server.post<{Params:Scope;Body:ProductionApprovalPolicyCommand}>(root+'/policy/commands',{bodyLimit:32*1024,preValidation:boundary([],'policy'),schema:{params,querystring:query({}),body:object({commandId:uuid,input:object(policyCommandFields)})}},(request,reply)=>write(request,reply,request.params,request.body,true));
+ server.post<{Params:Scope;Body:ProductionApprovalPolicyCommand}>(root+'/policy/commands',{bodyLimit:32*1024,preValidation:boundary([],'policy'),schema:{params,querystring:query({}),body:object({commandId:uuid,input:policySchema(policyCommandExtra)})}},(request,reply)=>write(request,reply,request.params,request.body,true));
  server.post<{Params:Scope;Body:ProductionApprovalCommand}>(root+'/:approvalId/commands',{bodyLimit:32*1024,preValidation:boundary([],'request'),schema:{params:detailParams,querystring:query({}),body:commandSchema}},(request,reply)=>write(request,reply,request.params,request.body,false));
 }

@@ -34,22 +34,26 @@ class InventoryTests(unittest.TestCase):
         INVENTORY.verify(self.root)
 
     def test_missing_added_or_original_test_fails(self):
-        for index in [-1, 7]:
-            with self.subTest(index=index):
+        inventory = json.loads((ROOT / 'scripts/dev/ci-postgres-inventory.json').read_text())
+        cases = [('postgres-acceptance-4', 7), *[(group, -1) for group in inventory['additions']]]
+        for group, index in cases:
+            with self.subTest(group=group, index=index):
                 path = self.root / '.github/workflows/contracts-and-database.yml'
                 path.write_bytes((ROOT / '.github/workflows/contracts-and-database.yml').read_bytes())
-                self.change(lambda jobs: jobs['postgres-acceptance-4']['steps'].pop(index))
+                self.change(lambda jobs: jobs[group]['steps'].pop(index))
                 with self.assertRaises(AssertionError):
                     INVENTORY.verify(self.root)
 
     def test_added_test_cannot_be_soft_failed_or_skipped(self):
-        for field, value in [('continue-on-error', True), ('if', '${{ false }}')]:
-            with self.subTest(field=field):
-                path = self.root / '.github/workflows/contracts-and-database.yml'
-                path.write_bytes((ROOT / '.github/workflows/contracts-and-database.yml').read_bytes())
-                self.change(lambda jobs: jobs['postgres-acceptance-4']['steps'][-1].update({field: value}))
-                with self.assertRaises(AssertionError):
-                    INVENTORY.verify(self.root)
+        inventory = json.loads((ROOT / 'scripts/dev/ci-postgres-inventory.json').read_text())
+        for group in inventory['additions']:
+            for field, value in [('continue-on-error', True), ('if', '${{ false }}')]:
+                with self.subTest(group=group, field=field):
+                    path = self.root / '.github/workflows/contracts-and-database.yml'
+                    path.write_bytes((ROOT / '.github/workflows/contracts-and-database.yml').read_bytes())
+                    self.change(lambda jobs: jobs[group]['steps'][-1].update({field: value}))
+                    with self.assertRaises(AssertionError):
+                        INVENTORY.verify(self.root)
 
 
 class AggregateTests(unittest.TestCase):

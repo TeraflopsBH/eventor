@@ -1349,6 +1349,12 @@
         "name": "Verify internal operational issues, populated preservation, current ownership, final cache rollback and both browsers",
         "run": "node apps/api/scripts/operational-issues-isolated.mjs --synthetic-only --browser"
       }
+    ],
+    "postgres-acceptance-1": [
+      {
+        "name": "Verify ordered production publication review, populated preservation, legacy compatibility, final rollback and both browsers",
+        "run": "node apps/api/scripts/staged-production-approvals-isolated.mjs --synthetic-only --browser"
+      }
     ]
   }
 }
