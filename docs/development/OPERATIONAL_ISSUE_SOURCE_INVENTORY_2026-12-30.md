@@ -2,6 +2,8 @@
 
 Read-only preparation for the existing #110/EPW-M3 gap during354 post-merge verification. This worktree starts from fully verified353bcd0b86cd467ef2313e0d70c3aff14e62b6fb80d, published280. It does not change354's tested checkout/artifacts, runtime, contracts, SQL, permissions or roadmap. No environment activation, test credit or final implementation decision follows.
 
+Reconciled2026-12-31 onto fully verified357f48f8ada88f910aa48d029466e4fe82cd857a6fd after both CI/watch improvements and necessary corrections. The353 preparation context above is historical. Only this source inventory was carried forward; runtime authority/product decisions still require current evidence. Existing1–280 SQL remains frozen.
+
 ## Approved scope and ordering
 
 The [coordinated approval](../implementation-design/v0.3/README.md#approved-coordinated-aes-epw-frs-hpg-and-rai-scope-and-source-integrity--2026-11-27) governs the original draft-status wording. [EPW-10](../implementation-design/v0.3/EVENT_PLANNING_PRODUCTION_AND_OPERATIONAL_WORKFLOWS_DESIGN_v1.0.md) calls for a lightweight ordinary issue with scoped severity, owner/status, safe summary, protected reason, action links, decisions and resolution receipt: triage → assign → propose → review → resolve/close, with attributed reopening. Closing an issue must never cancel a booking/event or alter allocation, resources, task actuals or customer agreement. This is not a safety/emergency or law-enforcement system.
@@ -27,3 +29,9 @@ A bounded literal search found no operational_issue, production_issue, event_iss
 - Determine required migration/API/UI changes only after that inventory; published1–280 remains frozen. Require actual owned predecessor preservation, strict real HTTP, append-only audit/outbox and original recovery, scope/expiry/contention/final-cache rollback, realistic EN/BS browsers and all exact/post/durable-receipt gates.
 
 Only source reading, this inventory and documentation integrity are performed here. No database, application test, service, PR, CI, new permission or product code is introduced. After354 is fully verified, reconcile this preparation with current source and choose the next complete workflow in the established roadmap; do not count this document as a delivered product capability.
+
+## Current280 authority reconciliation —2026-12-31
+
+An owned fresh280 synthetic fixture audit confirms coordinator qualification requires current scoped event.manage AND task.assign. task.perform alone qualifies several synthetic members but grants none of them access to the actual unassigned readiness workspace; explicit current source assignment remains necessary. Private qualification functions correctly reject direct runtime calls. The successful audit separately evaluated private qualification as owner and actual public workspace calls as runtime; its first denied-helper attempt is retained, not credited. The owned database was removed.
+
+Current event.read/issue.* codes are absent. Legacy platform refresh selects every non-platform permission, so new issue codes would expand managed access. [ADR0098](../decisions/0098-internal-operational-issue-workflow.md) records the bounded existing-code/explicit-assignment approach, author-only encrypted context and configured event-local severity without invented labels. This resolves implementation direction, not delivered capability or full EPW-AC-20/vendor acceptance. No permission/provisioning change, PAC activation or retrospective test credit.

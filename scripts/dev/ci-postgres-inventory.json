@@ -1342,5 +1342,13 @@
       "Verify internal task readiness, populated preservation, independent review, expiry and final rollback in both browsers",
       "Verify independent production publication approvals, populated preservation, current quorum, final rollback and both browsers"
     ]
+  },
+  "additions": {
+    "postgres-acceptance-4": [
+      {
+        "name": "Verify internal operational issues, populated preservation, current ownership, final cache rollback and both browsers",
+        "run": "node apps/api/scripts/operational-issues-isolated.mjs --synthetic-only --browser"
+      }
+    ]
   }
 }

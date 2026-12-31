@@ -42,6 +42,7 @@ tags:
   - name: Operations
   - name: Jobs
   - name: Audit
+  - name: Event Operational Issues
 paths:
   /organizations/{organizationId}/layouts/{revisionId}/capacity:
     get:
@@ -18800,6 +18801,577 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ProductionApprovalCommand'
+  /organizations/{organizationId}/issue-events:
+    get:
+      tags:
+      - Event Operational Issues
+      operationId: listOperationalIssueEvents
+      summary: List events with current ordinary issue scope
+      description: ADR0098. Ordinary internal coordination only; no booking/event/task/resource/allocation/approval
+        mutation. Current selected-session event.manage AND task.assign coordinate. An explicitly selected current
+        canonical internal task performer may read/propose only that owned issue. No new permission codes or managed
+        grants. Event-local severity labels are explicitly configured and versioned; none are seeded. Protected original-report
+        context is author-only and encrypted, never present in safe summaries/history/receipts. Exact source/version,
+        attributed review/resolution/reopening, current-authority/idempotency/final-cache checks retain all history.
+        Cross-party/vendor sharing, private correction/sharing and broader owning adapters remain unsupported. No
+        guest/attendance module is required.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Current authorized private projection or exact original coordination receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OperationalIssueEventPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/issues:
+    get:
+      tags:
+      - Event Operational Issues
+      operationId: readOperationalIssues
+      summary: Read scoped ordinary operational issues
+      description: ADR0098. Ordinary internal coordination only; no booking/event/task/resource/allocation/approval
+        mutation. Current selected-session event.manage AND task.assign coordinate. An explicitly selected current
+        canonical internal task performer may read/propose only that owned issue. No new permission codes or managed
+        grants. Event-local severity labels are explicitly configured and versioned; none are seeded. Protected original-report
+        context is author-only and encrypted, never present in safe summaries/history/receipts. Exact source/version,
+        attributed review/resolution/reopening, current-authority/idempotency/final-cache checks retain all history.
+        Cross-party/vendor sharing, private correction/sharing and broader owning adapters remain unsupported. No
+        guest/attendance module is required.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      - name: includeClosed
+        in: query
+        schema:
+          type: boolean
+      responses:
+        '200':
+          description: Current authorized private projection or exact original coordination receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OperationalIssueWorkspace'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/issues/source:
+    get:
+      tags:
+      - Event Operational Issues
+      operationId: readOperationalIssueSource
+      summary: Review an allowlisted issue source
+      description: ADR0098. Ordinary internal coordination only; no booking/event/task/resource/allocation/approval
+        mutation. Current selected-session event.manage AND task.assign coordinate. An explicitly selected current
+        canonical internal task performer may read/propose only that owned issue. No new permission codes or managed
+        grants. Event-local severity labels are explicitly configured and versioned; none are seeded. Protected original-report
+        context is author-only and encrypted, never present in safe summaries/history/receipts. Exact source/version,
+        attributed review/resolution/reopening, current-authority/idempotency/final-cache checks retain all history.
+        Cross-party/vendor sharing, private correction/sharing and broader owning adapters remain unsupported. No
+        guest/attendance module is required.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: taskId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Current authorized private projection or exact original coordination receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OperationalIssueSourceReview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/issues/{issueId}:
+    get:
+      tags:
+      - Event Operational Issues
+      operationId: readOperationalIssue
+      summary: Read safe issue details and retained history
+      description: ADR0098. Ordinary internal coordination only; no booking/event/task/resource/allocation/approval
+        mutation. Current selected-session event.manage AND task.assign coordinate. An explicitly selected current
+        canonical internal task performer may read/propose only that owned issue. No new permission codes or managed
+        grants. Event-local severity labels are explicitly configured and versioned; none are seeded. Protected original-report
+        context is author-only and encrypted, never present in safe summaries/history/receipts. Exact source/version,
+        attributed review/resolution/reopening, current-authority/idempotency/final-cache checks retain all history.
+        Cross-party/vendor sharing, private correction/sharing and broader owning adapters remain unsupported. No
+        guest/attendance module is required.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: issueId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Current authorized private projection or exact original coordination receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OperationalIssueDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/issues/{issueId}/owners:
+    get:
+      tags:
+      - Event Operational Issues
+      operationId: listOperationalIssueOwners
+      summary: List current eligible internal issue owners
+      description: ADR0098. Ordinary internal coordination only; no booking/event/task/resource/allocation/approval
+        mutation. Current selected-session event.manage AND task.assign coordinate. An explicitly selected current
+        canonical internal task performer may read/propose only that owned issue. No new permission codes or managed
+        grants. Event-local severity labels are explicitly configured and versioned; none are seeded. Protected original-report
+        context is author-only and encrypted, never present in safe summaries/history/receipts. Exact source/version,
+        attributed review/resolution/reopening, current-authority/idempotency/final-cache checks retain all history.
+        Cross-party/vendor sharing, private correction/sharing and broader owning adapters remain unsupported. No
+        guest/attendance module is required.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: issueId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Current authorized private projection or exact original coordination receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OperationalIssueOwnerPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/issues/{issueId}/private-context:
+    get:
+      tags:
+      - Event Operational Issues
+      operationId: readOperationalIssuePrivateContext
+      summary: Read the original author-only protected context
+      description: ADR0098. Ordinary internal coordination only; no booking/event/task/resource/allocation/approval
+        mutation. Current selected-session event.manage AND task.assign coordinate. An explicitly selected current
+        canonical internal task performer may read/propose only that owned issue. No new permission codes or managed
+        grants. Event-local severity labels are explicitly configured and versioned; none are seeded. Protected original-report
+        context is author-only and encrypted, never present in safe summaries/history/receipts. Exact source/version,
+        attributed review/resolution/reopening, current-authority/idempotency/final-cache checks retain all history.
+        Cross-party/vendor sharing, private correction/sharing and broader owning adapters remain unsupported. No
+        guest/attendance module is required.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: issueId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Current authorized private projection or exact original coordination receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OperationalIssuePrivateContext'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/issues/{issueId}/commands:
+    post:
+      tags:
+      - Event Operational Issues
+      operationId: executeOperationalIssue
+      summary: Explicitly record an ordinary issue transition
+      description: ADR0098. Ordinary internal coordination only; no booking/event/task/resource/allocation/approval
+        mutation. Current selected-session event.manage AND task.assign coordinate. An explicitly selected current
+        canonical internal task performer may read/propose only that owned issue. No new permission codes or managed
+        grants. Event-local severity labels are explicitly configured and versioned; none are seeded. Protected original-report
+        context is author-only and encrypted, never present in safe summaries/history/receipts. Exact source/version,
+        attributed review/resolution/reopening, current-authority/idempotency/final-cache checks retain all history.
+        Cross-party/vendor sharing, private correction/sharing and broader owning adapters remain unsupported. No
+        guest/attendance module is required.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: issueId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 128
+      responses:
+        '200':
+          description: Current authorized private projection or exact original coordination receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OperationalIssueCommandResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OperationalIssueCommand'
+  /organizations/{organizationId}/events/{eventId}/issues/severities/{optionId}/commands:
+    post:
+      tags:
+      - Event Operational Issues
+      operationId: executeOperationalIssueSeverity
+      summary: Explicitly configure an event-local severity label
+      description: ADR0098. Ordinary internal coordination only; no booking/event/task/resource/allocation/approval
+        mutation. Current selected-session event.manage AND task.assign coordinate. An explicitly selected current
+        canonical internal task performer may read/propose only that owned issue. No new permission codes or managed
+        grants. Event-local severity labels are explicitly configured and versioned; none are seeded. Protected original-report
+        context is author-only and encrypted, never present in safe summaries/history/receipts. Exact source/version,
+        attributed review/resolution/reopening, current-authority/idempotency/final-cache checks retain all history.
+        Cross-party/vendor sharing, private correction/sharing and broader owning adapters remain unsupported. No
+        guest/attendance module is required.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: optionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 8
+          maxLength: 128
+      responses:
+        '200':
+          description: Current authorized private projection or exact original coordination receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OperationalIssueSeverityResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OperationalIssueSeverityCommand'
 components:
   securitySchemes:
     StaffSession:
@@ -19105,6 +19677,1179 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    OperationalIssueSeverity:
+      type: object
+      additionalProperties: false
+      required:
+      - optionId
+      - version
+      - label
+      - retired
+      properties:
+        optionId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        label:
+          type: string
+          minLength: 1
+          maxLength: 80
+          pattern: ^[^\u0000-\u001f\u007f-\u009f]*$
+        retired:
+          type: boolean
+    OperationalIssueSource:
+      type: object
+      additionalProperties: false
+      required:
+      - kind
+      - eventId
+      - currentRevision
+      - detailsRevision
+      - eventStatus
+      - eventTitle
+      - task
+      properties:
+        kind:
+          type: string
+          enum:
+          - event
+          - task
+        eventId:
+          type: string
+          format: uuid
+        currentRevision:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        detailsRevision:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        eventStatus:
+          type: string
+        eventTitle:
+          type: string
+        task:
+          anyOf:
+          - type: object
+            additionalProperties: false
+            required:
+            - taskId
+            - revision
+            - assignmentEpoch
+            - label
+            - status
+            - dueAt
+            - assigneeMembershipId
+            - assigneeName
+            properties:
+              taskId:
+                type: string
+                format: uuid
+              revision:
+                type: integer
+                minimum: 1
+                maximum: 999999999
+              assignmentEpoch:
+                type: string
+                format: uuid
+              label:
+                type: string
+                minLength: 1
+                maxLength: 200
+                pattern: ^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]*$
+              status:
+                type: string
+              dueAt:
+                anyOf:
+                - type: string
+                  format: date-time
+                - type: 'null'
+              assigneeMembershipId:
+                anyOf:
+                - type: string
+                  format: uuid
+                - type: 'null'
+              assigneeName:
+                anyOf:
+                - type: string
+                - type: 'null'
+          - type: 'null'
+    OperationalIssueProposal:
+      type: object
+      additionalProperties: false
+      required:
+      - summary
+      - membershipId
+      - recordedAt
+      - version
+      properties:
+        summary:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]*$
+        membershipId:
+          type: string
+          format: uuid
+        recordedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+    OperationalIssueReview:
+      type: object
+      additionalProperties: false
+      required:
+      - decision
+      - membershipId
+      - recordedAt
+      - proposalVersion
+      properties:
+        decision:
+          type: string
+          enum:
+          - approve
+          - return
+        membershipId:
+          type: string
+          format: uuid
+        recordedAt:
+          type: string
+          format: date-time
+        proposalVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+    OperationalIssueResolution:
+      type: object
+      additionalProperties: false
+      required:
+      - summary
+      - membershipId
+      - recordedAt
+      - reviewVersion
+      properties:
+        summary:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]*$
+        membershipId:
+          type: string
+          format: uuid
+        recordedAt:
+          type: string
+          format: date-time
+        reviewVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+    OperationalIssueSummary:
+      type: object
+      additionalProperties: false
+      required:
+      - issueId
+      - version
+      - cycle
+      - stage
+      - title
+      - summary
+      - severity
+      - ownerMembershipId
+      - ownerName
+      - taskId
+      - updatedAt
+      properties:
+        issueId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        cycle:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        stage:
+          type: string
+          enum:
+          - reported
+          - triaged
+          - assigned
+          - proposed
+          - reviewed
+          - resolved
+          - closed
+        title:
+          type: string
+          minLength: 2
+          maxLength: 160
+          pattern: ^[^\u0000-\u001f\u007f-\u009f]*$
+        summary:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]*$
+        severity:
+          anyOf:
+          - $ref: '#/components/schemas/OperationalIssueSeverity'
+          - type: 'null'
+        ownerMembershipId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        ownerName:
+          anyOf:
+          - type: string
+          - type: 'null'
+        taskId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        updatedAt:
+          type: string
+          format: date-time
+    OperationalIssueHistory:
+      type: object
+      additionalProperties: false
+      required:
+      - issueId
+      - version
+      - cycle
+      - stage
+      - title
+      - summary
+      - severity
+      - ownerMembershipId
+      - ownerName
+      - taskId
+      - updatedAt
+      - action
+      - commandId
+      - recordedByMembershipId
+      - recordedByName
+      - reason
+      - source
+      - sourceFingerprint
+      - proposal
+      - review
+      - resolution
+      properties:
+        issueId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        cycle:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        stage:
+          type: string
+          enum:
+          - reported
+          - triaged
+          - assigned
+          - proposed
+          - reviewed
+          - resolved
+          - closed
+        title:
+          type: string
+          minLength: 2
+          maxLength: 160
+          pattern: ^[^\u0000-\u001f\u007f-\u009f]*$
+        summary:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]*$
+        severity:
+          anyOf:
+          - $ref: '#/components/schemas/OperationalIssueSeverity'
+          - type: 'null'
+        ownerMembershipId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        ownerName:
+          anyOf:
+          - type: string
+          - type: 'null'
+        taskId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        updatedAt:
+          type: string
+          format: date-time
+        action:
+          type: string
+          enum:
+          - report
+          - edit
+          - triage
+          - assign
+          - propose
+          - review
+          - resolve
+          - close
+          - reopen
+          - refresh_source
+        commandId:
+          type: string
+          format: uuid
+        recordedByMembershipId:
+          type: string
+          format: uuid
+        recordedByName:
+          type: string
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]*$
+        source:
+          $ref: '#/components/schemas/OperationalIssueSource'
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        proposal:
+          anyOf:
+          - $ref: '#/components/schemas/OperationalIssueProposal'
+          - type: 'null'
+        review:
+          anyOf:
+          - $ref: '#/components/schemas/OperationalIssueReview'
+          - type: 'null'
+        resolution:
+          anyOf:
+          - $ref: '#/components/schemas/OperationalIssueResolution'
+          - type: 'null'
+    OperationalIssueDetail:
+      type: object
+      additionalProperties: false
+      required:
+      - issueId
+      - version
+      - cycle
+      - stage
+      - title
+      - summary
+      - severity
+      - ownerMembershipId
+      - ownerName
+      - taskId
+      - updatedAt
+      - action
+      - commandId
+      - recordedByMembershipId
+      - recordedByName
+      - reason
+      - source
+      - sourceFingerprint
+      - proposal
+      - review
+      - resolution
+      - currentSource
+      - currentSourceFingerprint
+      - sourceChanged
+      - canManage
+      - canPropose
+      - canReadPrivateContext
+      - readOnly
+      - history
+      - nextOffset
+      properties:
+        issueId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        cycle:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        stage:
+          type: string
+          enum:
+          - reported
+          - triaged
+          - assigned
+          - proposed
+          - reviewed
+          - resolved
+          - closed
+        title:
+          type: string
+          minLength: 2
+          maxLength: 160
+          pattern: ^[^\u0000-\u001f\u007f-\u009f]*$
+        summary:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]*$
+        severity:
+          anyOf:
+          - $ref: '#/components/schemas/OperationalIssueSeverity'
+          - type: 'null'
+        ownerMembershipId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        ownerName:
+          anyOf:
+          - type: string
+          - type: 'null'
+        taskId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        updatedAt:
+          type: string
+          format: date-time
+        action:
+          type: string
+          enum:
+          - report
+          - edit
+          - triage
+          - assign
+          - propose
+          - review
+          - resolve
+          - close
+          - reopen
+          - refresh_source
+        commandId:
+          type: string
+          format: uuid
+        recordedByMembershipId:
+          type: string
+          format: uuid
+        recordedByName:
+          type: string
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]*$
+        source:
+          $ref: '#/components/schemas/OperationalIssueSource'
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        proposal:
+          anyOf:
+          - $ref: '#/components/schemas/OperationalIssueProposal'
+          - type: 'null'
+        review:
+          anyOf:
+          - $ref: '#/components/schemas/OperationalIssueReview'
+          - type: 'null'
+        resolution:
+          anyOf:
+          - $ref: '#/components/schemas/OperationalIssueResolution'
+          - type: 'null'
+        currentSource:
+          $ref: '#/components/schemas/OperationalIssueSource'
+        currentSourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        sourceChanged:
+          type: boolean
+        canManage:
+          type: boolean
+        canPropose:
+          type: boolean
+        canReadPrivateContext:
+          type: boolean
+          description: Capability of the original author with current coordination authority, independent of whether
+            context exists. Assignment or role breadth alone is insufficient.
+        readOnly:
+          type: boolean
+        history:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/OperationalIssueHistory'
+        nextOffset:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 100000
+          - type: 'null'
+    OperationalIssueWorkspace:
+      type: object
+      additionalProperties: false
+      required:
+      - eventId
+      - title
+      - timezoneName
+      - eventStatus
+      - canManage
+      - readOnly
+      - issues
+      - severities
+      - nextOffset
+      - asOf
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        timezoneName:
+          type: string
+        eventStatus:
+          type: string
+        canManage:
+          type: boolean
+        readOnly:
+          type: boolean
+        issues:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/OperationalIssueSummary'
+        severities:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/OperationalIssueSeverity'
+        nextOffset:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 100000
+          - type: 'null'
+        asOf:
+          type: string
+          format: date-time
+    OperationalIssueEventPage:
+      type: object
+      additionalProperties: false
+      required:
+      - events
+      - nextOffset
+      properties:
+        events:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - eventId
+            - title
+            - status
+            properties:
+              eventId:
+                type: string
+                format: uuid
+              title:
+                type: string
+              status:
+                type: string
+        nextOffset:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 100000
+          - type: 'null'
+    OperationalIssueSourceReview:
+      type: object
+      additionalProperties: false
+      required:
+      - source
+      - sourceFingerprint
+      properties:
+        source:
+          $ref: '#/components/schemas/OperationalIssueSource'
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+    OperationalIssueOwnerPage:
+      type: object
+      additionalProperties: false
+      required:
+      - owners
+      - nextOffset
+      properties:
+        owners:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - membershipId
+            - displayName
+            - qualification
+            properties:
+              membershipId:
+                type: string
+                format: uuid
+              displayName:
+                type: string
+              qualification:
+                type: string
+                enum:
+                - coordinator
+                - assigned_task_performer
+        nextOffset:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 100000
+          - type: 'null'
+    OperationalIssuePrivateContext:
+      type: object
+      additionalProperties: false
+      required:
+      - issueId
+      - context
+      properties:
+        issueId:
+          type: string
+          format: uuid
+        context:
+          anyOf:
+          - type: string
+            minLength: 2
+            maxLength: 2000
+            pattern: ^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]*$
+          - type: 'null'
+    OperationalIssueReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - issueId
+      - version
+      - cycle
+      - stage
+      properties:
+        issueId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        cycle:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        stage:
+          type: string
+          enum:
+          - reported
+          - triaged
+          - assigned
+          - proposed
+          - reviewed
+          - resolved
+          - closed
+    OperationalIssueCommandResult:
+      type: object
+      additionalProperties: false
+      required:
+      - receipt
+      properties:
+        receipt:
+          $ref: '#/components/schemas/OperationalIssueReceipt'
+    OperationalIssueSeverityResult:
+      type: object
+      additionalProperties: false
+      required:
+      - receipt
+      properties:
+        receipt:
+          $ref: '#/components/schemas/OperationalIssueSeverity'
+    OperationalIssueCommand:
+      oneOf:
+      - type: object
+        additionalProperties: false
+        required:
+        - commandId
+        - action
+        - input
+        properties:
+          commandId:
+            type: string
+            format: uuid
+          action:
+            type: string
+            const: report
+          input:
+            type: object
+            additionalProperties: false
+            required:
+            - expectedVersion
+            - reviewed
+            - reason
+            - title
+            - summary
+            - taskId
+            - sourceFingerprint
+            - privateContext
+            properties:
+              expectedVersion:
+                type: integer
+                const: 0
+              reviewed:
+                type: boolean
+                const: true
+              reason:
+                type: string
+                minLength: 2
+                maxLength: 2000
+                pattern: ^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]*$
+              title:
+                type: string
+                minLength: 2
+                maxLength: 160
+                pattern: ^[^\u0000-\u001f\u007f-\u009f]*$
+              summary:
+                type: string
+                minLength: 2
+                maxLength: 2000
+                pattern: ^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]*$
+              taskId:
+                anyOf:
+                - type: string
+                  format: uuid
+                - type: 'null'
+              sourceFingerprint:
+                type: string
+                pattern: ^[a-f0-9]{64}$
+              privateContext:
+                anyOf:
+                - type: string
+                  minLength: 2
+                  maxLength: 2000
+                  pattern: ^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]*$
+                - type: 'null'
+                description: Optional immutable original-report context. Encrypted at rest and separately retrievable
+                  only by its author while currently qualified. Never included in safe history or command receipts.
+      - type: object
+        additionalProperties: false
+        required:
+        - commandId
+        - action
+        - input
+        properties:
+          commandId:
+            type: string
+            format: uuid
+          action:
+            type: string
+            const: edit
+          input:
+            type: object
+            additionalProperties: false
+            required:
+            - expectedVersion
+            - reviewed
+            - reason
+            - title
+            - summary
+            properties:
+              expectedVersion:
+                type: integer
+                minimum: 0
+                maximum: 999999998
+              reviewed:
+                type: boolean
+                const: true
+              reason:
+                type: string
+                minLength: 2
+                maxLength: 2000
+                pattern: ^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]*$
+              title:
+                type: string
+                minLength: 2
+                maxLength: 160
+                pattern: ^[^\u0000-\u001f\u007f-\u009f]*$
+              summary:
+                type: string
+                minLength: 2
+                maxLength: 2000
+                pattern: ^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]*$
+      - type: object
+        additionalProperties: false
+        required:
+        - commandId
+        - action
+        - input
+        properties:
+          commandId:
+            type: string
+            format: uuid
+          action:
+            type: string
+            const: triage
+          input:
+            type: object
+            additionalProperties: false
+            required:
+            - expectedVersion
+            - reviewed
+            - reason
+            - severityOptionId
+            - expectedSeverityVersion
+            - acknowledgedUnclassified
+            properties:
+              expectedVersion:
+                type: integer
+                minimum: 0
+                maximum: 999999998
+              reviewed:
+                type: boolean
+                const: true
+              reason:
+                type: string
+                minLength: 2
+                maxLength: 2000
+                pattern: ^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]*$
+              severityOptionId:
+                anyOf:
+                - type: string
+                  format: uuid
+                - type: 'null'
+              expectedSeverityVersion:
+                anyOf:
+                - type: integer
+                  minimum: 1
+                  maximum: 999999999
+                - type: 'null'
+              acknowledgedUnclassified:
+                type: boolean
+      - type: object
+        additionalProperties: false
+        required:
+        - commandId
+        - action
+        - input
+        properties:
+          commandId:
+            type: string
+            format: uuid
+          action:
+            type: string
+            const: assign
+          input:
+            type: object
+            additionalProperties: false
+            required:
+            - expectedVersion
+            - reviewed
+            - reason
+            - ownerMembershipId
+            - sourceFingerprint
+            properties:
+              expectedVersion:
+                type: integer
+                minimum: 0
+                maximum: 999999998
+              reviewed:
+                type: boolean
+                const: true
+              reason:
+                type: string
+                minLength: 2
+                maxLength: 2000
+                pattern: ^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]*$
+              ownerMembershipId:
+                type: string
+                format: uuid
+              sourceFingerprint:
+                type: string
+                pattern: ^[a-f0-9]{64}$
+      - type: object
+        additionalProperties: false
+        required:
+        - commandId
+        - action
+        - input
+        properties:
+          commandId:
+            type: string
+            format: uuid
+          action:
+            type: string
+            const: propose
+          input:
+            type: object
+            additionalProperties: false
+            required:
+            - expectedVersion
+            - reviewed
+            - reason
+            - sourceFingerprint
+            - summary
+            properties:
+              expectedVersion:
+                type: integer
+                minimum: 0
+                maximum: 999999998
+              reviewed:
+                type: boolean
+                const: true
+              reason:
+                type: string
+                minLength: 2
+                maxLength: 2000
+                pattern: ^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]*$
+              sourceFingerprint:
+                type: string
+                pattern: ^[a-f0-9]{64}$
+              summary:
+                type: string
+                minLength: 2
+                maxLength: 2000
+                pattern: ^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]*$
+      - type: object
+        additionalProperties: false
+        required:
+        - commandId
+        - action
+        - input
+        properties:
+          commandId:
+            type: string
+            format: uuid
+          action:
+            type: string
+            const: review
+          input:
+            type: object
+            additionalProperties: false
+            required:
+            - expectedVersion
+            - reviewed
+            - reason
+            - sourceFingerprint
+            - decision
+            properties:
+              expectedVersion:
+                type: integer
+                minimum: 0
+                maximum: 999999998
+              reviewed:
+                type: boolean
+                const: true
+              reason:
+                type: string
+                minLength: 2
+                maxLength: 2000
+                pattern: ^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]*$
+              sourceFingerprint:
+                type: string
+                pattern: ^[a-f0-9]{64}$
+              decision:
+                type: string
+                enum:
+                - approve
+                - return
+      - type: object
+        additionalProperties: false
+        required:
+        - commandId
+        - action
+        - input
+        properties:
+          commandId:
+            type: string
+            format: uuid
+          action:
+            type: string
+            const: resolve
+          input:
+            type: object
+            additionalProperties: false
+            required:
+            - expectedVersion
+            - reviewed
+            - reason
+            - sourceFingerprint
+            - summary
+            properties:
+              expectedVersion:
+                type: integer
+                minimum: 0
+                maximum: 999999998
+              reviewed:
+                type: boolean
+                const: true
+              reason:
+                type: string
+                minLength: 2
+                maxLength: 2000
+                pattern: ^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]*$
+              sourceFingerprint:
+                type: string
+                pattern: ^[a-f0-9]{64}$
+              summary:
+                type: string
+                minLength: 2
+                maxLength: 2000
+                pattern: ^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]*$
+      - type: object
+        additionalProperties: false
+        required:
+        - commandId
+        - action
+        - input
+        properties:
+          commandId:
+            type: string
+            format: uuid
+          action:
+            type: string
+            const: close
+          input:
+            type: object
+            additionalProperties: false
+            required:
+            - expectedVersion
+            - reviewed
+            - reason
+            properties:
+              expectedVersion:
+                type: integer
+                minimum: 0
+                maximum: 999999998
+              reviewed:
+                type: boolean
+                const: true
+              reason:
+                type: string
+                minLength: 2
+                maxLength: 2000
+                pattern: ^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]*$
+      - type: object
+        additionalProperties: false
+        required:
+        - commandId
+        - action
+        - input
+        properties:
+          commandId:
+            type: string
+            format: uuid
+          action:
+            type: string
+            const: reopen
+          input:
+            type: object
+            additionalProperties: false
+            required:
+            - expectedVersion
+            - reviewed
+            - reason
+            properties:
+              expectedVersion:
+                type: integer
+                minimum: 0
+                maximum: 999999998
+              reviewed:
+                type: boolean
+                const: true
+              reason:
+                type: string
+                minLength: 2
+                maxLength: 2000
+                pattern: ^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]*$
+      - type: object
+        additionalProperties: false
+        required:
+        - commandId
+        - action
+        - input
+        properties:
+          commandId:
+            type: string
+            format: uuid
+          action:
+            type: string
+            const: refresh_source
+          input:
+            type: object
+            additionalProperties: false
+            required:
+            - expectedVersion
+            - reviewed
+            - reason
+            - sourceFingerprint
+            properties:
+              expectedVersion:
+                type: integer
+                minimum: 0
+                maximum: 999999998
+              reviewed:
+                type: boolean
+                const: true
+              reason:
+                type: string
+                minLength: 2
+                maxLength: 2000
+                pattern: ^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]*$
+              sourceFingerprint:
+                type: string
+                pattern: ^[a-f0-9]{64}$
+    OperationalIssueSeverityCommand:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - expectedVersion
+      - label
+      - retired
+      - reviewed
+      - reason
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        expectedVersion:
+          type: integer
+          minimum: 0
+          maximum: 999999998
+        label:
+          type: string
+          minLength: 1
+          maxLength: 80
+          pattern: ^[^\u0000-\u001f\u007f-\u009f]*$
+        retired:
+          type: boolean
+        reviewed:
+          type: boolean
+          const: true
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]*$
     ProductionApprovalPolicyInput:
       type: object
       additionalProperties: false

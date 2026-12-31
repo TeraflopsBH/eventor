@@ -1,3 +1,4 @@
+import {createOperationalIssuesApi} from './operational-issues-api.ts';
 import {createProductionApprovalsApi} from './production-approvals-api.ts';
 import {createReadinessApi} from './readiness-api.ts';
 import {createExternalPrerequisitesApi} from './external-prerequisites-api.ts';
@@ -1957,6 +1958,7 @@ export const api = {
   ...createProductionCueApi(request),
   ...createProductionResourcesApi(request),
   ...createReadinessApi(request),
+  ...createOperationalIssuesApi(request),
   ...createExternalPrerequisitesApi(request),
   ...createProductionApprovalsApi(request),
   ...createInternalStaffingApi(request),

@@ -5,15 +5,29 @@ import EventChecklistWorkspace from './EventChecklistWorkspace.vue';
 import ProductionApprovalsWorkspace from '../production-approvals/ProductionApprovalsWorkspace.vue';
 import ReadinessWorkspace from '../readiness/ReadinessWorkspace.vue';
 import ExternalPrerequisitesWorkspace from '../external-prerequisites/ExternalPrerequisitesWorkspace.vue';
-const props=defineProps<{organizationId:string}>(),{locale}=useI18n(),mode=ref<'tasks'|'readiness'|'external'|'approvals'>('tasks');
+import OperationalIssuesWorkspace from '../operational-issues/OperationalIssuesWorkspace.vue';
+const props=defineProps<{organizationId:string}>(),{locale}=useI18n();
+type Mode='tasks'|'readiness'|'external'|'approvals'|'issues';
+const mode=ref<Mode>('tasks'),taskTarget=ref<{eventId:string;taskId:string}|null>(null);
 const task=ref<InstanceType<typeof EventChecklistWorkspace>|null>(null),readiness=ref<InstanceType<typeof ReadinessWorkspace>|null>(null);
-const approvals=ref<InstanceType<typeof ProductionApprovalsWorkspace>|null>(null);
-const external=ref<InstanceType<typeof ExternalPrerequisitesWorkspace>|null>(null);
-const m=computed(()=>locale.value==='bs-BA'?{tasks:'Kontrolna lista zadataka',readiness:'Spremnost',external:'Vanjska koordinacija',approvals:'Odobrenja plana'}:{tasks:'Task checklist',readiness:'Readiness',external:'External coordination',approvals:'Plan approvals'});
-function requestLeave(){return mode.value==='tasks'?(task.value?.requestLeave()??true):mode.value==='readiness'?(readiness.value?.requestLeave()??true):mode.value==='external'?(external.value?.requestLeave()??true):(approvals.value?.requestLeave()??true);}
-function clearPrivateView(){task.value?.clearPrivateView();readiness.value?.clearPrivateView();external.value?.clearPrivateView();approvals.value?.clearPrivateView();}
-function change(next:'tasks'|'readiness'|'external'|'approvals'){if(next===mode.value||!requestLeave())return;mode.value=next;}
+const approvals=ref<InstanceType<typeof ProductionApprovalsWorkspace>|null>(null),external=ref<InstanceType<typeof ExternalPrerequisitesWorkspace>|null>(null),issues=ref<InstanceType<typeof OperationalIssuesWorkspace>|null>(null);
+const m=computed(()=>locale.value==='bs-BA'?{tasks:'Kontrolna lista zadataka',readiness:'Spremnost',external:'Vanjska koordinacija',approvals:'Odobrenja plana',issues:'Operativni problemi'}:{tasks:'Task checklist',readiness:'Readiness',external:'External coordination',approvals:'Plan approvals',issues:'Issues'});
+function requestLeave(){const child=mode.value==='tasks'?task.value:mode.value==='readiness'?readiness.value:mode.value==='external'?external.value:mode.value==='approvals'?approvals.value:issues.value;return child?.requestLeave()??true;}
+function clearPrivateView(){task.value?.clearPrivateView();readiness.value?.clearPrivateView();external.value?.clearPrivateView();approvals.value?.clearPrivateView();issues.value?.clearPrivateView();taskTarget.value=null;}
+function change(next:Mode){if(next===mode.value||!requestLeave())return;taskTarget.value=null;mode.value=next;}
+function relatedTask(target:{eventId:string;taskId:string}){if(!requestLeave())return;taskTarget.value=target;mode.value='tasks';}
 defineExpose({clearPrivateView,requestLeave});
 </script>
-<template><div><nav class="task-modes" :aria-label="m.tasks"><button :aria-pressed="mode==='tasks'" @click="change('tasks')">{{m.tasks}}</button><button :aria-pressed="mode==='readiness'" @click="change('readiness')">{{m.readiness}}</button><button :aria-pressed="mode==='external'" @click="change('external')">{{m.external}}</button><button :aria-pressed="mode==='approvals'" @click="change('approvals')">{{m.approvals}}</button></nav><EventChecklistWorkspace v-if="mode==='tasks'" ref="task" :organization-id="props.organizationId"/><ReadinessWorkspace v-else-if="mode==='readiness'" ref="readiness" :organization-id="props.organizationId"/><ExternalPrerequisitesWorkspace v-else-if="mode==='external'" ref="external" :organization-id="props.organizationId"/><ProductionApprovalsWorkspace v-else ref="approvals" :organization-id="props.organizationId"/></div></template>
+<template>
+ <div>
+  <nav class="task-modes" :aria-label="m.tasks">
+   <button :aria-pressed="mode==='tasks'" @click="change('tasks')">{{m.tasks}}</button><button :aria-pressed="mode==='readiness'" @click="change('readiness')">{{m.readiness}}</button><button :aria-pressed="mode==='external'" @click="change('external')">{{m.external}}</button><button :aria-pressed="mode==='approvals'" @click="change('approvals')">{{m.approvals}}</button><button :aria-pressed="mode==='issues'" @click="change('issues')">{{m.issues}}</button>
+  </nav>
+  <EventChecklistWorkspace v-if="mode==='tasks'" ref="task" :organization-id="props.organizationId" :initial-target="taskTarget"/>
+  <ReadinessWorkspace v-else-if="mode==='readiness'" ref="readiness" :organization-id="props.organizationId"/>
+  <ExternalPrerequisitesWorkspace v-else-if="mode==='external'" ref="external" :organization-id="props.organizationId"/>
+  <ProductionApprovalsWorkspace v-else-if="mode==='approvals'" ref="approvals" :organization-id="props.organizationId"/>
+  <OperationalIssuesWorkspace v-else ref="issues" :organization-id="props.organizationId" @open-task="relatedTask"/>
+ </div>
+</template>
 <style scoped>.task-modes{display:flex;flex-wrap:wrap;gap:.6rem;margin-block-end:1rem}.task-modes button{font:inherit;min-height:2.6rem;padding:.5rem .8rem}.task-modes button[aria-pressed="true"]{font-weight:700}.task-modes button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}</style>

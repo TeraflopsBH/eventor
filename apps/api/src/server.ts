@@ -1,3 +1,4 @@
+import {registerOperationalIssueRoutes} from './operational-issue-routes.js';
 import {registerReadinessRoutes} from './readiness-routes.js';
 import {registerExternalPrerequisiteRoutes} from './external-prerequisite-routes.js';
 import {registerProductionApprovalRoutes} from './production-approval-routes.js';
@@ -1316,6 +1317,9 @@ function databaseError(error: unknown): ApiError {
     case "P2782": return new ApiError(409,"READINESS_HISTORY_UNAVAILABLE","This readiness history needs a supported correction.");
     case "P2791": return new ApiError(409,"EXTERNAL_COORDINATION_CHANGED","Refresh and review the current module and coordination record.");
     case "P2792": return new ApiError(409,"EXTERNAL_COORDINATION_HISTORY_UNAVAILABLE","This coordination history needs a supported correction.");
+    case "P2811": return new ApiError(409,"OPERATIONAL_ISSUE_CHANGED","Refresh and review the current issue, assignment or severity label.");
+    case "P2812": return new ApiError(409,"OPERATIONAL_ISSUE_SOURCE_CHANGED","Refresh the current source and review the proposal again.");
+    case "P2813": return new ApiError(409,"OPERATIONAL_ISSUE_INCOMPLETE","The issue could not be recorded completely. Refresh before retrying.");
     case "P2801": return new ApiError(409,"PRODUCTION_APPROVAL_CHANGED","Review the current policy, exact plan and independent approval before publishing.");
     case "P2802": return new ApiError(409,"PRODUCTION_APPROVAL_HISTORY_UNAVAILABLE","This approval history needs a supported correction.");
     case "P2771": return new ApiError(409,"RESOURCE_PLAN_CHANGED","Refresh and review the current resource sources, coverage and quantities.");
@@ -9608,6 +9612,12 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
   registerReadinessRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
   registerExternalPrerequisiteRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
   registerProductionApprovalRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
+  registerOperationalIssueRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError,{
+    configured:()=>dependencies.privateFieldEncryptionKey?.length===32,
+    encrypt:value=>encryptPrivateText(value,dependencies.privateFieldEncryptionKey),
+    decrypt:value=>decryptPrivateText(value,dependencies.privateFieldEncryptionKey),
+    fingerprint:value=>requestHash(value,dependencies.privateFieldEncryptionKey),
+  });
   registerProductionResourcesRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
   registerInternalStaffingRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
   registerProductionCueRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
