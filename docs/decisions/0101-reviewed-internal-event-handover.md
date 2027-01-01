@@ -1,6 +1,6 @@
 # ADR0101 — Reviewed internal event handover
 
-Status: accepted bounded engineering direction under the owner's authorization to choose recommended approaches; candidate implementation and complete local acceptance passed; integration pending. Date:2026-12-31.
+Status: accepted bounded engineering direction under the owner's authorization to choose recommended approaches; implemented and fully verified in PR361/schema284, including all exact-head and actual post-merge gates. Date:2026-12-31.
 
 ## One complete coordination journey
 

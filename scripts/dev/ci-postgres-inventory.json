@@ -1360,6 +1360,10 @@
       {
         "name": "Verify typed production conditions, populated preservation, flat and ordered compatibility, final cache rollback and both browsers",
         "run": "node apps/api/scripts/conditional-production-approvals-isolated.mjs --synthetic-only --browser"
+      },
+      {
+        "name": "Verify reviewed checklist templates, populated preservation, independent canonical tasks, final rollback and both browsers",
+        "run": "node apps/api/scripts/checklist-templates-isolated.mjs --synthetic-only --browser"
       }
     ],
     "postgres-acceptance-3": [

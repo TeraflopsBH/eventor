@@ -12,6 +12,8 @@ info:
     review/confirmation/queueing, and tenant-scoped SMTP configuration and test delivery.
     Other contract operations remain pending.
 tags:
+  - name: Checklist templates
+    description: Reviewed safe reusable declarations and explicit canonical task creation.
   - name: Event handover
     description: Reviewed internal outgoing and incoming coordination, preserving unresolved work and owning authority.
   - name: Authentication
@@ -19880,6 +19882,711 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/OperationalIssueSeverityCommand'
+  /organizations/{organizationId}/checklist-templates:
+    get:
+      tags:
+      - Checklist templates
+      operationId: listChecklistTemplates
+      summary: List current tenant checklist template heads for administrators
+      description: ADR0102 bounded manually authored ordinary-checklist configuration. Actual selected session and
+        organization.manage author draft/publication/retirement; current target event.manage plus task.assign controls
+        published discovery, review and canonical independent unassigned task creation. No source-event scraping,
+        people, actual assignments, progress, private notes, evidence, approvals, resources/reservations or credentials
+        copied. One publication per event, exact template head/publication and complete target review; original receipts
+        remain historical. Bounds50 declarations, elapsed-second offset ±31536000,5000 existing target tasks, pages50
+        and128KiB strict JSON. Current authority/source/completed-cache checks roll back all child and wrapper effects.
+        Unknown-date postponed events reject new preparation rather than reuse a retained old date; known replacements
+        must match the canonical schedule. Original application history stays readable. No role, PAC, booking or lifecycle
+        mutation.
+      security:
+      - StaffSession: []
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: offset
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          default: 0
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ChecklistTemplateList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/checklist-templates/context:
+    get:
+      tags:
+      - Checklist templates
+      operationId: readChecklistTemplateContext
+      summary: Read current self capability for template authoring
+      description: ADR0102 bounded manually authored ordinary-checklist configuration. Actual selected session and
+        organization.manage author draft/publication/retirement; current target event.manage plus task.assign controls
+        published discovery, review and canonical independent unassigned task creation. No source-event scraping,
+        people, actual assignments, progress, private notes, evidence, approvals, resources/reservations or credentials
+        copied. One publication per event, exact template head/publication and complete target review; original receipts
+        remain historical. Bounds50 declarations, elapsed-second offset ±31536000,5000 existing target tasks, pages50
+        and128KiB strict JSON. Current authority/source/completed-cache checks roll back all child and wrapper effects.
+        Unknown-date postponed events reject new preparation rather than reuse a retained old date; known replacements
+        must match the canonical schedule. Original application history stays readable. No role, PAC, booking or lifecycle
+        mutation.
+      security:
+      - StaffSession: []
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ChecklistTemplateContext'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/checklist-templates/{templateId}:
+    get:
+      tags:
+      - Checklist templates
+      operationId: readChecklistTemplate
+      summary: Read saved template, current publication and immutable revision history
+      description: ADR0102 bounded manually authored ordinary-checklist configuration. Actual selected session and
+        organization.manage author draft/publication/retirement; current target event.manage plus task.assign controls
+        published discovery, review and canonical independent unassigned task creation. No source-event scraping,
+        people, actual assignments, progress, private notes, evidence, approvals, resources/reservations or credentials
+        copied. One publication per event, exact template head/publication and complete target review; original receipts
+        remain historical. Bounds50 declarations, elapsed-second offset ±31536000,5000 existing target tasks, pages50
+        and128KiB strict JSON. Current authority/source/completed-cache checks roll back all child and wrapper effects.
+        Unknown-date postponed events reject new preparation rather than reuse a retained old date; known replacements
+        must match the canonical schedule. Original application history stays readable. No role, PAC, booking or lifecycle
+        mutation.
+      security:
+      - StaffSession: []
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: templateId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: offset
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          default: 0
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ChecklistTemplateDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/checklist-templates/{templateId}/commands:
+    post:
+      tags:
+      - Checklist templates
+      operationId: executeChecklistTemplate
+      summary: Explicitly save, publish a reviewed configuration or retire a template
+      description: ADR0102 bounded manually authored ordinary-checklist configuration. Actual selected session and
+        organization.manage author draft/publication/retirement; current target event.manage plus task.assign controls
+        published discovery, review and canonical independent unassigned task creation. No source-event scraping,
+        people, actual assignments, progress, private notes, evidence, approvals, resources/reservations or credentials
+        copied. One publication per event, exact template head/publication and complete target review; original receipts
+        remain historical. Bounds50 declarations, elapsed-second offset ±31536000,5000 existing target tasks, pages50
+        and128KiB strict JSON. Current authority/source/completed-cache checks roll back all child and wrapper effects.
+        Unknown-date postponed events reject new preparation rather than reuse a retained old date; known replacements
+        must match the canonical schedule. Original application history stays readable. No role, PAC, booking or lifecycle
+        mutation.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: templateId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ChecklistTemplateReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '413':
+          description: The request body exceeds32KiB; no database work is performed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChecklistTemplateCommand'
+  /organizations/{organizationId}/checklist-template-events:
+    get:
+      tags:
+      - Checklist templates
+      operationId: listChecklistTemplateEvents
+      summary: List currently qualified target events
+      description: ADR0102 bounded manually authored ordinary-checklist configuration. Actual selected session and
+        organization.manage author draft/publication/retirement; current target event.manage plus task.assign controls
+        published discovery, review and canonical independent unassigned task creation. No source-event scraping,
+        people, actual assignments, progress, private notes, evidence, approvals, resources/reservations or credentials
+        copied. One publication per event, exact template head/publication and complete target review; original receipts
+        remain historical. Bounds50 declarations, elapsed-second offset ±31536000,5000 existing target tasks, pages50
+        and128KiB strict JSON. Current authority/source/completed-cache checks roll back all child and wrapper effects.
+        Unknown-date postponed events reject new preparation rather than reuse a retained old date; known replacements
+        must match the canonical schedule. Original application history stays readable. No role, PAC, booking or lifecycle
+        mutation.
+      security:
+      - StaffSession: []
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: offset
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          default: 0
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductionApprovalEvents'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/checklist-template-applications/templates:
+    get:
+      tags:
+      - Checklist templates
+      operationId: listEventChecklistTemplates
+      summary: List current published safe configurations in a qualified event context
+      description: ADR0102 bounded manually authored ordinary-checklist configuration. Actual selected session and
+        organization.manage author draft/publication/retirement; current target event.manage plus task.assign controls
+        published discovery, review and canonical independent unassigned task creation. No source-event scraping,
+        people, actual assignments, progress, private notes, evidence, approvals, resources/reservations or credentials
+        copied. One publication per event, exact template head/publication and complete target review; original receipts
+        remain historical. Bounds50 declarations, elapsed-second offset ±31536000,5000 existing target tasks, pages50
+        and128KiB strict JSON. Current authority/source/completed-cache checks roll back all child and wrapper effects.
+        Unknown-date postponed events reject new preparation rather than reuse a retained old date; known replacements
+        must match the canonical schedule. Original application history stays readable. No role, PAC, booking or lifecycle
+        mutation.
+      security:
+      - StaffSession: []
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: eventId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: offset
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          default: 0
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EventChecklistTemplateList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/checklist-template-applications/preview:
+    post:
+      tags:
+      - Checklist templates
+      operationId: previewChecklistTemplateApplication
+      summary: Review exact publication and target with every resolved new task
+      description: ADR0102 bounded manually authored ordinary-checklist configuration. Actual selected session and
+        organization.manage author draft/publication/retirement; current target event.manage plus task.assign controls
+        published discovery, review and canonical independent unassigned task creation. No source-event scraping,
+        people, actual assignments, progress, private notes, evidence, approvals, resources/reservations or credentials
+        copied. One publication per event, exact template head/publication and complete target review; original receipts
+        remain historical. Bounds50 declarations, elapsed-second offset ±31536000,5000 existing target tasks, pages50
+        and128KiB strict JSON. Current authority/source/completed-cache checks roll back all child and wrapper effects.
+        Unknown-date postponed events reject new preparation rather than reuse a retained old date; known replacements
+        must match the canonical schedule. Original application history stays readable. No role, PAC, booking or lifecycle
+        mutation.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: eventId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ChecklistTemplateApplicationPreview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '413':
+          description: The request body exceeds32KiB; no database work is performed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChecklistTemplateApplicationPreviewRequest'
+  /organizations/{organizationId}/events/{eventId}/checklist-template-applications:
+    get:
+      tags:
+      - Checklist templates
+      operationId: listChecklistTemplateApplications
+      summary: List immutable original template applications for a qualified event
+      description: ADR0102 bounded manually authored ordinary-checklist configuration. Actual selected session and
+        organization.manage author draft/publication/retirement; current target event.manage plus task.assign controls
+        published discovery, review and canonical independent unassigned task creation. No source-event scraping,
+        people, actual assignments, progress, private notes, evidence, approvals, resources/reservations or credentials
+        copied. One publication per event, exact template head/publication and complete target review; original receipts
+        remain historical. Bounds50 declarations, elapsed-second offset ±31536000,5000 existing target tasks, pages50
+        and128KiB strict JSON. Current authority/source/completed-cache checks roll back all child and wrapper effects.
+        Unknown-date postponed events reject new preparation rather than reuse a retained old date; known replacements
+        must match the canonical schedule. Original application history stays readable. No role, PAC, booking or lifecycle
+        mutation.
+      security:
+      - StaffSession: []
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: eventId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: offset
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          default: 0
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ChecklistTemplateApplicationList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/checklist-template-applications/{applicationId}:
+    get:
+      tags:
+      - Checklist templates
+      operationId: readChecklistTemplateApplication
+      summary: Read original configuration, resolved declarations and canonical creation receipts
+      description: ADR0102 bounded manually authored ordinary-checklist configuration. Actual selected session and
+        organization.manage author draft/publication/retirement; current target event.manage plus task.assign controls
+        published discovery, review and canonical independent unassigned task creation. No source-event scraping,
+        people, actual assignments, progress, private notes, evidence, approvals, resources/reservations or credentials
+        copied. One publication per event, exact template head/publication and complete target review; original receipts
+        remain historical. Bounds50 declarations, elapsed-second offset ±31536000,5000 existing target tasks, pages50
+        and128KiB strict JSON. Current authority/source/completed-cache checks roll back all child and wrapper effects.
+        Unknown-date postponed events reject new preparation rather than reuse a retained old date; known replacements
+        must match the canonical schedule. Original application history stays readable. No role, PAC, booking or lifecycle
+        mutation.
+      security:
+      - StaffSession: []
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: eventId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: applicationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ChecklistTemplateApplicationDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/checklist-template-applications/templates/{templateId}/commands:
+    post:
+      tags:
+      - Checklist templates
+      operationId: executeChecklistTemplateApplication
+      summary: Explicitly create all reviewed independent canonical tasks atomically
+      description: ADR0102 bounded manually authored ordinary-checklist configuration. Actual selected session and
+        organization.manage author draft/publication/retirement; current target event.manage plus task.assign controls
+        published discovery, review and canonical independent unassigned task creation. No source-event scraping,
+        people, actual assignments, progress, private notes, evidence, approvals, resources/reservations or credentials
+        copied. One publication per event, exact template head/publication and complete target review; original receipts
+        remain historical. Bounds50 declarations, elapsed-second offset ±31536000,5000 existing target tasks, pages50
+        and128KiB strict JSON. Current authority/source/completed-cache checks roll back all child and wrapper effects.
+        Unknown-date postponed events reject new preparation rather than reuse a retained old date; known replacements
+        must match the canonical schedule. Original application history stays readable. No role, PAC, booking or lifecycle
+        mutation.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: eventId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: templateId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ChecklistTemplateApplicationReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '413':
+          description: The request body exceeds32KiB; no database work is performed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChecklistTemplateApplicationCommand'
 components:
   securitySchemes:
     StaffSession:
@@ -40934,3 +41641,730 @@ components:
           format: date-time
         recordedByName:
           type: string
+    ChecklistTemplateItem:
+      type: object
+      additionalProperties: false
+      required:
+      - itemId
+      - label
+      - dueOffsetSeconds
+      properties:
+        itemId:
+          type: string
+          format: uuid
+        label:
+          type: string
+          minLength: 2
+          maxLength: 200
+          pattern: ^[^\u0000-\u001f\u007f]*$
+        dueOffsetSeconds:
+          type:
+          - integer
+          - 'null'
+          minimum: -31536000
+          maximum: 31536000
+    ChecklistTemplateDocument:
+      type: object
+      additionalProperties: false
+      required:
+      - title
+      - items
+      properties:
+        title:
+          type: string
+          minLength: 2
+          maxLength: 160
+          pattern: ^[^\u0000-\u001f\u007f]*$
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/ChecklistTemplateItem'
+    ChecklistTemplateSaveCommand:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - action
+      - input
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: save
+        input:
+          type: object
+          additionalProperties: false
+          required:
+          - expectedVersion
+          - document
+          - reason
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            document:
+              $ref: '#/components/schemas/ChecklistTemplateDocument'
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]*$
+    ChecklistTemplatePublishCommand:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - action
+      - input
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: publish
+        input:
+          type: object
+          additionalProperties: false
+          required:
+          - expectedVersion
+          - reviewFingerprint
+          - reviewed
+          - reason
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            reviewFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+            reviewed:
+              type: boolean
+              const: true
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]*$
+    ChecklistTemplateRetireCommand:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - action
+      - input
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: retire
+        input:
+          type: object
+          additionalProperties: false
+          required:
+          - expectedVersion
+          - reviewed
+          - reason
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            reviewed:
+              type: boolean
+              const: true
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]*$
+    ChecklistTemplateCommand:
+      oneOf:
+      - $ref: '#/components/schemas/ChecklistTemplateSaveCommand'
+      - $ref: '#/components/schemas/ChecklistTemplatePublishCommand'
+      - $ref: '#/components/schemas/ChecklistTemplateRetireCommand'
+    ChecklistTemplateReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - templateId
+      - version
+      - stage
+      - recordedAt
+      - recordedByName
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        templateId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        stage:
+          type: string
+          enum:
+          - draft
+          - published
+          - retired
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+    ChecklistTemplateHistory:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - templateId
+      - version
+      - stage
+      - recordedAt
+      - recordedByName
+      - action
+      - reason
+      - document
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        templateId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        stage:
+          type: string
+          enum:
+          - draft
+          - published
+          - retired
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+        action:
+          type: string
+          enum:
+          - save
+          - publish
+          - retire
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]*$
+        document:
+          $ref: '#/components/schemas/ChecklistTemplateDocument'
+    ChecklistTemplateDetail:
+      type: object
+      additionalProperties: false
+      required:
+      - templateId
+      - headVersion
+      - stage
+      - document
+      - publishedVersion
+      - publishedDocument
+      - history
+      - nextOffset
+      - reviewFingerprint
+      - canPublish
+      - canEdit
+      - canRetire
+      - asOf
+      properties:
+        templateId:
+          type: string
+          format: uuid
+        headVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        stage:
+          type: string
+          enum:
+          - draft
+          - published
+          - retired
+        document:
+          $ref: '#/components/schemas/ChecklistTemplateDocument'
+        publishedVersion:
+          anyOf:
+          - type: integer
+            minimum: 1
+            maximum: 999999999
+          - type: 'null'
+        publishedDocument:
+          anyOf:
+          - $ref: '#/components/schemas/ChecklistTemplateDocument'
+          - type: 'null'
+        history:
+          type: array
+          minItems: 0
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/ChecklistTemplateHistory'
+        nextOffset:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 100000
+          - type: 'null'
+        reviewFingerprint:
+          anyOf:
+          - type: string
+            pattern: ^[a-f0-9]{64}$
+          - type: 'null'
+        canPublish:
+          type: boolean
+        canEdit:
+          type: boolean
+        canRetire:
+          type: boolean
+        asOf:
+          type: string
+          format: date-time
+    ChecklistTemplateList:
+      type: object
+      additionalProperties: false
+      required:
+      - templates
+      - nextOffset
+      - asOf
+      properties:
+        templates:
+          type: array
+          minItems: 0
+          maxItems: 50
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - commandId
+            - templateId
+            - version
+            - stage
+            - recordedAt
+            - recordedByName
+            - title
+            - itemCount
+            properties:
+              commandId:
+                type: string
+                format: uuid
+              templateId:
+                type: string
+                format: uuid
+              version:
+                type: integer
+                minimum: 1
+                maximum: 999999999
+              stage:
+                type: string
+                enum:
+                - draft
+                - published
+                - retired
+              recordedAt:
+                type: string
+                format: date-time
+              recordedByName:
+                type: string
+              title:
+                type: string
+              itemCount:
+                type: integer
+                minimum: 1
+                maximum: 50
+        nextOffset:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 100000
+          - type: 'null'
+        asOf:
+          type: string
+          format: date-time
+    ChecklistTemplateContext:
+      type: object
+      additionalProperties: false
+      required:
+      - canManage
+      properties:
+        canManage:
+          type: boolean
+    EventChecklistTemplateList:
+      type: object
+      additionalProperties: false
+      required:
+      - templates
+      - nextOffset
+      - asOf
+      properties:
+        templates:
+          type: array
+          minItems: 0
+          maxItems: 50
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - templateId
+            - templateHeadVersion
+            - publicationVersion
+            - title
+            - itemCount
+            - recordedAt
+            - recordedByName
+            properties:
+              templateId:
+                type: string
+                format: uuid
+              templateHeadVersion:
+                type: integer
+                minimum: 1
+                maximum: 999999999
+              publicationVersion:
+                type: integer
+                minimum: 1
+                maximum: 999999999
+              title:
+                type: string
+              itemCount:
+                type: integer
+                minimum: 1
+                maximum: 50
+              recordedAt:
+                type: string
+                format: date-time
+              recordedByName:
+                type: string
+        nextOffset:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 100000
+          - type: 'null'
+        asOf:
+          type: string
+          format: date-time
+    ChecklistTemplateTarget:
+      type: object
+      additionalProperties: false
+      required:
+      - eventId
+      - currentRevision
+      - detailsRevision
+      - title
+      - status
+      - timezone
+      - schedule
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        currentRevision:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        detailsRevision:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        title:
+          type: string
+        status:
+          type: string
+        timezone:
+          type: string
+        schedule:
+          type: object
+          additionalProperties: false
+          required:
+          - id
+          - startsAt
+          - endsAt
+          properties:
+            id:
+              type: string
+              format: uuid
+            startsAt:
+              type: string
+              format: date-time
+            endsAt:
+              type: string
+              format: date-time
+    ResolvedChecklistTemplateItem:
+      type: object
+      additionalProperties: false
+      required:
+      - itemId
+      - label
+      - dueOffsetSeconds
+      - dueAt
+      properties:
+        itemId:
+          type: string
+          format: uuid
+        label:
+          type: string
+          minLength: 2
+          maxLength: 200
+          pattern: ^[^\u0000-\u001f\u007f]*$
+        dueOffsetSeconds:
+          type:
+          - integer
+          - 'null'
+          minimum: -31536000
+          maximum: 31536000
+        dueAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+    ChecklistTemplateApplicationPreviewRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - templateId
+      - publicationVersion
+      properties:
+        templateId:
+          type: string
+          format: uuid
+        publicationVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+    ChecklistTemplateApplicationPreview:
+      type: object
+      additionalProperties: false
+      required:
+      - eventId
+      - templateId
+      - templateHeadVersion
+      - publicationVersion
+      - document
+      - source
+      - sourceFingerprint
+      - existingTaskCount
+      - items
+      - previousApplicationCount
+      - alreadyApplied
+      - reviewFingerprint
+      - asOf
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        templateId:
+          type: string
+          format: uuid
+        templateHeadVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        publicationVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        document:
+          $ref: '#/components/schemas/ChecklistTemplateDocument'
+        source:
+          $ref: '#/components/schemas/ChecklistTemplateTarget'
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        existingTaskCount:
+          type: integer
+          minimum: 0
+          maximum: 5000
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/ResolvedChecklistTemplateItem'
+        previousApplicationCount:
+          type: integer
+          minimum: 0
+        alreadyApplied:
+          type: boolean
+        reviewFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        asOf:
+          type: string
+          format: date-time
+    ChecklistTemplateApplicationCommand:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - input
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        input:
+          type: object
+          additionalProperties: false
+          required:
+          - expectedTemplateVersion
+          - publicationVersion
+          - sourceFingerprint
+          - reviewFingerprint
+          - reviewed
+          - acknowledgedNewTasks
+          - reason
+          properties:
+            expectedTemplateVersion:
+              type: integer
+              minimum: 1
+              maximum: 999999999
+            publicationVersion:
+              type: integer
+              minimum: 1
+              maximum: 999999999
+            sourceFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+            reviewFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+            reviewed:
+              type: boolean
+              const: true
+            acknowledgedNewTasks:
+              type: boolean
+              const: true
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]*$
+    ChecklistTemplateApplicationReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - applicationId
+      - eventId
+      - templateId
+      - publicationVersion
+      - recordedAt
+      - recordedByName
+      - tasks
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        applicationId:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        templateId:
+          type: string
+          format: uuid
+        publicationVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+        tasks:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - itemId
+            - taskId
+            - commandId
+            properties:
+              itemId:
+                type: string
+                format: uuid
+              taskId:
+                type: string
+                format: uuid
+              commandId:
+                type: string
+                format: uuid
+    ChecklistTemplateApplicationList:
+      type: object
+      additionalProperties: false
+      required:
+      - applications
+      - nextOffset
+      - asOf
+      properties:
+        applications:
+          type: array
+          minItems: 0
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/ChecklistTemplateApplicationReceipt'
+        nextOffset:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 100000
+          - type: 'null'
+        asOf:
+          type: string
+          format: date-time
+    ChecklistTemplateApplicationDetail:
+      type: object
+      additionalProperties: false
+      required:
+      - receipt
+      - document
+      - source
+      - items
+      - reason
+      - asOf
+      properties:
+        receipt:
+          $ref: '#/components/schemas/ChecklistTemplateApplicationReceipt'
+        document:
+          $ref: '#/components/schemas/ChecklistTemplateDocument'
+        source:
+          $ref: '#/components/schemas/ChecklistTemplateTarget'
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/ResolvedChecklistTemplateItem'
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]*$
+        asOf:
+          type: string
+          format: date-time
