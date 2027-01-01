@@ -1,6 +1,6 @@
 # Architectural decision status and supersession index
 
-**Date:** 2026-12-31. The 101 decisions record accepted design or bounded implementation direction. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
+**Date:** 2027-01-01. The 102 decisions record accepted design or bounded implementation direction. This index does not assert every decision is fully implemented. Actual implementation is determined by live code, contracts, migrations and verified tests. See [documentation authority](../DOCUMENTATION_AUTHORITY.md) and [Blueprint v1.3 guide](../blueprint/v1.3/README.md). Original ADR files are intentionally unchanged.
 
 | ADR | Design status | Relationship / implementation caveat |
 |---|---|---|
@@ -146,4 +146,6 @@ Read both decisions. ADR 0025 is accepted and supersedes only the blanket manage
 | [0098 — internal ordinary operational issues](0098-internal-operational-issue-workflow.md) | Accepted bounded direction; complete workflow verified in PR358 | Current coordination/explicit assigned-task authority, author-only encrypted context, tenant-defined event-local severity and retained resolution/reopening; no new managed permission or owning-domain mutation. |
 | [0099 — ordered production-publication review](0099-ordered-production-publication-review.md) | Bounded engineering direction under owner autonomy; verified PR359, published282 | Explicit ordered stage policies and stage-bound current independent review through the existing production-publication workflow; legacy behavior/canonical cores preserved. |
 | [0100 — typed production-publication conditions](0100-typed-production-publication-conditions.md) | Accepted bounded engineering direction | Explicit canonical fact thresholds and synthetic preview; complete bounded workflow verified PR360, published283, no review-stage bypass or new target. |
-| [0101 — reviewed internal event handover](0101-reviewed-internal-event-handover.md) | Accepted bounded engineering direction | Exact supported source/outstanding-work brief, qualified outgoing/incoming actors and explicit acceptance; source reconciliation only, no authority/domain transfer or whole EPW closure. |
+| [0101 — reviewed internal event handover](0101-reviewed-internal-event-handover.md) | Implemented and fully verified PR361/schema284 | Exact supported source/outstanding-work brief, qualified outgoing/incoming actors and explicit acceptance; no authority/domain transfer or whole EPW closure. |
+
+| [0102 — reviewed ordinary-checklist templates](0102-reviewed-ordinary-checklist-templates.md) | Accepted bounded engineering direction; complete local workflow passed, integration pending | Manually authored safe tenant configuration, explicit publication and target review, canonical independent unassigned tasks; no actual records, permissions or operational history copied. |

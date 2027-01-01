@@ -86,7 +86,7 @@ const isPartnerIntroductionPage = window.location.pathname.replace(/\/$/, "") ==
 const privateIntroduction = consumePartnerIntroduction(window.location, window.history);
 const introductionToken = ref(privateIntroduction.token);
 const introductionInvalid = ref(privateIntroduction.invalid);
-function clearPrivateContinuation() { checklistWorkspaceRef.value?.clearPrivateView(); admissionWorkspaceRef.value?.clearPrivateView(); enrollmentToken.value=null;enrollmentInvalid.value=false;enrollmentGeneration.value++; introductionToken.value = null; introductionInvalid.value = false; staffInvitationToken.value = null; staffInvitationInvalid.value = false; }
+function clearPrivateContinuation() { checklistWorkspaceRef.value?.clearPrivateView(); organizationSettingsRef.value?.clearPrivateView(); admissionWorkspaceRef.value?.clearPrivateView(); enrollmentToken.value=null;enrollmentInvalid.value=false;enrollmentGeneration.value++; introductionToken.value = null; introductionInvalid.value = false; staffInvitationToken.value = null; staffInvitationInvalid.value = false; }
 function restoredPrivatePage(event: PageTransitionEvent) { if ((isPartnerIntroductionPage || isStaffInvitationPage || isStaffEnrollmentPage) && event.persisted) window.location.reload(); }
 function introductionDenied(failure: import("./api").ApiError) { clearPrivateContinuation(); showError(failure); }
 const fulfillmentPath=window.location.pathname.match(/^\/staff\/booking-offers\/([0-9a-fA-F-]{36})\/fulfillment\/?$/);
@@ -108,6 +108,7 @@ const activeTab = ref<StaffTab>("events");
 const venueWorkspaceRef=ref<InstanceType<typeof VenueWorkspace>|null>(null);
 const admissionWorkspaceRef=ref<InstanceType<typeof AdmissionWorkspace>|null>(null);
 const checklistWorkspaceRef=ref<InstanceType<typeof EventChecklistWorkspace>|null>(null);
+const organizationSettingsRef=ref<InstanceType<typeof OrganizationLocaleView>|null>(null);
 const allocationWorkspaceRef=ref<InstanceType<typeof ManualAllocationWorkspace>|null>(null);
 const eventWorkspaceRef=ref<InstanceType<typeof EventManagementView>|null>(null);
 const busy = ref(false);
@@ -147,6 +148,7 @@ function clearMessages(): void {
 }
 
 watch(activeTab,(next,previous)=>{
+  if(previous==='settings'&&next!==previous&&!reconcilingWorkspaces&&organizationSettingsRef.value&&!organizationSettingsRef.value.requestLeave()){activeTab.value=previous;return;}
   if(previous==='checklist'&&next!==previous&&!reconcilingWorkspaces&&checklistWorkspaceRef.value&&!checklistWorkspaceRef.value.requestLeave()){activeTab.value=previous;return;}
   if(previous==='admission'&&next!==previous)admissionWorkspaceRef.value?.clearPrivateView();
   if(previous==='allocation'&&next!==previous&&!reconcilingWorkspaces&&allocationWorkspaceRef.value&&!allocationWorkspaceRef.value.requestLeave()){activeTab.value=previous;return;}
@@ -267,7 +269,7 @@ const emailDeliveryState = useEmailDelivery({
 });
 const { configuration } = emailDeliveryState;
 resetWorkspace = (): void => {
-  checklistWorkspaceRef.value?.clearPrivateView();
+  checklistWorkspaceRef.value?.clearPrivateView(); organizationSettingsRef.value?.clearPrivateView();
   admissionWorkspaceRef.value?.clearPrivateView();
   emailDeliveryState.reset();
   campaignState.reset();
@@ -384,7 +386,7 @@ onBeforeUnmount(() => { window.removeEventListener("hashchange",changedEnrollmen
 
       <BookingCancellationPoliciesView v-else-if="activeTab === 'cancellations' && principal" :organization-id="principal.organizationId" :workspace="bookingCancellationPoliciesWorkspace" />
 
-      <OrganizationLocaleView v-else-if="activeTab === 'settings' && principal" :organization-id="principal.organizationId" :busy="organizationLocaleWorkspace.busy" :page-notice="organizationLocaleWorkspace.pageNotice" :show-error="showError" :translate="translate" :on-default-locale-changed="applyOrganizationDefaultLocale" :on-profile-changed="refreshSession" :can-manage-collaboration="staffSessionState.canManageCollaboration.value" :can-configure-delivery="staffSessionState.workspaces.value.includes('delivery')" :load-delivery="emailDeliveryState.loadConfiguration">
+      <OrganizationLocaleView ref="organizationSettingsRef" v-else-if="activeTab === 'settings' && principal" :organization-id="principal.organizationId" :busy="organizationLocaleWorkspace.busy" :page-notice="organizationLocaleWorkspace.pageNotice" :show-error="showError" :translate="translate" :on-default-locale-changed="applyOrganizationDefaultLocale" :on-profile-changed="refreshSession" :can-manage-collaboration="staffSessionState.canManageCollaboration.value" :can-configure-delivery="staffSessionState.workspaces.value.includes('delivery')" :load-delivery="emailDeliveryState.loadConfiguration">
         <template #delivery><EmailDeliveryView :workspace="emailDeliveryWorkspace" /></template>
       </OrganizationLocaleView>
 

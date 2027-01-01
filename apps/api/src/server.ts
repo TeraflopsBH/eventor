@@ -3,6 +3,7 @@ import {registerReadinessRoutes} from './readiness-routes.js';
 import {registerExternalPrerequisiteRoutes} from './external-prerequisite-routes.js';
 import {registerProductionApprovalRoutes} from './production-approval-routes.js';
 import {registerEventHandoverRoutes} from './event-handover-routes.js';
+import {registerChecklistTemplateRoutes} from './checklist-template-routes.js';
 import {registerProductionResourcesRoutes} from './production-resources-routes.js';
 import {registerInternalStaffingRoutes} from './internal-staffing-routes.js';
 import {registerProductionCueRoutes} from './production-cues-routes.js';
@@ -1324,6 +1325,10 @@ function databaseError(error: unknown): ApiError {
     case "P2841": return new ApiError(409,"HANDOVER_CHANGED","Review the current handover, source and participants.");
     case "P2842": return new ApiError(409,"HANDOVER_HISTORY_UNAVAILABLE","This handover history needs a supported correction.");
     case "P2843": return new ApiError(422,"HANDOVER_SOURCE_LIMIT","The complete handover source is too large. Existing handover history remains available.");
+    case "P2851": return new ApiError(409,"CHECKLIST_TEMPLATE_CHANGED","Review the current template and target event before creating new tasks.");
+    case "P2852": return new ApiError(409,"CHECKLIST_TEMPLATE_INCOMPLETE","The original template command could not be verified completely.");
+    case "P2853": return new ApiError(422,"CHECKLIST_TEMPLATE_SOURCE_LIMIT","The complete target checklist exceeds the supported preparation limit.");
+    case "P2854": return new ApiError(409,"CHECKLIST_TEMPLATE_SCHEDULE_UNRESOLVED","The postponed event has no resolved replacement date. Use its ordinary checklist or resolve the schedule first.");
     case "P2801": return new ApiError(409,"PRODUCTION_APPROVAL_CHANGED","Review the current policy, exact plan and independent approval before publishing.");
     case "P2802": return new ApiError(409,"PRODUCTION_APPROVAL_HISTORY_UNAVAILABLE","This approval history needs a supported correction.");
     case "P2771": return new ApiError(409,"RESOURCE_PLAN_CHANGED","Refresh and review the current resource sources, coverage and quantities.");
@@ -9617,6 +9622,7 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
   registerExternalPrerequisiteRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
   registerProductionApprovalRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
   registerEventHandoverRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
+  registerChecklistTemplateRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
   registerOperationalIssueRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError,{
     configured:()=>dependencies.privateFieldEncryptionKey?.length===32,
     encrypt:value=>encryptPrivateText(value,dependencies.privateFieldEncryptionKey),

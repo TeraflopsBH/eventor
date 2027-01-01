@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, type Ref } from "vue";
+import {useI18n} from "vue-i18n";
+import ChecklistTemplatesWorkspace from "../checklist-templates/ChecklistTemplatesWorkspace.vue";
 import { api } from "../../api";
 import CollaborationGrantsView from "../collaboration/CollaborationGrantsView.vue";
 import OrganizationProfileView from "../organization-settings/OrganizationProfileView.vue";
@@ -25,6 +27,13 @@ const loading = ref(false);
 const showAccess = ref(false);
 const showCollaboration=ref(false);
 const showDelivery = ref(false);
+const {locale}=useI18n();
+const showTemplates=ref(false),templatesRef=ref<InstanceType<typeof ChecklistTemplatesWorkspace>|null>(null);
+function requestLeave(){return templatesRef.value?.requestLeave()??true;}
+function clearPrivateView(){templatesRef.value?.clearPrivateView();showTemplates.value=false;}
+function toggleTemplates(){if(!requestLeave())return;showTemplates.value=!showTemplates.value;}
+defineExpose({requestLeave,clearPrivateView});
+
 async function toggleDelivery(): Promise<void> {
   showDelivery.value = !showDelivery.value;
   if (showDelivery.value) {
@@ -89,6 +98,8 @@ onMounted(() => { void load(); });
         {{ $t("localeSettings.saveOrganization") }}
       </button>
     </div>
+    <button v-if="canManage" class="button button-secondary" :aria-expanded="showTemplates" @click="toggleTemplates">{{locale==='bs-BA'?'Predlošci kontrolnih lista':'Checklist templates'}}</button>
+    <ChecklistTemplatesWorkspace v-if="showTemplates&&canManage" ref="templatesRef" :organization-id="organizationId" manage-only />
     <OrganizationProfileView :key="organizationId" :organization-id="organizationId" @saved="profileSaved" />
     <button v-if="canManage" type="button" class="button button-secondary" :aria-expanded="showAccess" @click="showAccess = !showAccess">
       {{ $t("organizationAccess.title") }}

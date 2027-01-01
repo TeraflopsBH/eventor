@@ -1,5 +1,6 @@
 import {createOperationalIssuesApi} from './operational-issues-api.ts';
 import {createEventHandoverApi} from './event-handover-api.ts';
+import {createChecklistTemplateApi} from './checklist-template-api.ts';
 import {createProductionApprovalsApi} from './production-approvals-api.ts';
 import {createReadinessApi} from './readiness-api.ts';
 import {createExternalPrerequisitesApi} from './external-prerequisites-api.ts';
@@ -1963,6 +1964,7 @@ export const api = {
   ...createExternalPrerequisitesApi(request),
   ...createProductionApprovalsApi(request),
   ...createEventHandoverApi(request),
+  ...createChecklistTemplateApi(request),
   ...createInternalStaffingApi(request),
   ...createOnlineAdmissionApi(request,apiBase),
   getVenueCapacity:(organizationId:string,revisionId:string,confirmationId?:string,offset=0)=>request<Envelope<VenueCapacityWorkspace>>(`/organizations/${encodeURIComponent(organizationId)}/layouts/${encodeURIComponent(revisionId)}/capacity?offset=${offset}${confirmationId?'&confirmationId='+encodeURIComponent(confirmationId):''}`),
