@@ -12,6 +12,7 @@
     "start:worker": "node --enable-source-maps dist/src/worker-main.js"
   },
   "dependencies": {
+    "@js-temporal/polyfill": "0.5.1",
     "fastify": "5.12.8",
     "pg": "8.23.1",
     "argon2": "0.45.2",

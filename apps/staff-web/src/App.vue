@@ -86,7 +86,7 @@ const isPartnerIntroductionPage = window.location.pathname.replace(/\/$/, "") ==
 const privateIntroduction = consumePartnerIntroduction(window.location, window.history);
 const introductionToken = ref(privateIntroduction.token);
 const introductionInvalid = ref(privateIntroduction.invalid);
-function clearPrivateContinuation() { checklistWorkspaceRef.value?.clearPrivateView(); organizationSettingsRef.value?.clearPrivateView(); admissionWorkspaceRef.value?.clearPrivateView(); enrollmentToken.value=null;enrollmentInvalid.value=false;enrollmentGeneration.value++; introductionToken.value = null; introductionInvalid.value = false; staffInvitationToken.value = null; staffInvitationInvalid.value = false; }
+function clearPrivateContinuation() { eventWorkspaceRef.value?.clearPrivateView(); checklistWorkspaceRef.value?.clearPrivateView(); organizationSettingsRef.value?.clearPrivateView(); admissionWorkspaceRef.value?.clearPrivateView(); enrollmentToken.value=null;enrollmentInvalid.value=false;enrollmentGeneration.value++; introductionToken.value = null; introductionInvalid.value = false; staffInvitationToken.value = null; staffInvitationInvalid.value = false; }
 function restoredPrivatePage(event: PageTransitionEvent) { if ((isPartnerIntroductionPage || isStaffInvitationPage || isStaffEnrollmentPage) && event.persisted) window.location.reload(); }
 function introductionDenied(failure: import("./api").ApiError) { clearPrivateContinuation(); showError(failure); }
 const fulfillmentPath=window.location.pathname.match(/^\/staff\/booking-offers\/([0-9a-fA-F-]{36})\/fulfillment\/?$/);
@@ -269,6 +269,7 @@ const emailDeliveryState = useEmailDelivery({
 });
 const { configuration } = emailDeliveryState;
 resetWorkspace = (): void => {
+  eventWorkspaceRef.value?.clearPrivateView();
   checklistWorkspaceRef.value?.clearPrivateView(); organizationSettingsRef.value?.clearPrivateView();
   admissionWorkspaceRef.value?.clearPrivateView();
   emailDeliveryState.reset();

@@ -12,6 +12,8 @@ info:
     review/confirmation/queueing, and tenant-scoped SMTP configuration and test delivery.
     Other contract operations remain pending.
 tags:
+  - name: Event series
+    description: Finite reviewed calendar occurrences and independent canonical drafts.
   - name: Checklist templates
     description: Reviewed safe reusable declarations and explicit canonical task creation.
   - name: Event handover
@@ -20587,6 +20589,287 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ChecklistTemplateApplicationCommand'
+  /organizations/{organizationId}/event-series:
+    get:
+      tags:
+      - Event series
+      operationId: listEventSeries
+      summary: List currently authorized finite series
+      description: ADR0103. Current actual selected session and organization-scoped event.manage. Finite daily/weekly
+        ISO-calendar recurrence, explicit interval1–52/count1–100/local start years1970–2100/elapsed duration1–604800seconds,
+        explicit exclusions and occurrence overrides. Preview gaps and repeated local times; exact UTC candidate selection
+        only, never implicit shifting or offset choice. Review immutable configuration, current series head, every
+        selected occurrence and interval overlaps. Explicit creation uses only the canonical event writer with independent
+        draft identity, empty optional capabilities and no guest, reservation, booking, approval, credential or delivery
+        copies. Later reviewed selections create remaining occurrences; existing events change only through their
+        own commands. Original receipts survive independent edits. Strict128KiB JSON, private no-store, final/deferred/cache
+        authority and complete-child checks. No new permission, PAC or automatic cascade. Broader grammar, booking
+        series and bulk future edits remain unsupported.
+      security:
+      - StaffSession: []
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: offset
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          default: 0
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EventSeriesList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/event-series/{seriesId}:
+    get:
+      tags:
+      - Event series
+      operationId: readEventSeries
+      summary: Read immutable configuration, created occurrences and original history
+      description: ADR0103. Current actual selected session and organization-scoped event.manage. Finite daily/weekly
+        ISO-calendar recurrence, explicit interval1–52/count1–100/local start years1970–2100/elapsed duration1–604800seconds,
+        explicit exclusions and occurrence overrides. Preview gaps and repeated local times; exact UTC candidate selection
+        only, never implicit shifting or offset choice. Review immutable configuration, current series head, every
+        selected occurrence and interval overlaps. Explicit creation uses only the canonical event writer with independent
+        draft identity, empty optional capabilities and no guest, reservation, booking, approval, credential or delivery
+        copies. Later reviewed selections create remaining occurrences; existing events change only through their
+        own commands. Original receipts survive independent edits. Strict128KiB JSON, private no-store, final/deferred/cache
+        authority and complete-child checks. No new permission, PAC or automatic cascade. Broader grammar, booking
+        series and bulk future edits remain unsupported.
+      security:
+      - StaffSession: []
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: seriesId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EventSeriesDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/event-series/{seriesId}/preview:
+    post:
+      tags:
+      - Event series
+      operationId: previewEventSeries
+      summary: Review finite calendar and explicitly selected independent drafts
+      description: ADR0103. Current actual selected session and organization-scoped event.manage. Finite daily/weekly
+        ISO-calendar recurrence, explicit interval1–52/count1–100/local start years1970–2100/elapsed duration1–604800seconds,
+        explicit exclusions and occurrence overrides. Preview gaps and repeated local times; exact UTC candidate selection
+        only, never implicit shifting or offset choice. Review immutable configuration, current series head, every
+        selected occurrence and interval overlaps. Explicit creation uses only the canonical event writer with independent
+        draft identity, empty optional capabilities and no guest, reservation, booking, approval, credential or delivery
+        copies. Later reviewed selections create remaining occurrences; existing events change only through their
+        own commands. Original receipts survive independent edits. Strict128KiB JSON, private no-store, final/deferred/cache
+        authority and complete-child checks. No new permission, PAC or automatic cascade. Broader grammar, booking
+        series and bulk future edits remain unsupported.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: seriesId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EventSeriesPreview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '413':
+          description: The request body exceeds32KiB; no database work is performed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventSeriesPreviewRequest'
+  /organizations/{organizationId}/event-series/{seriesId}/commands:
+    post:
+      tags:
+      - Event series
+      operationId: executeEventSeries
+      summary: Explicitly create selected independent drafts or recover their original creation
+      description: ADR0103. Current actual selected session and organization-scoped event.manage. Finite daily/weekly
+        ISO-calendar recurrence, explicit interval1–52/count1–100/local start years1970–2100/elapsed duration1–604800seconds,
+        explicit exclusions and occurrence overrides. Preview gaps and repeated local times; exact UTC candidate selection
+        only, never implicit shifting or offset choice. Review immutable configuration, current series head, every
+        selected occurrence and interval overlaps. Explicit creation uses only the canonical event writer with independent
+        draft identity, empty optional capabilities and no guest, reservation, booking, approval, credential or delivery
+        copies. Later reviewed selections create remaining occurrences; existing events change only through their
+        own commands. Original receipts survive independent edits. Strict128KiB JSON, private no-store, final/deferred/cache
+        authority and complete-child checks. No new permission, PAC or automatic cascade. Broader grammar, booking
+        series and bulk future edits remain unsupported.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: seriesId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EventSeriesReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '413':
+          description: The request body exceeds32KiB; no database work is performed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventSeriesCommand'
 components:
   securitySchemes:
     StaffSession:
@@ -42365,6 +42648,590 @@ components:
           minLength: 2
           maxLength: 2000
           pattern: ^[^\u0000-\u001f\u007f]*$
+        asOf:
+          type: string
+          format: date-time
+
+    EventSeriesOverride:
+      type: object
+      additionalProperties: false
+      required:
+      - ordinal
+      - startsAtLocal
+      - title
+      - durationSeconds
+      properties:
+        ordinal:
+          type: integer
+          minimum: 1
+          maximum: 100
+        startsAtLocal:
+          type: string
+          minLength: 16
+          maxLength: 16
+          pattern: ^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$
+        title:
+          type: string
+          minLength: 2
+          maxLength: 250
+          pattern: ^[^\u0000-\u001f\u007f]*$
+        durationSeconds:
+          type: integer
+          minimum: 1
+          maximum: 604800
+    EventSeriesConfiguration:
+      type: object
+      additionalProperties: false
+      required:
+      - title
+      - timezoneName
+      - startsAtLocal
+      - frequency
+      - interval
+      - count
+      - durationSeconds
+      - exclusions
+      - overrides
+      properties:
+        title:
+          type: string
+          minLength: 2
+          maxLength: 250
+          pattern: ^[^\u0000-\u001f\u007f]*$
+        timezoneName:
+          type: string
+          minLength: 2
+          maxLength: 80
+          pattern: ^[^\u0000-\u001f\u007f]*$
+        startsAtLocal:
+          type: string
+          minLength: 16
+          maxLength: 16
+          pattern: ^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$
+        frequency:
+          type: string
+          enum:
+          - daily
+          - weekly
+        interval:
+          type: integer
+          minimum: 1
+          maximum: 52
+        count:
+          type: integer
+          minimum: 1
+          maximum: 100
+        durationSeconds:
+          type: integer
+          minimum: 1
+          maximum: 604800
+        exclusions:
+          type: array
+          maxItems: 100
+          minItems: 0
+          items:
+            type: integer
+            minimum: 1
+            maximum: 100
+        overrides:
+          type: array
+          maxItems: 100
+          minItems: 0
+          items:
+            $ref: '#/components/schemas/EventSeriesOverride'
+    EventSeriesChoice:
+      type: object
+      additionalProperties: false
+      required:
+      - ordinal
+      - startsAt
+      properties:
+        ordinal:
+          type: integer
+          minimum: 1
+          maximum: 100
+        startsAt:
+          type: string
+          minLength: 20
+          maxLength: 20
+          pattern: ^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$
+    EventSeriesOption:
+      type: object
+      additionalProperties: false
+      required:
+      - startsAt
+      - endsAt
+      - offset
+      - endsAtLocal
+      - endOffset
+      properties:
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        offset:
+          type: string
+        endsAtLocal:
+          type: string
+        endOffset:
+          type: string
+    EventSeriesOccurrence:
+      type: object
+      additionalProperties: false
+      required:
+      - ordinal
+      - startsAtLocal
+      - title
+      - durationSeconds
+      - excluded
+      - kind
+      - options
+      properties:
+        ordinal:
+          type: integer
+          minimum: 1
+          maximum: 100
+        startsAtLocal:
+          type: string
+          minLength: 16
+          maxLength: 16
+          pattern: ^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$
+        title:
+          type: string
+          minLength: 2
+          maxLength: 250
+          pattern: ^[^\u0000-\u001f\u007f]*$
+        durationSeconds:
+          type: integer
+          minimum: 1
+          maximum: 604800
+        excluded:
+          type: boolean
+        kind:
+          type: string
+          enum:
+          - unique
+          - ambiguous
+          - gap
+        options:
+          type: array
+          maxItems: 2
+          minItems: 0
+          items:
+            $ref: '#/components/schemas/EventSeriesOption'
+    EventSeriesPreviewRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - configuration
+      - choices
+      properties:
+        configuration:
+          $ref: '#/components/schemas/EventSeriesConfiguration'
+        choices:
+          type: array
+          maxItems: 100
+          minItems: 0
+          items:
+            $ref: '#/components/schemas/EventSeriesChoice'
+    EventSeriesApplyInput:
+      type: object
+      additionalProperties: false
+      required:
+      - configuration
+      - choices
+      - expectedVersion
+      - sourceFingerprint
+      - reviewFingerprint
+      - reviewed
+      - acknowledgedIndependentDrafts
+      - reason
+      properties:
+        configuration:
+          $ref: '#/components/schemas/EventSeriesConfiguration'
+        choices:
+          type: array
+          maxItems: 100
+          minItems: 0
+          items:
+            $ref: '#/components/schemas/EventSeriesChoice'
+        expectedVersion:
+          type: integer
+          minimum: 0
+          maximum: 99
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        reviewFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        reviewed:
+          type: boolean
+          const: true
+        acknowledgedIndependentDrafts:
+          type: boolean
+          const: true
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]*$
+    EventSeriesCommand:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - input
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        input:
+          $ref: '#/components/schemas/EventSeriesApplyInput'
+    EventSeriesCreation:
+      type: object
+      additionalProperties: false
+      required:
+      - eventId
+      - eventCode
+      - title
+      - descriptionInternal
+      - status
+      - detailsRevision
+      - currentRevision
+      - scheduleRevisionId
+      - startsAt
+      - endsAt
+      - timezoneName
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        eventCode:
+          type: string
+          minLength: 2
+          maxLength: 80
+          pattern: ^[^\u0000-\u001f\u007f]*$
+        title:
+          type: string
+          minLength: 2
+          maxLength: 250
+          pattern: ^[^\u0000-\u001f\u007f]*$
+        descriptionInternal:
+          type: 'null'
+        status:
+          type: string
+          const: draft
+        detailsRevision:
+          type: integer
+          const: 1
+        currentRevision:
+          type: integer
+          const: 1
+        scheduleRevisionId:
+          type: string
+          format: uuid
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        timezoneName:
+          type: string
+          minLength: 2
+          maxLength: 80
+          pattern: ^[^\u0000-\u001f\u007f]*$
+    EventSeriesReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - seriesId
+      - version
+      - commandId
+      - recordedAt
+      - recordedByName
+      - reason
+      - created
+      properties:
+        seriesId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 100
+        commandId:
+          type: string
+          format: uuid
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]*$
+        created:
+          type: array
+          maxItems: 100
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - ordinal
+            - receipt
+            properties:
+              ordinal:
+                type: integer
+                minimum: 1
+                maximum: 100
+              receipt:
+                $ref: '#/components/schemas/EventSeriesCreation'
+    EventSeriesPreview:
+      type: object
+      additionalProperties: false
+      required:
+      - seriesId
+      - expectedVersion
+      - configuration
+      - created
+      - sourceFingerprint
+      - reviewFingerprint
+      - selected
+      - overlaps
+      - canApply
+      - asOf
+      - calendar
+      - choices
+      properties:
+        seriesId:
+          type: string
+          format: uuid
+        expectedVersion:
+          type: integer
+          minimum: 0
+          maximum: 100
+        configuration:
+          $ref: '#/components/schemas/EventSeriesConfiguration'
+        created:
+          type: array
+          maxItems: 100
+          minItems: 0
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - ordinal
+            - eventId
+            properties:
+              ordinal:
+                type: integer
+                minimum: 1
+                maximum: 100
+              eventId:
+                type: string
+                format: uuid
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        reviewFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        selected:
+          type: array
+          maxItems: 100
+          minItems: 0
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - ordinal
+            - title
+            - startsAtLocal
+            - durationSeconds
+            - startsAt
+            - endsAt
+            - eventCode
+            properties:
+              ordinal:
+                type: integer
+                minimum: 1
+                maximum: 100
+              title:
+                type: string
+                minLength: 2
+                maxLength: 250
+                pattern: ^[^\u0000-\u001f\u007f]*$
+              startsAtLocal:
+                type: string
+                minLength: 16
+                maxLength: 16
+                pattern: ^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$
+              durationSeconds:
+                type: integer
+                minimum: 1
+                maximum: 604800
+              startsAt:
+                type: string
+                format: date-time
+              endsAt:
+                type: string
+                format: date-time
+              eventCode:
+                type: string
+                minLength: 2
+                maxLength: 80
+                pattern: ^[^\u0000-\u001f\u007f]*$
+        overlaps:
+          type: array
+          maxItems: 4950
+          minItems: 0
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - firstOrdinal
+            - secondOrdinal
+            properties:
+              firstOrdinal:
+                type: integer
+                minimum: 1
+                maximum: 100
+              secondOrdinal:
+                type: integer
+                minimum: 1
+                maximum: 100
+        canApply:
+          type: boolean
+        asOf:
+          type: string
+          format: date-time
+        calendar:
+          type: array
+          maxItems: 100
+          minItems: 0
+          items:
+            $ref: '#/components/schemas/EventSeriesOccurrence'
+        choices:
+          type: array
+          maxItems: 100
+          minItems: 0
+          items:
+            $ref: '#/components/schemas/EventSeriesChoice'
+    EventSeriesDetail:
+      type: object
+      additionalProperties: false
+      required:
+      - seriesId
+      - version
+      - configuration
+      - created
+      - history
+      - asOf
+      properties:
+        seriesId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 100
+        configuration:
+          $ref: '#/components/schemas/EventSeriesConfiguration'
+        created:
+          type: array
+          maxItems: 100
+          minItems: 0
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - ordinal
+            - eventId
+            properties:
+              ordinal:
+                type: integer
+                minimum: 1
+                maximum: 100
+              eventId:
+                type: string
+                format: uuid
+        history:
+          type: array
+          maxItems: 100
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/EventSeriesReceipt'
+        asOf:
+          type: string
+          format: date-time
+    EventSeriesList:
+      type: object
+      additionalProperties: false
+      required:
+      - series
+      - nextOffset
+      - asOf
+      properties:
+        series:
+          type: array
+          maxItems: 50
+          minItems: 0
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - seriesId
+            - version
+            - title
+            - timezoneName
+            - count
+            - createdCount
+            - recordedAt
+            - recordedByName
+            properties:
+              seriesId:
+                type: string
+                format: uuid
+              version:
+                type: integer
+                minimum: 1
+                maximum: 100
+              title:
+                type: string
+                minLength: 2
+                maxLength: 250
+                pattern: ^[^\u0000-\u001f\u007f]*$
+              timezoneName:
+                type: string
+                minLength: 2
+                maxLength: 80
+                pattern: ^[^\u0000-\u001f\u007f]*$
+              count:
+                type: integer
+                minimum: 1
+                maximum: 100
+              createdCount:
+                type: integer
+                minimum: 1
+                maximum: 100
+              recordedAt:
+                type: string
+                format: date-time
+              recordedByName:
+                type: string
+        nextOffset:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          maximum: 100000
         asOf:
           type: string
           format: date-time
