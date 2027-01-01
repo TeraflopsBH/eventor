@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import EventSetupWizard from './EventSetupWizard.vue';
+import EventSeriesWorkspace from './EventSeriesWorkspace.vue';
 import EventPlanPanel from './EventPlanPanel.vue';
 import EventSeatingPanel from './EventSeatingPanel.vue';
 import {api} from '../../api';
@@ -40,17 +41,22 @@ const canEditEvent = (event: OrganizerEvent) =>
   !["ready_for_approval", "approved", "archived"].includes(event.status);
 const planError=ref(''),planSessionId=ref(''),planPanel=ref<InstanceType<typeof EventPlanPanel>|null>(null);
 const seatingPanel=ref<InstanceType<typeof EventSeatingPanel>|null>(null);
-function requestLeave():boolean{return (!planPanel.value||planPanel.value.requestLeave())&&(!seatingPanel.value||seatingPanel.value.requestLeave());}
-defineExpose({requestLeave});
+const seriesOpen=ref(false),seriesPanel=ref<InstanceType<typeof EventSeriesWorkspace>|null>(null);
+function requestLeave():boolean{return (!seriesPanel.value||seriesPanel.value.requestLeave())&&(!planPanel.value||planPanel.value.requestLeave())&&(!seatingPanel.value||seatingPanel.value.requestLeave());}
+function clearPrivateView(){seriesPanel.value?.clearPrivateView();seriesOpen.value=false;}
+function toggleSeries(){if(!requestLeave())return;if(setupOpen.value&&!setupPanel.value?.requestClose())return;seriesOpen.value=!seriesOpen.value;}
+defineExpose({requestLeave,clearPrivateView});
 function openPlan(sessionId:string):void{if(!requestLeave())return;planError.value='';planSessionId.value=sessionId;}
 function planDenied(message:string):void{props.workspace.reset();planSessionId.value='';planError.value=message;}
 const createOpen = ref(false);
 const setupOpen=ref(false),setupBusy=ref(false),setupPanel=ref<InstanceType<typeof EventSetupWizard>|null>(null);
 function startSetup():void {
+  if(!requestLeave())return;
   if(createOpen.value&&(createForm.title||createForm.eventCode||createForm.startsAt||createForm.endsAt||createForm.descriptionInternal)&&!window.confirm(t('eventSetup.leave')))return;
   resetCreate();setupOpen.value=true;
 }
 function toggleDirectCreate():void {
+  if(!requestLeave())return;
   if(setupOpen.value&&!setupPanel.value?.requestClose())return;
   createOpen.value=!createOpen.value;
 }
@@ -293,6 +299,7 @@ async function submitUpdate(): Promise<void> {
           {{ t("common.refresh") }}
         </button>
         <button v-if="canCreate" class="button button-primary" type="button" :disabled="busy||setupBusy||setupOpen" @click="startSetup">{{t('eventSetup.title')}}</button>
+        <button v-if="canCreate" class="button button-secondary" type="button" :disabled="busy||setupBusy" :aria-expanded="seriesOpen" @click="toggleSeries">{{locale==='bs-BA'?'Ponavljajući nacrti':'Recurring drafts'}}</button>
         <button v-if="canCreate" class="button button-secondary" type="button" :disabled="busy||setupBusy" @click="toggleDirectCreate">
           {{ createOpen ? t("common.close") : t("events.create") }}
         </button>
@@ -300,6 +307,7 @@ async function submitUpdate(): Promise<void> {
     </header>
 
     <EventSetupWizard v-if="setupOpen&&canCreate" ref="setupPanel" :organization-id="organizationId" @close="setupOpen=false" @busy="setupBusy=$event" @completed="refresh" @open-event="openSetupEvent" />
+    <EventSeriesWorkspace v-if="seriesOpen&&canCreate" ref="seriesPanel" :organization-id="organizationId" :default-timezone="defaultTimezone" @close="seriesOpen=false" @completed="refresh" @open-event="openCopiedEvent" />
     <form v-if="createOpen && canCreate" class="event-form" @submit.prevent="submitCreate">
       <h3>{{ t("events.createTitle") }}</h3>
       <p class="muted">{{ t("events.draftRecoveryHelp") }}</p>

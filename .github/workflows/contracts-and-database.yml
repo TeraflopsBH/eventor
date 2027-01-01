@@ -1206,6 +1206,8 @@ jobs:
       run: node apps/api/scripts/event-checklist-isolated.mjs --synthetic-only --browser
     - name: Verify ordered production publication review, populated preservation, legacy compatibility, final rollback and both browsers
       run: node apps/api/scripts/staged-production-approvals-isolated.mjs --synthetic-only --browser
+    - name: Verify finite event series, populated preservation, exact DST choices, independent drafts, final rollback and both browsers
+      run: node apps/api/scripts/event-series-isolated.mjs --synthetic-only --browser
   postgres-acceptance-2:
     name: PostgreSQL isolated acceptance 2
     runs-on: ubuntu-24.04

@@ -1,6 +1,6 @@
 # Ordinary-checklist templates — current source and authority inventory
 
-Prepared from fully verified361/schema284. Fresh post verifier exit0 and fsynced receipt epoch1798809725.023679 preceded `codex/event-checklist-templates` advancement. Published1–284 is frozen. [ADR0102](../decisions/0102-reviewed-ordinary-checklist-templates.md) records the bounded EPW-11/M5 journey and explicit limits; candidate285 implements the complete bounded journey with local acceptance passed; integration is pending.
+Prepared from fully verified361/schema284. Fresh post verifier exit0 and fsynced receipt epoch1798809725.023679 preceded `codex/event-checklist-templates` advancement. Published1–284 is frozen. [ADR0102](../decisions/0102-reviewed-ordinary-checklist-templates.md) records the bounded EPW-11/M5 journey and explicit limits; published285 implements the complete bounded journey with local and exact/post integration passed in PR362.
 
 An owned284 probe (`authority-v1.log`, private) migrated a nonce-owned disposable database, exercised the real runtime canonical ordinary-task create/read commands, confirmed unassigned/not-started/no-evidence output and outsider denial, and checked the current selected-session organization.manage author boundary. It retained exact routine OIDs/definitions/ACLs/owners, relevant tables/columns, synthetic event source and permission catalogue privately. The disposable database was removed after exit0. This is source evidence, not template implementation or acceptance credit.
 
@@ -8,12 +8,12 @@ There is no ordinary-checklist template/preset table or permission. Existing not
 
 Canonical event identity/details/status and the current immutable event_schedule_revisions row own the time source. Derive nullable deadlines from its exact starts_at and explicit elapsed-second offset; do not use browser clocks, lose microseconds, infer a recurrence calendar or copy existing task deadlines. Existing status/assignment/evidence are excluded. The first template is authored safe configuration, not a source-event snapshot. Review/report and application retain exact template revision and original canonical child commands, while each resulting task remains independently editable through its owning workflow.
 
-Public verification and current project state distinguish this preliminary inventory from the subsequently completed local implementation/acceptance below and still-pending exact/post integration. Advanced template adapters/series and remaining EPW obligations stay open.
+Public verification and current project state distinguish this preliminary inventory from the subsequently completed local implementation/acceptance below and separately verified exact/post integration. Advanced template adapters/series and remaining EPW obligations stay open.
 
 
-## Candidate implementation and observed acceptance
+## Implemented adapter and observed acceptance
 
-Candidate285 uses two private forced-RLS immutable journals, a scoped audit index/guard and27 new routines with eleven exact runtime entries. Existing canonical writers/cores, old rows/schema objects/OIDs/ACLs and permission/provisioning remain unchanged, as demonstrated by the populated284 upgrade suite. Authoring is reachable through Settings for an organization.manage-only administrator; event coordinators receive only published generic configuration in Tasks. All child tasks are created through the real271 writer and retain its original command/receipt and independent editable identity.
+Published285 uses two private forced-RLS immutable journals, a scoped audit index/guard and27 new routines with eleven exact runtime entries. Existing canonical writers/cores, old rows/schema objects/OIDs/ACLs and permission/provisioning remain unchanged, as demonstrated by the populated284 upgrade suite. Authoring is reachable through Settings for an organization.manage-only administrator; event coordinators receive only published generic configuration in Tasks. All child tasks are created through the real271 writer and retain its original command/receipt and independent editable identity.
 
 The current canonical decision pointer is also a necessary timing source: latest postponed/rescheduled decision selection includes null replacement pointers. An unknown-date postponement blocks new date-based preparation/application; it does not erase original history or reactivate an older known date. Known replacements must match the current schedule. This adapter reads only that safe pointer, never private reasons/proposals or guest projections. Real reviewed canonical known→unknown and known-date changes were exercised in the owned domain/HTTP tests.
 

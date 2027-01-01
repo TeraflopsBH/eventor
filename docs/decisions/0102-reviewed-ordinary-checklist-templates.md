@@ -1,6 +1,6 @@
 # ADR0102 — Reviewed ordinary-checklist templates
 
-Status: accepted bounded engineering direction under the owner's authorization to choose recommended approaches; complete local workflow acceptance passed; exact-head and actual post-merge integration pending. Date:2027-01-01.
+Status: accepted bounded engineering direction under the owner's authorization to choose recommended approaches; complete local and exact-head/actual post-merge integration passed in PR362. Date:2027-01-01.
 
 ## Complete first EPW-M5 journey
 
@@ -27,3 +27,6 @@ Keep immutable original publication/application evidence separate from today's s
 Add only forward candidate285; published1–284 is frozen. Preserve all existing rows/objects/routine bodies/OIDs/ACLs/provisioning and existing writers. New journals force tenant RLS and raw/helper boundaries stay closed. Require populated284 upgrade proof, strict input, source/retirement/authority and actual-session expiry, observed contention/at-most-once, nested canonical changes and initial/deferred/cache rollback, real-cookie HTTP and complete EN/BS Chromium/Firefox author→publish→target review→independent tasks/history journey, mobile/keyboard/lost replies/logout erasure. Then preserve all original256 CI steps, ten concrete checks, exact-head/actual-post/full-tree/empty-diff/schema/frozen/ready-CLEAN/expected-head and fresh durable-receipt gates.
 
 Broader event/session/capability/category/rule/reference/resource/hospitality template adapters, source-event extraction, selective task subsets, recurrence/series, advanced approval targets/groups/escalation, resource handover, TDS outputs, dual installers and final EPW/Phase9 acceptance remain open. No preview, PAC, real SMTP or deployment activation.
+
+
+Published285 is frozen after all required integration gates; [verification evidence](../development/CHECKLIST_TEMPLATE_VERIFICATION_2027-01-01.md) retains actual results.
