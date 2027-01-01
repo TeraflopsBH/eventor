@@ -1,6 +1,6 @@
-# Typed production-publication conditions — candidate verification
+# Typed production-publication conditions — verified bounded workflow
 
-Candidate283 extends the existing `production_plan.publish` journey under [ADR0100](../decisions/0100-typed-production-publication-conditions.md). Verified359/schema282 remains the integration baseline. Published1–282 is frozen; candidate283 is unpublished. Complete local acceptance passes; remote exact-head/actual-post integration remains pending. No whole EPW-M4, preview or deployment acceptance.
+[PR360](https://github.com/TeraflopsBH/eventor/pull/360) completes the bounded typed-condition journey under [ADR0100](../decisions/0100-typed-production-publication-conditions.md). Merge `8ccc5483a4137d83ce395a89ce55fce4f800cfcf`, tested head `40f347e898cdb9d8a59424d3cce733ddf2e7073b`, equal full tree `8dd7c0e2d7ff091e65f6cc4e9f61eb7a50682a80`, empty full diff. All ten exact checks passed in [contracts52978521924](https://github.com/TeraflopsBH/eventor/actions/runs/52978521924) and [secrets52978525132](https://github.com/TeraflopsBH/eventor/actions/runs/52978525132); all ten actual PUSH post checks passed in [contracts52984790207](https://github.com/TeraflopsBH/eventor/actions/runs/52984790207) and [secrets52984790146](https://github.com/TeraflopsBH/eventor/actions/runs/52984790146). Complete group identity, fresh ready-CLEAN/expected-head/base/schema/frozen guards and expected-head squash in one execution passed. Fresh owning post verification exited0 and fsynced its durable receipt before baseline/branch advancement. Published1–283 is frozen. No whole EPW-M4, preview or deployment acceptance.
 
 ## Complete staff journey
 
@@ -36,7 +36,7 @@ Actual-cookie conditional HTTP passes independent synthetic administration, stri
 
 Focused Chromium and Firefox pass EN/BS configure→negative synthetic preview→exact policy publication→actual failure→correction through the actual timetable UI→independent ordered decisions→separate publication/history. Keyboard stage/condition editing and focus, invalidated preview, lost successful policy reply with identical body/key recovery, late real successful list/detail/synthetic responses after committed logout/new401, persistent Bosnian locale/date format and390px no-overflow are included. The complete current formal runner also passes all flat/ordered/conditional preservation, backend and both-browser suites; focused diagnostics alone do not substitute for that coverage.
 
-Independent current checks: API359 tests (357 passed, two explicitly unconfigured integration skips), staff110 tests/build, OpenAPI repository validation (426 paths/486 operations), semantic/Redocly (same41 inherited warnings), actionlint and18 CI tests. Logs retain actual exits; a skip is not a pass. Full current formal acceptance passes; remote exact-head/actual-post integration remains pending.
+Independent current checks: API359 tests (357 passed, two explicitly unconfigured integration skips), staff110 tests/build, OpenAPI repository validation (426 paths/486 operations), semantic/Redocly (same41 inherited warnings), actionlint and18 CI tests. Logs retain actual exits; a skip is not a pass. Full current formal acceptance passes; remote exact-head/actual-post integration passes as recorded above.
 
 ## CI and remaining limits
 

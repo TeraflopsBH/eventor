@@ -2,6 +2,7 @@ import {registerOperationalIssueRoutes} from './operational-issue-routes.js';
 import {registerReadinessRoutes} from './readiness-routes.js';
 import {registerExternalPrerequisiteRoutes} from './external-prerequisite-routes.js';
 import {registerProductionApprovalRoutes} from './production-approval-routes.js';
+import {registerEventHandoverRoutes} from './event-handover-routes.js';
 import {registerProductionResourcesRoutes} from './production-resources-routes.js';
 import {registerInternalStaffingRoutes} from './internal-staffing-routes.js';
 import {registerProductionCueRoutes} from './production-cues-routes.js';
@@ -1320,6 +1321,9 @@ function databaseError(error: unknown): ApiError {
     case "P2811": return new ApiError(409,"OPERATIONAL_ISSUE_CHANGED","Refresh and review the current issue, assignment or severity label.");
     case "P2812": return new ApiError(409,"OPERATIONAL_ISSUE_SOURCE_CHANGED","Refresh the current source and review the proposal again.");
     case "P2813": return new ApiError(409,"OPERATIONAL_ISSUE_INCOMPLETE","The issue could not be recorded completely. Refresh before retrying.");
+    case "P2841": return new ApiError(409,"HANDOVER_CHANGED","Review the current handover, source and participants.");
+    case "P2842": return new ApiError(409,"HANDOVER_HISTORY_UNAVAILABLE","This handover history needs a supported correction.");
+    case "P2843": return new ApiError(422,"HANDOVER_SOURCE_LIMIT","The complete handover source is too large. Existing handover history remains available.");
     case "P2801": return new ApiError(409,"PRODUCTION_APPROVAL_CHANGED","Review the current policy, exact plan and independent approval before publishing.");
     case "P2802": return new ApiError(409,"PRODUCTION_APPROVAL_HISTORY_UNAVAILABLE","This approval history needs a supported correction.");
     case "P2771": return new ApiError(409,"RESOURCE_PLAN_CHANGED","Refresh and review the current resource sources, coverage and quantities.");
@@ -9612,6 +9616,7 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
   registerReadinessRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
   registerExternalPrerequisiteRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
   registerProductionApprovalRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
+  registerEventHandoverRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
   registerOperationalIssueRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError,{
     configured:()=>dependencies.privateFieldEncryptionKey?.length===32,
     encrypt:value=>encryptPrivateText(value,dependencies.privateFieldEncryptionKey),

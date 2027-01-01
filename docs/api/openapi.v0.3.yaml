@@ -12,6 +12,8 @@ info:
     review/confirmation/queueing, and tenant-scoped SMTP configuration and test delivery.
     Other contract operations remain pending.
 tags:
+  - name: Event handover
+    description: Reviewed internal outgoing and incoming coordination, preserving unresolved work and owning authority.
   - name: Authentication
   - name: Authorization
   - name: Public Booking Intake
@@ -18576,6 +18578,443 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         '500':
           $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/event-handovers/events:
+    get:
+      tags:
+      - Event handover
+      operationId: listEventHandoverEvents
+      summary: List events in current handover coordination scope
+      description: ADR0101 bounded internal coordination under current actual-session event.manage/task.assign. Same-organization
+        qualified peers, exact source/expected-head review, visible unresolved work and explicit incoming decision.
+        No authority grant or owning-domain mutation. Requests are bounded512KiB. Source changes block acceptance;
+        original receipts/history remain immutable.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ProductionApprovalEvents'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/handovers:
+    get:
+      tags:
+      - Event handover
+      operationId: readEventHandovers
+      summary: Read current handover head and immutable offer history
+      description: ADR0101 bounded internal coordination under current actual-session event.manage/task.assign. Same-organization
+        qualified peers, exact source/expected-head review, visible unresolved work and explicit incoming decision.
+        No authority grant or owning-domain mutation. Requests are bounded512KiB. Source changes block acceptance;
+        original receipts/history remain immutable.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/HandoverWorkspace'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/handovers/members:
+    get:
+      tags:
+      - Event handover
+      operationId: listEventHandoverMembers
+      summary: Find other independently qualified incoming coordinators
+      description: ADR0101 bounded internal coordination under current actual-session event.manage/task.assign. Same-organization
+        qualified peers, exact source/expected-head review, visible unresolved work and explicit incoming decision.
+        No authority grant or owning-domain mutation. Requests are bounded512KiB. Source changes block acceptance;
+        original receipts/history remain immutable.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 100
+          pattern: "^[^\0-\x1F\x7F]*$"
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/HandoverMemberPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/handovers/preview:
+    post:
+      tags:
+      - Event handover
+      operationId: previewEventHandover
+      summary: Review exact handover participants, checklist and supported canonical source
+      description: ADR0101 bounded internal coordination under current actual-session event.manage/task.assign. Same-organization
+        qualified peers, exact source/expected-head review, visible unresolved work and explicit incoming decision.
+        No authority grant or owning-domain mutation. Requests are bounded512KiB. Source changes block acceptance;
+        original receipts/history remain immutable.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: section
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - tasks
+          - cues
+          - actuals
+          - issues
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/HandoverPreview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '413':
+          description: The request body exceeds32KiB; no database work is performed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HandoverDraft'
+  /organizations/{organizationId}/events/{eventId}/handovers/{handoverId}:
+    get:
+      tags:
+      - Event handover
+      operationId: readEventHandover
+      summary: Read an original brief, outstanding work and current decision capabilities
+      description: ADR0101 bounded internal coordination under current actual-session event.manage/task.assign. Same-organization
+        qualified peers, exact source/expected-head review, visible unresolved work and explicit incoming decision.
+        No authority grant or owning-domain mutation. Requests are bounded512KiB. Source changes block acceptance;
+        original receipts/history remain immutable.
+      security:
+      - StaffSession: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: handoverId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: section
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - tasks
+          - cues
+          - actuals
+          - issues
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/HandoverDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/events/{eventId}/handovers/{handoverId}/commands:
+    post:
+      tags:
+      - Event handover
+      operationId: executeEventHandover
+      summary: Explicitly offer, independently accept or reduce an open handover
+      description: ADR0101 bounded internal coordination under current actual-session event.manage/task.assign. Same-organization
+        qualified peers, exact source/expected-head review, visible unresolved work and explicit incoming decision.
+        No authority grant or owning-domain mutation. Requests are bounded512KiB. Source changes block acceptance;
+        original receipts/history remain immutable.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: handoverId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Current private scoped projection or original recorded receipt.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/HandoverReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '413':
+          description: The request body exceeds32KiB; no database work is performed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HandoverCommand'
   /organizations/{organizationId}/events/{eventId}/production-approvals:
     get:
       tags:
@@ -21581,6 +22020,1312 @@ components:
           const: true
         evaluation:
           $ref: '#/components/schemas/ProductionApprovalConditionEvaluation'
+    HandoverItem:
+      type: object
+      additionalProperties: false
+      required:
+      - itemId
+      - label
+      - state
+      - note
+      properties:
+        itemId:
+          type: string
+          format: uuid
+        label:
+          type: string
+          minLength: 2
+          maxLength: 200
+          pattern: ^[^\u0000-\u001f\u007f]*$
+        state:
+          type: string
+          enum:
+          - open
+          - addressed
+        note:
+          anyOf:
+          - type: string
+            minLength: 2
+            maxLength: 2000
+            pattern: ^[^\u0000-\u001f\u007f]*$
+          - type: 'null'
+    HandoverTask:
+      type: object
+      additionalProperties: false
+      required:
+      - taskId
+      - eventId
+      - taskCode
+      - label
+      - dueAt
+      - status
+      - assigneeMembershipId
+      - assigneeName
+      - revision
+      - assignmentEpoch
+      - acknowledgedByMembershipId
+      - acknowledgedAt
+      - startedAt
+      - completedAt
+      properties:
+        taskId:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        taskCode:
+          type: string
+          description: Internally generated stable reference; no manual code entry.
+        label:
+          type: string
+        dueAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        status:
+          type: string
+          enum:
+          - not_started
+          - in_progress
+          - blocked
+          - completed
+          - cancelled
+        assigneeMembershipId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        assigneeName:
+          type:
+          - string
+          - 'null'
+        revision:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        assignmentEpoch:
+          type: string
+          format: uuid
+        acknowledgedByMembershipId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        acknowledgedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        startedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        completedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    HandoverActual:
+      type: object
+      required:
+      - commandId
+      - eventId
+      - taskId
+      - revision
+      - publicationVersion
+      - status
+      - startedAt
+      - recordedAt
+      - recordedByName
+      - taskLabel
+      - currentPublication
+      - inCurrentCueList
+      additionalProperties: false
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        taskId:
+          type: string
+          format: uuid
+        revision:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        publicationVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        status:
+          type: string
+          enum:
+          - started
+          - held
+          - completed
+          - skipped
+        startedAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+        taskLabel:
+          anyOf:
+          - type: string
+          - type: 'null'
+        currentPublication:
+          type: boolean
+        inCurrentCueList:
+          type: boolean
+    HandoverCue:
+      type: object
+      required:
+      - taskId
+      - sessionId
+      - kind
+      - instruction
+      - publicationVersion
+      - taskLabel
+      - actual
+      - status
+      additionalProperties: false
+      properties:
+        taskId:
+          type: string
+          format: uuid
+        sessionId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        kind:
+          type: string
+          enum:
+          - rehearsal
+          - briefing
+          - transition
+          - break
+          - technical_setup
+          - teardown
+        instruction:
+          type: string
+          minLength: 1
+          maxLength: 1000
+          pattern: ^[^\u0000-\u001f\u007f]+$
+        publicationVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        taskLabel:
+          anyOf:
+          - type: string
+          - type: 'null'
+        actual:
+          anyOf:
+          - $ref: '#/components/schemas/HandoverActual'
+          - type: 'null'
+        status:
+          type: string
+          enum:
+          - pending
+          - started
+          - held
+          - completed
+          - skipped
+    HandoverPlan:
+      type: object
+      additionalProperties: false
+      required:
+      - headVersion
+      - headStage
+      - published
+      properties:
+        headVersion:
+          type: integer
+          minimum: 0
+          maximum: 999999999
+        headStage:
+          anyOf:
+          - type: string
+            enum:
+            - draft
+            - reviewed
+            - published
+          - type: 'null'
+        published:
+          anyOf:
+          - type: object
+            additionalProperties: false
+            required:
+            - version
+            - planningFormat
+            - sourceFingerprint
+            - windows
+            - placedTasks
+            - dependencyDocument
+            - sourceChanged
+            - currentStructureFingerprint
+            - recordedAt
+            - recordedByName
+            properties:
+              version:
+                type: integer
+                minimum: 1
+                maximum: 999999999
+              planningFormat:
+                type: integer
+                enum:
+                - 1
+                - 2
+              sourceFingerprint:
+                type: string
+                pattern: ^[a-f0-9]{64}$
+              windows:
+                type: array
+                maxItems: 200
+                items:
+                  $ref: '#/components/schemas/TimetableWindow'
+              placedTasks:
+                type: array
+                maxItems: 200
+                items:
+                  $ref: '#/components/schemas/TimetablePlacedTask'
+              dependencyDocument:
+                $ref: '#/components/schemas/ProductionDependencyDocument'
+              sourceChanged:
+                type: boolean
+              currentStructureFingerprint:
+                type: string
+                pattern: ^[a-f0-9]{64}$
+              recordedAt:
+                type: string
+                format: date-time
+              recordedByName:
+                type: string
+          - type: 'null'
+    HandoverRunSheet:
+      type: object
+      additionalProperties: false
+      required:
+      - headVersion
+      - headStage
+      - published
+      properties:
+        headVersion:
+          type: integer
+          minimum: 0
+          maximum: 999999999
+        headStage:
+          anyOf:
+          - type: string
+            enum:
+            - draft
+            - reviewed
+            - published
+          - type: 'null'
+        published:
+          anyOf:
+          - type: object
+            additionalProperties: false
+            required:
+            - version
+            - timetableVersion
+            - sourceFingerprint
+            - sourceChanged
+            - currentStructureFingerprint
+            - recordedAt
+            - recordedByName
+            properties:
+              version:
+                type: integer
+                minimum: 1
+                maximum: 999999999
+              timetableVersion:
+                type: integer
+                minimum: 1
+                maximum: 999999999
+              sourceFingerprint:
+                type: string
+                pattern: ^[a-f0-9]{64}$
+              sourceChanged:
+                type: boolean
+              currentStructureFingerprint:
+                type: string
+                pattern: ^[a-f0-9]{64}$
+              recordedAt:
+                type: string
+                format: date-time
+              recordedByName:
+                type: string
+          - type: 'null'
+    HandoverCounts:
+      type: object
+      additionalProperties: false
+      required:
+      - tasks
+      - openTasks
+      - cues
+      - openCues
+      - actuals
+      - earlierOpenActuals
+      - issues
+      - openIssues
+      properties:
+        tasks:
+          type: integer
+          minimum: 0
+          maximum: 5000
+        openTasks:
+          type: integer
+          minimum: 0
+          maximum: 5000
+        cues:
+          type: integer
+          minimum: 0
+          maximum: 5000
+        openCues:
+          type: integer
+          minimum: 0
+          maximum: 5000
+        actuals:
+          type: integer
+          minimum: 0
+          maximum: 5000
+        earlierOpenActuals:
+          type: integer
+          minimum: 0
+          maximum: 5000
+        issues:
+          type: integer
+          minimum: 0
+          maximum: 5000
+        openIssues:
+          type: integer
+          minimum: 0
+          maximum: 5000
+    HandoverSourceEvent:
+      type: object
+      additionalProperties: false
+      required:
+      - kind
+      - eventId
+      - currentRevision
+      - detailsRevision
+      - eventStatus
+      - eventTitle
+      - task
+      - timezone
+      properties:
+        kind:
+          type: string
+          const: event
+        eventId:
+          type: string
+          format: uuid
+        currentRevision:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        detailsRevision:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        eventStatus:
+          type: string
+        eventTitle:
+          type: string
+        task:
+          type: 'null'
+        timezone:
+          type: string
+    HandoverTasksPage:
+      type: object
+      additionalProperties: false
+      required:
+      - schemaVersion
+      - scope
+      - event
+      - plan
+      - runSheet
+      - counts
+      - sourceFingerprint
+      - section
+      - items
+      - total
+      - offset
+      - nextOffset
+      properties:
+        schemaVersion:
+          type: integer
+          const: 1
+        scope:
+          type: string
+          const: internal_handover_v1
+        event:
+          $ref: '#/components/schemas/HandoverSourceEvent'
+        plan:
+          $ref: '#/components/schemas/HandoverPlan'
+        runSheet:
+          $ref: '#/components/schemas/HandoverRunSheet'
+        counts:
+          $ref: '#/components/schemas/HandoverCounts'
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        section:
+          type: string
+          const: tasks
+        items:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/HandoverTask'
+        total:
+          type: integer
+          minimum: 0
+          maximum: 5000
+        offset:
+          type: integer
+          minimum: 0
+          maximum: 100000
+        nextOffset:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 100000
+          - type: 'null'
+    HandoverCuesPage:
+      type: object
+      additionalProperties: false
+      required:
+      - schemaVersion
+      - scope
+      - event
+      - plan
+      - runSheet
+      - counts
+      - sourceFingerprint
+      - section
+      - items
+      - total
+      - offset
+      - nextOffset
+      properties:
+        schemaVersion:
+          type: integer
+          const: 1
+        scope:
+          type: string
+          const: internal_handover_v1
+        event:
+          $ref: '#/components/schemas/HandoverSourceEvent'
+        plan:
+          $ref: '#/components/schemas/HandoverPlan'
+        runSheet:
+          $ref: '#/components/schemas/HandoverRunSheet'
+        counts:
+          $ref: '#/components/schemas/HandoverCounts'
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        section:
+          type: string
+          const: cues
+        items:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/HandoverCue'
+        total:
+          type: integer
+          minimum: 0
+          maximum: 5000
+        offset:
+          type: integer
+          minimum: 0
+          maximum: 100000
+        nextOffset:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 100000
+          - type: 'null'
+    HandoverActualsPage:
+      type: object
+      additionalProperties: false
+      required:
+      - schemaVersion
+      - scope
+      - event
+      - plan
+      - runSheet
+      - counts
+      - sourceFingerprint
+      - section
+      - items
+      - total
+      - offset
+      - nextOffset
+      properties:
+        schemaVersion:
+          type: integer
+          const: 1
+        scope:
+          type: string
+          const: internal_handover_v1
+        event:
+          $ref: '#/components/schemas/HandoverSourceEvent'
+        plan:
+          $ref: '#/components/schemas/HandoverPlan'
+        runSheet:
+          $ref: '#/components/schemas/HandoverRunSheet'
+        counts:
+          $ref: '#/components/schemas/HandoverCounts'
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        section:
+          type: string
+          const: actuals
+        items:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/HandoverActual'
+        total:
+          type: integer
+          minimum: 0
+          maximum: 5000
+        offset:
+          type: integer
+          minimum: 0
+          maximum: 100000
+        nextOffset:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 100000
+          - type: 'null'
+    HandoverIssuesPage:
+      type: object
+      additionalProperties: false
+      required:
+      - schemaVersion
+      - scope
+      - event
+      - plan
+      - runSheet
+      - counts
+      - sourceFingerprint
+      - section
+      - items
+      - total
+      - offset
+      - nextOffset
+      properties:
+        schemaVersion:
+          type: integer
+          const: 1
+        scope:
+          type: string
+          const: internal_handover_v1
+        event:
+          $ref: '#/components/schemas/HandoverSourceEvent'
+        plan:
+          $ref: '#/components/schemas/HandoverPlan'
+        runSheet:
+          $ref: '#/components/schemas/HandoverRunSheet'
+        counts:
+          $ref: '#/components/schemas/HandoverCounts'
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        section:
+          type: string
+          const: issues
+        items:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/OperationalIssueSummary'
+        total:
+          type: integer
+          minimum: 0
+          maximum: 5000
+        offset:
+          type: integer
+          minimum: 0
+          maximum: 100000
+        nextOffset:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 100000
+          - type: 'null'
+    HandoverSourcePage:
+      oneOf:
+      - $ref: '#/components/schemas/HandoverTasksPage'
+      - $ref: '#/components/schemas/HandoverCuesPage'
+      - $ref: '#/components/schemas/HandoverActualsPage'
+      - $ref: '#/components/schemas/HandoverIssuesPage'
+      description: Exact supported source evidence, paged without silently omitting obligations. Earlier cue actuals
+        retain original publication identity. No task evidence notes, private issue context/presence/fingerprint or
+        unapproved draft content. Source collections are bounded5000 and full snapshots16MiB; excessive current source
+        blocks new preparation/acceptance while historical briefs remain readable.
+    HandoverDraft:
+      type: object
+      additionalProperties: false
+      required:
+      - expectedVersion
+      - incomingMembershipId
+      - items
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 0
+          maximum: 999999998
+        incomingMembershipId:
+          type: string
+          format: uuid
+        items:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/HandoverItem'
+    HandoverDocument:
+      type: object
+      additionalProperties: false
+      required:
+      - expectedVersion
+      - incomingMembershipId
+      - items
+      - organizationId
+      - eventId
+      - outgoingMembershipId
+      - outgoingName
+      - incomingName
+      - sourceFingerprint
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 0
+          maximum: 999999998
+        incomingMembershipId:
+          type: string
+          format: uuid
+        items:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/HandoverItem'
+        organizationId:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        outgoingMembershipId:
+          type: string
+          format: uuid
+        outgoingName:
+          type: string
+        incomingName:
+          type: string
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+    HandoverPreview:
+      type: object
+      additionalProperties: false
+      required:
+      - eventId
+      - headVersion
+      - document
+      - reviewFingerprint
+      - source
+      - openChecklistCount
+      - asOf
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        headVersion:
+          type: integer
+          minimum: 0
+          maximum: 999999999
+        document:
+          $ref: '#/components/schemas/HandoverDocument'
+        reviewFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        source:
+          $ref: '#/components/schemas/HandoverSourcePage'
+        openChecklistCount:
+          type: integer
+          minimum: 0
+          maximum: 50
+        asOf:
+          type: string
+          format: date-time
+    HandoverOfferCommand:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - action
+      - input
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: offer
+        input:
+          type: object
+          additionalProperties: false
+          required:
+          - expectedVersion
+          - incomingMembershipId
+          - items
+          - sourceFingerprint
+          - reviewed
+          - reason
+          - reviewFingerprint
+          - acknowledgedOutstanding
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            incomingMembershipId:
+              type: string
+              format: uuid
+            items:
+              type: array
+              maxItems: 50
+              items:
+                $ref: '#/components/schemas/HandoverItem'
+            sourceFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+            reviewed:
+              type: boolean
+              const: true
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]*$
+            reviewFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+            acknowledgedOutstanding:
+              type: boolean
+              const: true
+    HandoverAcceptCommand:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - action
+      - input
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: accept
+        input:
+          type: object
+          additionalProperties: false
+          required:
+          - expectedVersion
+          - sourceFingerprint
+          - reviewed
+          - reason
+          - reviewFingerprint
+          - acknowledgedOutstanding
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            sourceFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+            reviewed:
+              type: boolean
+              const: true
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]*$
+            reviewFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+            acknowledgedOutstanding:
+              type: boolean
+              const: true
+    HandoverDeclineCommand:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - action
+      - input
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: decline
+        input:
+          type: object
+          additionalProperties: false
+          required:
+          - expectedVersion
+          - sourceFingerprint
+          - reviewed
+          - reason
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            sourceFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+            reviewed:
+              type: boolean
+              const: true
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]*$
+    HandoverWithdrawCommand:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - action
+      - input
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        action:
+          type: string
+          const: withdraw
+        input:
+          type: object
+          additionalProperties: false
+          required:
+          - expectedVersion
+          - sourceFingerprint
+          - reviewed
+          - reason
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999998
+            sourceFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+            reviewed:
+              type: boolean
+              const: true
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]*$
+    HandoverCommand:
+      oneOf:
+      - $ref: '#/components/schemas/HandoverOfferCommand'
+      - $ref: '#/components/schemas/HandoverAcceptCommand'
+      - $ref: '#/components/schemas/HandoverDeclineCommand'
+      - $ref: '#/components/schemas/HandoverWithdrawCommand'
+    HandoverReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - eventId
+      - handoverId
+      - version
+      - offerVersion
+      - stage
+      - outgoingMembershipId
+      - incomingMembershipId
+      - sourceFingerprint
+      - recordedAt
+      - recordedByName
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        handoverId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        offerVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        stage:
+          type: string
+          enum:
+          - offered
+          - accepted
+          - declined
+          - withdrawn
+        outgoingMembershipId:
+          type: string
+          format: uuid
+        incomingMembershipId:
+          type: string
+          format: uuid
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+    HandoverSummary:
+      type: object
+      additionalProperties: false
+      required:
+      - handoverId
+      - version
+      - offerVersion
+      - stage
+      - outgoingMembershipId
+      - incomingMembershipId
+      - sourceFingerprint
+      - recordedAt
+      - recordedByName
+      - outgoingName
+      - incomingName
+      properties:
+        handoverId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        offerVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        stage:
+          type: string
+          enum:
+          - offered
+          - accepted
+          - declined
+          - withdrawn
+        outgoingMembershipId:
+          type: string
+          format: uuid
+        incomingMembershipId:
+          type: string
+          format: uuid
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+        outgoingName:
+          type: string
+        incomingName:
+          type: string
+    HandoverHistory:
+      type: object
+      additionalProperties: false
+      required:
+      - handoverId
+      - version
+      - offerVersion
+      - stage
+      - outgoingMembershipId
+      - incomingMembershipId
+      - sourceFingerprint
+      - recordedAt
+      - recordedByName
+      - outgoingName
+      - incomingName
+      - action
+      - reason
+      properties:
+        handoverId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        offerVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        stage:
+          type: string
+          enum:
+          - offered
+          - accepted
+          - declined
+          - withdrawn
+        outgoingMembershipId:
+          type: string
+          format: uuid
+        incomingMembershipId:
+          type: string
+          format: uuid
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+        outgoingName:
+          type: string
+        incomingName:
+          type: string
+        action:
+          type: string
+          enum:
+          - offer
+          - accept
+          - decline
+          - withdraw
+        reason:
+          type: string
+          minLength: 2
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]*$
+    HandoverDetail:
+      type: object
+      additionalProperties: false
+      required:
+      - handoverId
+      - version
+      - offerVersion
+      - stage
+      - outgoingMembershipId
+      - incomingMembershipId
+      - sourceFingerprint
+      - recordedAt
+      - recordedByName
+      - outgoingName
+      - incomingName
+      - items
+      - openChecklistCount
+      - source
+      - sourceChanged
+      - currentSourceFingerprint
+      - currentSourceUnavailable
+      - participantsQualified
+      - canAccept
+      - canDecline
+      - canWithdraw
+      - acceptFingerprint
+      - history
+      - asOf
+      properties:
+        handoverId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        offerVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        stage:
+          type: string
+          enum:
+          - offered
+          - accepted
+          - declined
+          - withdrawn
+        outgoingMembershipId:
+          type: string
+          format: uuid
+        incomingMembershipId:
+          type: string
+          format: uuid
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        recordedAt:
+          type: string
+          format: date-time
+        recordedByName:
+          type: string
+        outgoingName:
+          type: string
+        incomingName:
+          type: string
+        items:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/HandoverItem'
+        openChecklistCount:
+          type: integer
+          minimum: 0
+          maximum: 50
+        source:
+          $ref: '#/components/schemas/HandoverSourcePage'
+        sourceChanged:
+          type: boolean
+        currentSourceFingerprint:
+          anyOf:
+          - type: string
+            pattern: ^[a-f0-9]{64}$
+          - type: 'null'
+        currentSourceUnavailable:
+          anyOf:
+          - type: string
+            const: source_limit
+          - type: 'null'
+        participantsQualified:
+          type: boolean
+        canAccept:
+          type: boolean
+        canDecline:
+          type: boolean
+        canWithdraw:
+          type: boolean
+        acceptFingerprint:
+          anyOf:
+          - type: string
+            pattern: ^[a-f0-9]{64}$
+          - type: 'null'
+        history:
+          type: array
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/HandoverHistory'
+          minItems: 1
+        asOf:
+          type: string
+          format: date-time
+    HandoverWorkspace:
+      type: object
+      additionalProperties: false
+      required:
+      - eventId
+      - title
+      - timezone
+      - eventStatus
+      - headVersion
+      - readOnly
+      - canOffer
+      - openOffer
+      - handovers
+      - nextOffset
+      - asOf
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        timezone:
+          type: string
+        eventStatus:
+          type: string
+        headVersion:
+          type: integer
+          minimum: 0
+          maximum: 999999999
+        readOnly:
+          type: boolean
+        canOffer:
+          type: boolean
+        openOffer:
+          anyOf:
+          - $ref: '#/components/schemas/HandoverSummary'
+          - type: 'null'
+        handovers:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/HandoverSummary'
+        nextOffset:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 100000
+          - type: 'null'
+        asOf:
+          type: string
+          format: date-time
+    HandoverMemberPage:
+      type: object
+      additionalProperties: false
+      required:
+      - members
+      - nextOffset
+      - asOf
+      properties:
+        members:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - membershipId
+            - displayName
+            properties:
+              membershipId:
+                type: string
+                format: uuid
+              displayName:
+                type: string
+        nextOffset:
+          anyOf:
+          - type: integer
+            minimum: 0
+            maximum: 100000
+          - type: 'null'
+        asOf:
+          type: string
+          format: date-time
     ProductionApprovalPolicyInput:
       oneOf:
       - $ref: '#/components/schemas/ProductionApprovalLegacyPolicyInput'
