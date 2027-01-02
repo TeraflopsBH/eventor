@@ -13,6 +13,10 @@
     "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
+    "@tiptap/core": "3.35.4",
+    "@tiptap/pm": "3.35.4",
+    "@tiptap/starter-kit": "3.35.4",
+    "@tiptap/vue-3": "3.35.4",
     "@zxing/browser": "0.1.5",
     "@zxing/library": "0.21.3",
     "jsqr": "1.4.0",

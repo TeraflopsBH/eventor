@@ -1374,6 +1374,10 @@
       {
         "name": "Verify reviewed internal handover, populated preservation, complete source, independent acceptance, final rollback and both browsers",
         "run": "node apps/api/scripts/event-handover-isolated.mjs --synthetic-only --browser"
+      },
+      {
+        "name": "Verify reviewed rich email, populated legacy preservation, exact MIME, uncertainty, final rollback and both browsers",
+        "run": "node apps/api/scripts/email-studio-isolated.mjs --synthetic-only --browser"
       }
     ]
   }

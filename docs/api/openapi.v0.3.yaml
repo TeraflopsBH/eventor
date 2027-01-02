@@ -12,6 +12,8 @@ info:
     review/confirmation/queueing, and tenant-scoped SMTP configuration and test delivery.
     Other contract operations remain pending.
 tags:
+  - name: Email Studio
+    description: Reviewed rich-email source, explicit publication and synthetic verified-self content tests.
   - name: Event series
     description: Finite reviewed calendar occurrences and independent canonical drafts.
   - name: Checklist templates
@@ -20870,6 +20872,833 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/EventSeriesCommand'
+  /organizations/{organizationId}/email-studio/context:
+    get:
+      tags:
+      - Email Studio
+      operationId: getEmailStudioContext
+      summary: Read current Studio policy, safe catalogue and self-test prerequisites
+      description: ADR0104. Current actual selected session and organization.manage. Private no-store projection;
+        no live guest/booking resolver, permission grant, domain assignment or delivery activation.
+      security:
+      - StaffSession: []
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Private current projection or original immutable command receipt. SMTP submission is not proof
+            of inbox delivery.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EmailStudioContext'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/email-studio/templates:
+    get:
+      tags:
+      - Email Studio
+      operationId: listEmailStudioTemplates
+      summary: List registered rich-email templates; preserve earlier text templates
+      description: ADR0104. Current actual selected session and organization.manage. Private no-store projection;
+        no live guest/booking resolver, permission grant, domain assignment or delivery activation.
+      security:
+      - StaffSession: []
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: offset
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+        description: Canonical nonnegative decimal without leading zeroes; repeated/unknown query fields are rejected.
+      responses:
+        '200':
+          description: Private current projection or original immutable command receipt. SMTP submission is not proof
+            of inbox delivery.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EmailStudioList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/email-studio/templates/{templateId}:
+    get:
+      tags:
+      - Email Studio
+      operationId: getEmailStudioTemplate
+      summary: Read current or historical rich-email source and retained history
+      description: ADR0104. Current actual selected session and organization.manage. Private no-store projection;
+        no live guest/booking resolver, permission grant, domain assignment or delivery activation.
+      security:
+      - StaffSession: []
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: templateId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: offset
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+        description: Canonical nonnegative decimal without leading zeroes; repeated/unknown query fields are rejected.
+      - in: query
+        name: version
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        description: Explicit historical source revision; editing creates a new draft against the current head.
+      responses:
+        '200':
+          description: Private current projection or original immutable command receipt. SMTP submission is not proof
+            of inbox delivery.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EmailStudioDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/email-studio/preview:
+    post:
+      tags:
+      - Email Studio
+      operationId: previewEmailStudioSource
+      summary: Render bounded synthetic rich-email HTML and text
+      description: ADR0104. Current actual selected session and organization.manage. Private no-store projection;
+        no live guest/booking resolver, permission grant, domain assignment or delivery activation.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Private current projection or original immutable command receipt. SMTP submission is not proof
+            of inbox delivery.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required:
+                    - render
+                    properties:
+                      render:
+                        $ref: '#/components/schemas/EmailStudioRender'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '413':
+          description: The JSON request exceeds300KiB. Source JSON has additional256KiB and node/character bounds;
+            no delivery is started.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - source
+              - profile
+              properties:
+                source:
+                  $ref: '#/components/schemas/EmailStudioDocument'
+                profile:
+                  type: string
+                  enum:
+                  - normal
+                  - long
+                  - missing
+  /organizations/{organizationId}/email-studio/plain-text:
+    post:
+      tags:
+      - Email Studio
+      operationId: regenerateEmailStudioPlainText
+      summary: Regenerate editable plain source while preserving typed bindings
+      description: ADR0104. Current actual selected session and organization.manage. Private no-store projection;
+        no live guest/booking resolver, permission grant, domain assignment or delivery activation.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Private current projection or original immutable command receipt. SMTP submission is not proof
+            of inbox delivery.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required:
+                    - content
+                    properties:
+                      content:
+                        type: array
+                        items:
+                          oneOf:
+                          - $ref: '#/components/schemas/EmailStudioHeaderText'
+                          - $ref: '#/components/schemas/EmailStudioHeaderField'
+                          - $ref: '#/components/schemas/EmailStudioBreak'
+                        maxItems: 1000
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '413':
+          description: The JSON request exceeds300KiB. Source JSON has additional256KiB and node/character bounds;
+            no delivery is started.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - source
+              properties:
+                source:
+                  $ref: '#/components/schemas/EmailStudioDocument'
+  /organizations/{organizationId}/email-studio/templates/{templateId}/review:
+    post:
+      tags:
+      - Email Studio
+      operationId: reviewEmailStudioTemplate
+      summary: Review exact saved source, policy and supported output
+      description: ADR0104. Current actual selected session and organization.manage. Private no-store projection;
+        no live guest/booking resolver, permission grant, domain assignment or delivery activation.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: templateId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Private current projection or original immutable command receipt. SMTP submission is not proof
+            of inbox delivery.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EmailStudioReview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '413':
+          description: The JSON request exceeds300KiB. Source JSON has additional256KiB and node/character bounds;
+            no delivery is started.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - expectedVersion
+              - kind
+              properties:
+                expectedVersion:
+                  type: integer
+                  minimum: 1
+                  maximum: 999999999
+                kind:
+                  type: string
+                  enum:
+                  - content
+                  - retirement
+  /organizations/{organizationId}/email-studio/policy/commands:
+    post:
+      tags:
+      - Email Studio
+      operationId: configureEmailStudioPolicy
+      summary: Explicitly record reviewed single-operator or independent publication policy
+      description: ADR0104. Current actual selected session and organization.manage. Private no-store projection;
+        no live guest/booking resolver, permission grant, domain assignment or delivery activation.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Private current projection or original immutable command receipt. SMTP submission is not proof
+            of inbox delivery.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EmailStudioPolicyReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '413':
+          description: The JSON request exceeds300KiB. Source JSON has additional256KiB and node/character bounds;
+            no delivery is started.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailStudioPolicyCommand'
+  /organizations/{organizationId}/email-studio/templates/{templateId}/commands:
+    post:
+      tags:
+      - Email Studio
+      operationId: executeEmailStudioTemplate
+      summary: Save, submit, independently review, publish or retire exact rich-email source
+      description: ADR0104. Current selected-session organization.manage; configured explicit publication policy.
+        Independent approval requires another account with current organization authority and its recorded session
+        still current at publication. Optimistic head/source/policy/render pins, append-only history, actual canonical
+        notification identities/revisions, final/deferred/cache authority and evidence checks. Existing text identities/queued
+        behavior remain unchanged. Unsupported invitation/campaign references are blocked; no automatic assignment
+        or send. Original command recovery remains available after later revisions with current authority; a forged
+        cached response cannot replace the journal receipt.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: templateId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Private current projection or original immutable command receipt. SMTP submission is not proof
+            of inbox delivery.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EmailStudioVersionReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '413':
+          description: The JSON request exceeds300KiB. Source JSON has additional256KiB and node/character bounds;
+            no delivery is started.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailStudioCommand'
+  /organizations/{organizationId}/email-studio/templates/{templateId}/self-test-review:
+    post:
+      tags:
+      - Email Studio
+      operationId: reviewEmailStudioSelfTest
+      summary: Review exact publication, current SMTP revision and verified self-address
+      description: ADR0104. Requires organization.manage plus organization.delivery.manage and an active verified
+        account email. Synthetic only, server-bound self-address; no arbitrary recipient. Review expires in five minutes.
+        Exact prior unacknowledged uncertainty IDs must be acknowledged before a separate new intentional test.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: templateId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Private current projection or original immutable command receipt. SMTP submission is not proof
+            of inbox delivery.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EmailStudioSelfTestReview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '413':
+          description: The JSON request exceeds300KiB. Source JSON has additional256KiB and node/character bounds;
+            no delivery is started.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - publicationVersion
+              properties:
+                publicationVersion:
+                  type: integer
+                  minimum: 1
+                  maximum: 999999999
+  /organizations/{organizationId}/email-studio/templates/{templateId}/self-tests/{testId}/commands:
+    post:
+      tags:
+      - Email Studio
+      operationId: queueEmailStudioSelfTest
+      summary: Explicitly queue one reviewed synthetic multipart self-test
+      description: ADR0104. Current selected-session organization.manage and organization.delivery.manage; exact current
+        immutable publication/output, verified own account address and SMTP revision. No recipient/provider/content
+        override. Five-minute reviewed queue deadline, claim lease at most two minutes, one active request per actor
+        and at most five new requests per actor per minute. Existing notification worker validates current source/capability/authority
+        and commits a stable attempt/Message-ID/submission boundary before SMTP bytes. Possible submission becomes
+        uncertain without automatic resend; explicit acknowledgement only authorizes a distinct new intentional test,
+        never rewriting old history. Late acceptance/rejection is retained as separate evidence. No delivery_enabled
+        change, guest/customer assignment or real credentials in synthetic output.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: templateId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: testId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Private current projection or original immutable command receipt. SMTP submission is not proof
+            of inbox delivery.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EmailStudioSelfTestReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '413':
+          description: The JSON request exceeds300KiB. Source JSON has additional256KiB and node/character bounds;
+            no delivery is started.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailStudioSelfTestCommand'
+  /organizations/{organizationId}/email-studio/self-tests:
+    get:
+      tags:
+      - Email Studio
+      operationId: listEmailStudioSelfTests
+      summary: Read requesting actor self-test and uncertainty history
+      description: Current selected-session organization.manage plus organization.delivery.manage. Only the requesting
+        actor history is projected, without recipient ciphertext, credentials, SMTP host/settings or other actors
+        addresses. No inbox-delivery claim or automatic resend.
+      security:
+      - StaffSession: []
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: offset
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+        description: Canonical nonnegative decimal without leading zeroes; repeated/unknown query fields are rejected.
+      responses:
+        '200':
+          description: Private current projection or original immutable command receipt. SMTP submission is not proof
+            of inbox delivery.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EmailStudioSelfTestHistory'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /organizations/{organizationId}/email-studio/self-tests/{testId}/cancel:
+    post:
+      tags:
+      - Email Studio
+      operationId: cancelEmailStudioSelfTest
+      summary: Explicitly cancel an own unsubmitted self-test
+      description: Current selected-session organization.manage and organization.delivery.manage. Only the requesting
+        actor can cancel queued/claimed work before its committed submission boundary. Submission and earlier external
+        evidence cannot be undone. Exact original command recovery and final/cache guards apply.
+      security:
+      - StaffSession: []
+        StaffCsrf: []
+      parameters:
+      - in: path
+        name: organizationId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: testId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Private current projection or original immutable command receipt. SMTP submission is not proof
+            of inbox delivery.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store, private
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/EmailStudioCancelReceipt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+        '413':
+          description: The JSON request exceeds300KiB. Source JSON has additional256KiB and node/character bounds;
+            no delivery is started.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailStudioCancelCommand'
 components:
   securitySchemes:
     StaffSession:
@@ -21175,6 +22004,1561 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
   schemas:
+    EmailStudioMark:
+      oneOf:
+      - type: object
+        additionalProperties: false
+        required:
+        - type
+        properties:
+          type:
+            type: string
+            const: bold
+      - type: object
+        additionalProperties: false
+        required:
+        - type
+        properties:
+          type:
+            type: string
+            const: italic
+      - type: object
+        additionalProperties: false
+        required:
+        - type
+        properties:
+          type:
+            type: string
+            const: underline
+      - type: object
+        additionalProperties: false
+        required:
+        - type
+        properties:
+          type:
+            type: string
+            const: strike
+      - type: object
+        additionalProperties: false
+        required:
+        - type
+        - href
+        properties:
+          type:
+            type: string
+            const: link
+          href:
+            type: string
+            minLength: 1
+            maxLength: 2048
+            description: Public static HTTPS or simple mailto; no credentials, query, fragment, control characters or
+              remote fetch. Validated by the server.
+    EmailStudioText:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - text
+      - marks
+      properties:
+        type:
+          type: string
+          const: text
+        text:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        marks:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmailStudioMark'
+          maxItems: 5
+    EmailStudioField:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - id
+      - key
+      - marks
+      properties:
+        type:
+          type: string
+          const: field
+        id:
+          type: string
+          format: uuid
+          pattern: ^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$
+        key:
+          type: string
+          enum:
+          - organization.name
+          - booking.reference
+          - booking.title
+          - booking.startsAt
+          - booking.endsAt
+          - booking.timezone
+          - booking.publicVenue
+        marks:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmailStudioMark'
+          maxItems: 5
+    EmailStudioBreak:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      properties:
+        type:
+          type: string
+          const: hardBreak
+    EmailStudioInline:
+      oneOf:
+      - $ref: '#/components/schemas/EmailStudioText'
+      - $ref: '#/components/schemas/EmailStudioField'
+      - $ref: '#/components/schemas/EmailStudioBreak'
+    EmailStudioHeaderText:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - text
+      - marks
+      properties:
+        type:
+          type: string
+          const: text
+        text:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          pattern: ^[^\u0000-\u001f\u007f]*$
+        marks:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmailStudioMark'
+          maxItems: 0
+    EmailStudioHeaderField:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - id
+      - key
+      - marks
+      properties:
+        type:
+          type: string
+          const: field
+        id:
+          type: string
+          format: uuid
+          pattern: ^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$
+        key:
+          type: string
+          enum:
+          - organization.name
+          - booking.reference
+          - booking.title
+          - booking.startsAt
+          - booking.endsAt
+          - booking.timezone
+          - booking.publicVenue
+        marks:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmailStudioMark'
+          maxItems: 0
+    EmailStudioParagraph:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - id
+      - align
+      - content
+      properties:
+        type:
+          type: string
+          const: paragraph
+        id:
+          type: string
+          format: uuid
+          pattern: ^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$
+        align:
+          type: string
+          enum:
+          - start
+          - center
+          - end
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmailStudioInline'
+          maxItems: 1000
+    EmailStudioHeading:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - id
+      - level
+      - align
+      - content
+      properties:
+        type:
+          type: string
+          const: heading
+        id:
+          type: string
+          format: uuid
+          pattern: ^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$
+        level:
+          type: integer
+          enum:
+          - 1
+          - 2
+          - 3
+        align:
+          type: string
+          enum:
+          - start
+          - center
+          - end
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmailStudioInline'
+          maxItems: 1000
+    EmailStudioQuote:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - id
+      - content
+      properties:
+        type:
+          type: string
+          const: blockquote
+        id:
+          type: string
+          format: uuid
+          pattern: ^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmailStudioBlock'
+          maxItems: 200
+    EmailStudioListItem:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - id
+      - content
+      properties:
+        type:
+          type: string
+          const: listItem
+        id:
+          type: string
+          format: uuid
+          pattern: ^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmailStudioBlock'
+          maxItems: 200
+          minItems: 1
+          description: First block must be a paragraph. No more than eight nested levels.
+    EmailStudioBulletList:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - id
+      - content
+      properties:
+        type:
+          type: string
+          const: bulletList
+        id:
+          type: string
+          format: uuid
+          pattern: ^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmailStudioListItem'
+          maxItems: 200
+          minItems: 1
+    EmailStudioOrderedList:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - id
+      - content
+      properties:
+        type:
+          type: string
+          const: orderedList
+        id:
+          type: string
+          format: uuid
+          pattern: ^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmailStudioListItem'
+          maxItems: 200
+          minItems: 1
+    EmailStudioRule:
+      type: object
+      additionalProperties: false
+      required:
+      - type
+      - id
+      properties:
+        type:
+          type: string
+          const: horizontalRule
+        id:
+          type: string
+          format: uuid
+          pattern: ^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$
+    EmailStudioBlock:
+      oneOf:
+      - $ref: '#/components/schemas/EmailStudioParagraph'
+      - $ref: '#/components/schemas/EmailStudioHeading'
+      - $ref: '#/components/schemas/EmailStudioQuote'
+      - $ref: '#/components/schemas/EmailStudioBulletList'
+      - $ref: '#/components/schemas/EmailStudioOrderedList'
+      - $ref: '#/components/schemas/EmailStudioRule'
+    EmailStudioDocument:
+      type: object
+      additionalProperties: false
+      required:
+      - schemaVersion
+      - purpose
+      - mode
+      - locale
+      - catalogueVersion
+      - subject
+      - preheader
+      - body
+      - plainText
+      properties:
+        schemaVersion:
+          type: integer
+          const: 1
+        purpose:
+          type: string
+          const: booking_notice
+        mode:
+          type: string
+          const: rich_email
+        locale:
+          type: string
+          enum:
+          - bs-BA
+          - en
+        catalogueVersion:
+          type: string
+          const: booking_notice_v1
+        subject:
+          type: array
+          items:
+            oneOf:
+            - $ref: '#/components/schemas/EmailStudioHeaderText'
+            - $ref: '#/components/schemas/EmailStudioHeaderField'
+          maxItems: 30
+        preheader:
+          type: array
+          items:
+            oneOf:
+            - $ref: '#/components/schemas/EmailStudioHeaderText'
+            - $ref: '#/components/schemas/EmailStudioHeaderField'
+          maxItems: 30
+        body:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmailStudioBlock'
+          maxItems: 200
+        plainText:
+          oneOf:
+          - type: object
+            additionalProperties: false
+            required:
+            - mode
+            properties:
+              mode:
+                type: string
+                const: generated
+          - type: object
+            additionalProperties: false
+            required:
+            - mode
+            - content
+            properties:
+              mode:
+                type: string
+                const: authored
+              content:
+                type: array
+                items:
+                  oneOf:
+                  - $ref: '#/components/schemas/EmailStudioHeaderText'
+                  - $ref: '#/components/schemas/EmailStudioHeaderField'
+                  - $ref: '#/components/schemas/EmailStudioBreak'
+                maxItems: 1000
+      description: 'Closed portable rich-email source: at most256KiB serialized JSON,2000 nodes,200 blocks,eight nested
+        levels,24000 literal Unicode characters and20 static links. Every block/typed field ID is unique within the
+        complete source. Empty drafts can be saved; rendering/publication requires a meaningful subject/body and all
+        required synthetic fields. Literal double braces are not executable placeholders. No HTML/CSS/script/image/asset/table
+        imports or live domain projection.'
+    EmailStudioRender:
+      type: object
+      additionalProperties: false
+      required:
+      - rendererVersion
+      - catalogueVersion
+      - projectionType
+      - profile
+      - locale
+      - subject
+      - preheader
+      - html
+      - text
+      - generatedText
+      - plainTextDiffers
+      - usedFields
+      - outputDigest
+      properties:
+        rendererVersion:
+          type: string
+          const: rich_email_v1
+        catalogueVersion:
+          type: string
+          const: booking_notice_v1
+        projectionType:
+          type: string
+          const: synthetic_booking_notice_v1
+        profile:
+          type: string
+          enum:
+          - normal
+          - long
+          - missing
+        locale:
+          type: string
+          enum:
+          - bs-BA
+          - en
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 300
+        preheader:
+          type: string
+          minLength: 0
+          maxLength: 500
+        html:
+          type: string
+          minLength: 0
+          maxLength: 262144
+        text:
+          type: string
+          minLength: 1
+          maxLength: 131072
+        generatedText:
+          type: string
+          minLength: 0
+          maxLength: 131072
+        plainTextDiffers:
+          type: boolean
+        usedFields:
+          type: array
+          items:
+            type: string
+            enum:
+            - organization.name
+            - booking.reference
+            - booking.title
+            - booking.startsAt
+            - booking.endsAt
+            - booking.timezone
+            - booking.publicVenue
+          maxItems: 7
+        outputDigest:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+    EmailStudioVersionReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - templateId
+      - version
+      - action
+      - stage
+      - notificationRevisionId
+      - sourceFingerprint
+      - policyVersion
+      - actorMembershipId
+      - commandId
+      - recordedAt
+      properties:
+        templateId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        action:
+          type: string
+          enum:
+          - save
+          - submit
+          - approve
+          - return
+          - publish
+          - retire
+        stage:
+          type: string
+          enum:
+          - draft
+          - in_review
+          - approved
+          - published
+          - retired
+        notificationRevisionId:
+          type: string
+          format: uuid
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        policyVersion:
+          anyOf:
+          - type: integer
+            minimum: 1
+            maximum: 999999999
+          - type: 'null'
+        actorMembershipId:
+          type: string
+          format: uuid
+        commandId:
+          type: string
+          format: uuid
+        recordedAt:
+          type: string
+          format: date-time
+    EmailStudioContext:
+      type: object
+      additionalProperties: false
+      required:
+      - actorMembershipId
+      - policy
+      - policyChoices
+      - verifiedSelfEmail
+      - canManageDelivery
+      - canTestSend
+      - smtpConfigured
+      - legacyTemplateCount
+      - catalogue
+      properties:
+        actorMembershipId:
+          type: string
+          format: uuid
+        policy:
+          anyOf:
+          - type: object
+            additionalProperties: false
+            required:
+            - version
+            - mode
+            - recordedAt
+            properties:
+              version:
+                type: integer
+                minimum: 1
+                maximum: 999999999
+              mode:
+                type: string
+                enum:
+                - single_operator
+                - independent_review
+              recordedAt:
+                type: string
+                format: date-time
+          - type: 'null'
+        policyChoices:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - mode
+            - reviewFingerprint
+            properties:
+              mode:
+                type: string
+                enum:
+                - single_operator
+                - independent_review
+              reviewFingerprint:
+                type: string
+                pattern: ^[a-f0-9]{64}$
+          maxItems: 2
+        verifiedSelfEmail:
+          anyOf:
+          - type: string
+            format: email
+          - type: 'null'
+        canManageDelivery:
+          type: boolean
+        canTestSend:
+          type: boolean
+        smtpConfigured:
+          type: boolean
+        legacyTemplateCount:
+          type: integer
+          minimum: 0
+          maximum: 999999999
+        catalogue:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - key
+            - type
+            - maximum
+            - nullable
+            - purpose
+            - channel
+            - sample
+            - liveProjectionSupported
+            properties:
+              key:
+                type: string
+                enum:
+                - organization.name
+                - booking.reference
+                - booking.title
+                - booking.startsAt
+                - booking.endsAt
+                - booking.timezone
+                - booking.publicVenue
+              type:
+                type: string
+                enum:
+                - text
+                - instant
+                - timeZone
+              maximum:
+                type: integer
+                minimum: 1
+                maximum: 999999999
+              nullable:
+                type: boolean
+                const: false
+              purpose:
+                type: string
+                const: booking_notice
+              channel:
+                type: string
+                const: email
+              sample:
+                type: string
+              liveProjectionSupported:
+                type: boolean
+                const: false
+          maxItems: 7
+    EmailStudioSummary:
+      type: object
+      additionalProperties: false
+      required:
+      - templateId
+      - version
+      - title
+      - locale
+      - stage
+      - recordedAt
+      properties:
+        templateId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        title:
+          type: string
+          minLength: 2
+          maxLength: 250
+        locale:
+          type: string
+          enum:
+          - en
+          - bs-BA
+        stage:
+          type: string
+          enum:
+          - draft
+          - in_review
+          - approved
+          - published
+          - retired
+        recordedAt:
+          type: string
+          format: date-time
+    EmailStudioList:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - total
+      - offset
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmailStudioSummary'
+          maxItems: 50
+        total:
+          type: integer
+          minimum: 0
+          maximum: 999999999
+        offset:
+          type: integer
+          minimum: 0
+          maximum: 100000
+    EmailStudioDetail:
+      type: object
+      additionalProperties: false
+      required:
+      - templateId
+      - version
+      - headVersion
+      - stage
+      - title
+      - source
+      - sourceFingerprint
+      - sourceAuthorMembershipId
+      - reviewerMembershipId
+      - notificationRevisionId
+      - policyVersion
+      - publication
+      - retired
+      - history
+      - historyOffset
+      - historyTotal
+      properties:
+        templateId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        headVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        stage:
+          type: string
+          enum:
+          - draft
+          - in_review
+          - approved
+          - published
+          - retired
+        title:
+          type: string
+          minLength: 2
+          maxLength: 250
+        source:
+          $ref: '#/components/schemas/EmailStudioDocument'
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        sourceAuthorMembershipId:
+          type: string
+          format: uuid
+        reviewerMembershipId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        notificationRevisionId:
+          type: string
+          format: uuid
+        policyVersion:
+          anyOf:
+          - type: integer
+            minimum: 1
+            maximum: 999999999
+          - type: 'null'
+        publication:
+          anyOf:
+          - $ref: '#/components/schemas/EmailStudioVersionReceipt'
+          - type: 'null'
+        retired:
+          type: boolean
+        history:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - templateId
+            - version
+            - action
+            - stage
+            - notificationRevisionId
+            - sourceFingerprint
+            - policyVersion
+            - actorMembershipId
+            - commandId
+            - recordedAt
+            - reason
+            - title
+            properties:
+              templateId:
+                type: string
+                format: uuid
+              version:
+                type: integer
+                minimum: 1
+                maximum: 999999999
+              action:
+                type: string
+                enum:
+                - save
+                - submit
+                - approve
+                - return
+                - publish
+                - retire
+              stage:
+                type: string
+                enum:
+                - draft
+                - in_review
+                - approved
+                - published
+                - retired
+              notificationRevisionId:
+                type: string
+                format: uuid
+              sourceFingerprint:
+                type: string
+                pattern: ^[a-f0-9]{64}$
+              policyVersion:
+                anyOf:
+                - type: integer
+                  minimum: 1
+                  maximum: 999999999
+                - type: 'null'
+              actorMembershipId:
+                type: string
+                format: uuid
+              commandId:
+                type: string
+                format: uuid
+              recordedAt:
+                type: string
+                format: date-time
+              reason:
+                type: string
+                minLength: 2
+                maxLength: 2000
+                pattern: ^[^\u0000-\u001f\u007f]*$
+              title:
+                type: string
+                minLength: 2
+                maxLength: 250
+          maxItems: 50
+        historyOffset:
+          type: integer
+          minimum: 0
+          maximum: 100000
+        historyTotal:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+    EmailStudioReview:
+      type: object
+      additionalProperties: false
+      required:
+      - version
+      - sourceFingerprint
+      - policyVersion
+      - policyMode
+      - reviewFingerprint
+      - render
+      properties:
+        version:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        policyVersion:
+          anyOf:
+          - type: integer
+            minimum: 1
+            maximum: 999999999
+          - type: 'null'
+        policyMode:
+          anyOf:
+          - type: string
+            enum:
+            - single_operator
+            - independent_review
+          - type: 'null'
+        reviewFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        render:
+          anyOf:
+          - $ref: '#/components/schemas/EmailStudioRender'
+          - type: 'null'
+    EmailStudioCommand:
+      oneOf:
+      - type: object
+        additionalProperties: false
+        required:
+        - commandId
+        - action
+        - input
+        properties:
+          commandId:
+            type: string
+            format: uuid
+          action:
+            type: string
+            const: save
+          input:
+            type: object
+            additionalProperties: false
+            required:
+            - expectedVersion
+            - title
+            - source
+            - reason
+            properties:
+              expectedVersion:
+                type: integer
+                minimum: 0
+                maximum: 999999999
+              title:
+                type: string
+                minLength: 2
+                maxLength: 250
+              source:
+                $ref: '#/components/schemas/EmailStudioDocument'
+              reason:
+                type: string
+                minLength: 2
+                maxLength: 2000
+                pattern: ^[^\u0000-\u001f\u007f]*$
+      - type: object
+        additionalProperties: false
+        required:
+        - commandId
+        - action
+        - input
+        properties:
+          commandId:
+            type: string
+            format: uuid
+          action:
+            type: string
+            const: submit
+          input:
+            type: object
+            additionalProperties: false
+            required:
+            - expectedVersion
+            - reviewFingerprint
+            - reviewed
+            - reason
+            properties:
+              expectedVersion:
+                type: integer
+                minimum: 0
+                maximum: 999999999
+              reviewFingerprint:
+                type: string
+                pattern: ^[a-f0-9]{64}$
+              reviewed:
+                type: boolean
+                const: true
+              reason:
+                type: string
+                minLength: 2
+                maxLength: 2000
+                pattern: ^[^\u0000-\u001f\u007f]*$
+      - type: object
+        additionalProperties: false
+        required:
+        - commandId
+        - action
+        - input
+        properties:
+          commandId:
+            type: string
+            format: uuid
+          action:
+            type: string
+            const: approve
+          input:
+            type: object
+            additionalProperties: false
+            required:
+            - expectedVersion
+            - reviewFingerprint
+            - reviewed
+            - reason
+            properties:
+              expectedVersion:
+                type: integer
+                minimum: 0
+                maximum: 999999999
+              reviewFingerprint:
+                type: string
+                pattern: ^[a-f0-9]{64}$
+              reviewed:
+                type: boolean
+                const: true
+              reason:
+                type: string
+                minLength: 2
+                maxLength: 2000
+                pattern: ^[^\u0000-\u001f\u007f]*$
+      - type: object
+        additionalProperties: false
+        required:
+        - commandId
+        - action
+        - input
+        properties:
+          commandId:
+            type: string
+            format: uuid
+          action:
+            type: string
+            const: return
+          input:
+            type: object
+            additionalProperties: false
+            required:
+            - expectedVersion
+            - reviewFingerprint
+            - reviewed
+            - reason
+            properties:
+              expectedVersion:
+                type: integer
+                minimum: 0
+                maximum: 999999999
+              reviewFingerprint:
+                type: string
+                pattern: ^[a-f0-9]{64}$
+              reviewed:
+                type: boolean
+                const: true
+              reason:
+                type: string
+                minLength: 2
+                maxLength: 2000
+                pattern: ^[^\u0000-\u001f\u007f]*$
+      - type: object
+        additionalProperties: false
+        required:
+        - commandId
+        - action
+        - input
+        properties:
+          commandId:
+            type: string
+            format: uuid
+          action:
+            type: string
+            const: publish
+          input:
+            type: object
+            additionalProperties: false
+            required:
+            - expectedVersion
+            - reviewFingerprint
+            - reviewed
+            - reason
+            properties:
+              expectedVersion:
+                type: integer
+                minimum: 0
+                maximum: 999999999
+              reviewFingerprint:
+                type: string
+                pattern: ^[a-f0-9]{64}$
+              reviewed:
+                type: boolean
+                const: true
+              reason:
+                type: string
+                minLength: 2
+                maxLength: 2000
+                pattern: ^[^\u0000-\u001f\u007f]*$
+      - type: object
+        additionalProperties: false
+        required:
+        - commandId
+        - action
+        - input
+        properties:
+          commandId:
+            type: string
+            format: uuid
+          action:
+            type: string
+            const: retire
+          input:
+            type: object
+            additionalProperties: false
+            required:
+            - expectedVersion
+            - reviewFingerprint
+            - reviewed
+            - reason
+            properties:
+              expectedVersion:
+                type: integer
+                minimum: 0
+                maximum: 999999999
+              reviewFingerprint:
+                type: string
+                pattern: ^[a-f0-9]{64}$
+              reviewed:
+                type: boolean
+                const: true
+              reason:
+                type: string
+                minLength: 2
+                maxLength: 2000
+                pattern: ^[^\u0000-\u001f\u007f]*$
+    EmailStudioPolicyCommand:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - input
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        input:
+          type: object
+          additionalProperties: false
+          required:
+          - expectedVersion
+          - mode
+          - reviewFingerprint
+          - reviewed
+          - acknowledgedPolicy
+          - reason
+          properties:
+            expectedVersion:
+              type: integer
+              minimum: 0
+              maximum: 999999999
+            mode:
+              type: string
+              enum:
+              - single_operator
+              - independent_review
+            reviewFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+            reviewed:
+              type: boolean
+              const: true
+            acknowledgedPolicy:
+              type: boolean
+              const: true
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]*$
+    EmailStudioPolicyReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - policyVersion
+      - mode
+      - actorMembershipId
+      - commandId
+      - recordedAt
+      properties:
+        policyVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        mode:
+          type: string
+          enum:
+          - single_operator
+          - independent_review
+        actorMembershipId:
+          type: string
+          format: uuid
+        commandId:
+          type: string
+          format: uuid
+        recordedAt:
+          type: string
+          format: date-time
+    EmailStudioSelfTestReview:
+      type: object
+      additionalProperties: false
+      required:
+      - templateId
+      - publicationVersion
+      - notificationRevisionId
+      - sourceFingerprint
+      - outputDigest
+      - verifiedSelfEmail
+      - configRevisionId
+      - reviewExpiresAt
+      - unacknowledgedUncertainTestIds
+      - reviewFingerprint
+      - render
+      properties:
+        templateId:
+          type: string
+          format: uuid
+        publicationVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        notificationRevisionId:
+          type: string
+          format: uuid
+        sourceFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        outputDigest:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        verifiedSelfEmail:
+          type: string
+          format: email
+        configRevisionId:
+          type: string
+          format: uuid
+        reviewExpiresAt:
+          type: string
+          format: date-time
+        unacknowledgedUncertainTestIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 50
+        reviewFingerprint:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        render:
+          $ref: '#/components/schemas/EmailStudioRender'
+    EmailStudioSelfTestCommand:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - input
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        input:
+          type: object
+          additionalProperties: false
+          required:
+          - publicationVersion
+          - reviewExpiresAt
+          - reviewFingerprint
+          - reviewed
+          - acknowledgedSyntheticSelfOnly
+          - acknowledgedUncertainTestIds
+          - reason
+          properties:
+            publicationVersion:
+              type: integer
+              minimum: 1
+              maximum: 999999999
+            reviewExpiresAt:
+              type: string
+              format: date-time
+            reviewFingerprint:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+            reviewed:
+              type: boolean
+              const: true
+            acknowledgedSyntheticSelfOnly:
+              type: boolean
+              const: true
+            acknowledgedUncertainTestIds:
+              type: array
+              items:
+                type: string
+                format: uuid
+              maxItems: 50
+              uniqueItems: true
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]*$
+    EmailStudioSelfTestReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - testId
+      - templateId
+      - publicationVersion
+      - attemptId
+      - status
+      - commandId
+      - recordedAt
+      - acknowledgedUncertainTestIds
+      properties:
+        testId:
+          type: string
+          format: uuid
+        templateId:
+          type: string
+          format: uuid
+        publicationVersion:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        attemptId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          const: queued
+        commandId:
+          type: string
+          format: uuid
+        recordedAt:
+          type: string
+          format: date-time
+        acknowledgedUncertainTestIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 50
+    EmailStudioTestEvent:
+      type: object
+      additionalProperties: false
+      required:
+      - testId
+      - attemptId
+      - sequence
+      - kind
+      - status
+      - observedOutcome
+      - failureCode
+      - recordedAt
+      properties:
+        testId:
+          type: string
+          format: uuid
+        attemptId:
+          type: string
+          format: uuid
+        sequence:
+          type: integer
+          minimum: 1
+          maximum: 999999999
+        kind:
+          type: string
+          enum:
+          - queued
+          - claimed
+          - submission_started
+          - submitted
+          - failed
+          - uncertain
+          - cancelled
+          - uncertainty_acknowledged
+          - late_completion
+        status:
+          type: string
+          enum:
+          - queued
+          - claimed
+          - submitting
+          - submitted
+          - failed
+          - uncertain
+          - cancelled
+        observedOutcome:
+          anyOf:
+          - type: string
+            enum:
+            - submitted
+            - failed
+            - uncertain
+          - type: 'null'
+        failureCode:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 80
+          - type: 'null'
+        recordedAt:
+          type: string
+          format: date-time
+    EmailStudioSelfTestHistory:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      - total
+      - offset
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - testId
+            - templateId
+            - publicationVersion
+            - attemptId
+            - status
+            - createdAt
+            - expiresAt
+            - submissionBoundaryAt
+            - failureCode
+            - uncertaintyAcknowledgedAt
+            - history
+            properties:
+              testId:
+                type: string
+                format: uuid
+              templateId:
+                type: string
+                format: uuid
+              publicationVersion:
+                type: integer
+                minimum: 1
+                maximum: 999999999
+              attemptId:
+                type: string
+                format: uuid
+              status:
+                type: string
+                enum:
+                - queued
+                - claimed
+                - submitting
+                - submitted
+                - failed
+                - uncertain
+                - cancelled
+              createdAt:
+                type: string
+                format: date-time
+              expiresAt:
+                type: string
+                format: date-time
+              submissionBoundaryAt:
+                anyOf:
+                - type: string
+                  format: date-time
+                - type: 'null'
+              failureCode:
+                anyOf:
+                - type: string
+                  minLength: 1
+                  maxLength: 80
+                - type: 'null'
+              uncertaintyAcknowledgedAt:
+                anyOf:
+                - type: string
+                  format: date-time
+                - type: 'null'
+              history:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EmailStudioTestEvent'
+          maxItems: 50
+        total:
+          type: integer
+          minimum: 0
+          maximum: 999999999
+        offset:
+          type: integer
+          minimum: 0
+          maximum: 100000
+    EmailStudioCancelCommand:
+      type: object
+      additionalProperties: false
+      required:
+      - commandId
+      - input
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        input:
+          type: object
+          additionalProperties: false
+          required:
+          - reviewed
+          - reason
+          properties:
+            reviewed:
+              type: boolean
+              const: true
+            reason:
+              type: string
+              minLength: 2
+              maxLength: 2000
+              pattern: ^[^\u0000-\u001f\u007f]*$
+    EmailStudioCancelReceipt:
+      type: object
+      additionalProperties: false
+      required:
+      - testId
+      - status
+      - commandId
+      - recordedAt
+      properties:
+        testId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          const: cancelled
+        commandId:
+          type: string
+          format: uuid
+        recordedAt:
+          type: string
+          format: date-time
     OperationalIssueSeverity:
       type: object
       additionalProperties: false

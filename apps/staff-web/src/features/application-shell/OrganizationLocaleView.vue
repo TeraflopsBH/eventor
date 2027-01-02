@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, type Ref } from "vue";
+import { defineAsyncComponent, onMounted, ref, type Ref } from "vue";
 import {useI18n} from "vue-i18n";
 import ChecklistTemplatesWorkspace from "../checklist-templates/ChecklistTemplatesWorkspace.vue";
 import { api } from "../../api";
@@ -21,6 +21,10 @@ const props = defineProps<{
   onDefaultLocaleChanged: (locale: SupportedLocale) => void;
 }>();
 
+const EmailStudioWorkspace=defineAsyncComponent(()=>import('../template-studio/EmailStudioWorkspace.vue'));
+const showEmailStudio=ref(false),emailStudioRef=ref<{requestLeave():boolean;clearPrivateView():void}|null>(null);
+function toggleEmailStudio(){if(showEmailStudio.value&&!requestLeave())return;showEmailStudio.value=!showEmailStudio.value;}
+
 const defaultLocale = ref<SupportedLocale>("en");
 const canManage = ref(false);
 const loading = ref(false);
@@ -29,8 +33,8 @@ const showCollaboration=ref(false);
 const showDelivery = ref(false);
 const {locale}=useI18n();
 const showTemplates=ref(false),templatesRef=ref<InstanceType<typeof ChecklistTemplatesWorkspace>|null>(null);
-function requestLeave(){return templatesRef.value?.requestLeave()??true;}
-function clearPrivateView(){templatesRef.value?.clearPrivateView();showTemplates.value=false;}
+function requestLeave(){return (templatesRef.value?.requestLeave()??true)&&(emailStudioRef.value?.requestLeave()??true);}
+function clearPrivateView(){templatesRef.value?.clearPrivateView();emailStudioRef.value?.clearPrivateView();showTemplates.value=false;showEmailStudio.value=false;}
 function toggleTemplates(){if(!requestLeave())return;showTemplates.value=!showTemplates.value;}
 defineExpose({requestLeave,clearPrivateView});
 
@@ -100,6 +104,8 @@ onMounted(() => { void load(); });
     </div>
     <button v-if="canManage" class="button button-secondary" :aria-expanded="showTemplates" @click="toggleTemplates">{{locale==='bs-BA'?'Predlošci kontrolnih lista':'Checklist templates'}}</button>
     <ChecklistTemplatesWorkspace v-if="showTemplates&&canManage" ref="templatesRef" :organization-id="organizationId" manage-only />
+    <button v-if="canManage" type="button" class="button button-secondary" :aria-expanded="showEmailStudio" @click="toggleEmailStudio">{{locale==='bs-BA'?'Predlošci i vizuelni identitet — email':'Templates & Branding — email'}}</button>
+    <EmailStudioWorkspace v-if="showEmailStudio&&canManage" ref="emailStudioRef" :key="organizationId" :organization-id="organizationId" />
     <OrganizationProfileView :key="organizationId" :organization-id="organizationId" @saved="profileSaved" />
     <button v-if="canManage" type="button" class="button button-secondary" :aria-expanded="showAccess" @click="showAccess = !showAccess">
       {{ $t("organizationAccess.title") }}

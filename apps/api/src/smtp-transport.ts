@@ -24,12 +24,15 @@ export interface SmtpSendResult {
 }
 
 export interface SmtpTransport {
+  /** Explicit opt-in: legacy adapters continue to accept plaintext only. */
+  readonly supportsMultipartAlternative?: true;
   verify(): Promise<boolean>;
   sendMail(message: {
     to: string;
     replyTo?: string;
     subject: string;
     text: string;
+    html?: string;
     messageId?: string;
   }): Promise<SmtpSendResult>;
   close(): void;
@@ -61,6 +64,7 @@ export function createSmtpTransport(
       : {}),
   });
   return {
+    supportsMultipartAlternative: true,
     async verify() {
       return transporter.verify();
     },
@@ -71,6 +75,7 @@ export function createSmtpTransport(
         ...(settings.replyTo ? { replyTo: settings.replyTo } : {}),
         subject: message.subject,
         text: message.text,
+        ...(message.html !== undefined ? { html: message.html } : {}),
         ...(message.messageId ? { messageId: message.messageId } : {}),
       });
       return {

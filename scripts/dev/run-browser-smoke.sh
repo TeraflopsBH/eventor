@@ -6,6 +6,10 @@ repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 playwright_image='mcr.microsoft.com/playwright:v1.56.1-noble@sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a'
 
 case "${1:-}" in
+  email-studio)
+    script='email-studio-browser-smoke.mjs'
+    base_url_env='EVENTOR_EMAIL_STUDIO_BROWSER_BASE_URL'
+    ;;
   event-series)
     script='event-series-browser-smoke.mjs'
     base_url_env='EVENTOR_EVENT_SERIES_BROWSER_BASE_URL'
@@ -295,7 +299,7 @@ case "${1:-}" in
     base_url_env='EVENTOR_RESTORATION_BROWSER_BASE_URL'
     ;;
   *)
-    printf 'Usage: bash scripts/dev/run-browser-smoke.sh {event-series|checklist-templates|event-handover|conditional-production-approvals|staged-production-approvals|operational-issues|production-approvals|external-prerequisites|readiness|production-resources|internal-staffing|production-cues|production-dependencies|production-timetable|task-access|event-checklist|admission-monitor|online-admission|manual-allocation|event-plan|venue-capacity|venue-layout|event-setup|operational-event-registry-overlap|closed-event-registry-overlap|bulk-guest-fields|organization-contact-profile|ongoing-registry-merge|tenant-access-inspection|email-enrollment|current-relationship-restoration|current-label-restoration|guest-import-categories|operational-roles|event-portfolio|event-draft-copy|event-local-time|event-draft-recovery|registry-matching-contacts|staff-invitation|booking-amendment-fulfillment|booking-amendment-approval|booking-amendment-publication|booking-amendment|booking-notice-email|booking-date-change|disruption-completion|reviewed-event-change|disruption-response-plan|partner-notice-transfer|event-partner-booking|collaboration-grants|event-disruption-inbox|event-booking-links|registry-label-filter|registry-relationship-merge|registry-label-merge|event-guest-bulk-name-reset|event-rsvp-settings|workspace-access|registry-labels|staff-shell|session|guest-invitation|organization-access|booking-disruption|public-booking-cancellation|registry-contact-merge|registry-reference-merge|registry-restoration|event-guest-bulk-groups}\n' >&2
+    printf 'Usage: bash scripts/dev/run-browser-smoke.sh {email-studio|event-series|checklist-templates|event-handover|conditional-production-approvals|staged-production-approvals|operational-issues|production-approvals|external-prerequisites|readiness|production-resources|internal-staffing|production-cues|production-dependencies|production-timetable|task-access|event-checklist|admission-monitor|online-admission|manual-allocation|event-plan|venue-capacity|venue-layout|event-setup|operational-event-registry-overlap|closed-event-registry-overlap|bulk-guest-fields|organization-contact-profile|ongoing-registry-merge|tenant-access-inspection|email-enrollment|current-relationship-restoration|current-label-restoration|guest-import-categories|operational-roles|event-portfolio|event-draft-copy|event-local-time|event-draft-recovery|registry-matching-contacts|staff-invitation|booking-amendment-fulfillment|booking-amendment-approval|booking-amendment-publication|booking-amendment|booking-notice-email|booking-date-change|disruption-completion|reviewed-event-change|disruption-response-plan|partner-notice-transfer|event-partner-booking|collaboration-grants|event-disruption-inbox|event-booking-links|registry-label-filter|registry-relationship-merge|registry-label-merge|event-guest-bulk-name-reset|event-rsvp-settings|workspace-access|registry-labels|staff-shell|session|guest-invitation|organization-access|booking-disruption|public-booking-cancellation|registry-contact-merge|registry-reference-merge|registry-restoration|event-guest-bulk-groups}\n' >&2
     exit 2
     ;;
 esac
@@ -326,6 +330,17 @@ if [[ "${1:-}" == booking-amendment-fulfillment ]]; then
   browser_env+=(--env "EVENTOR_FULFILLMENT_FIXTURE=${EVENTOR_FULFILLMENT_FIXTURE:?Prepare synthetic fulfillment fixtures}")
 fi
 browser_mounts=()
+if [[ "${1:-}" == email-studio ]]; then
+  for studio_variable in EVENTOR_EMAIL_STUDIO_BROWSER_FIXTURES EVENTOR_EMAIL_STUDIO_WORKER_URL EVENTOR_EMAIL_STUDIO_OWNED_DATABASE EVENTOR_EMAIL_STUDIO_CONTACT_KEY EVENTOR_EMAIL_STUDIO_DELIVERY_KEY; do
+    [[ -n "${!studio_variable:-}" ]] || { printf 'Missing owned Studio browser configuration: %s\n' "$studio_variable" >&2; exit 2; }
+    browser_env+=(--env "$studio_variable=${!studio_variable}")
+  done
+  studio_ca="$(realpath "${NODE_EXTRA_CA_CERTS:?Owned fixture CA required}")"
+  [[ -f "$studio_ca" ]] || exit 2
+  browser_mounts+=(--mount "type=bind,source=$repo/apps/api/dist,target=/work/dist,readonly")
+  browser_mounts+=(--mount "type=bind,source=$studio_ca,target=/work/studio-ca.pem,readonly")
+  browser_env+=(--env NODE_EXTRA_CA_CERTS=/work/studio-ca.pem)
+fi
 if [[ "${1:-}" == event-series ]]; then
   browser_env+=(--env "EVENTOR_EVENT_SERIES_BROWSER_FIXTURES=${EVENTOR_EVENT_SERIES_BROWSER_FIXTURES:?Prepare owned finite series fixtures}")
 fi
@@ -405,7 +420,7 @@ fi
 if [[ "${1:-}" == booking-amendment ]]; then
   browser_env+=(--env "EVENTOR_AMENDMENT_BROWSER_FIXTURE=${EVENTOR_AMENDMENT_BROWSER_FIXTURE:?Prepare the synthetic amendment fixture}")
 fi
-if [[ "${1:-}" == event-series || "${1:-}" == checklist-templates || "${1:-}" == event-handover || "${1:-}" == conditional-production-approvals || "${1:-}" == staged-production-approvals || "${1:-}" == operational-issues || "${1:-}" == production-approvals || "${1:-}" == external-prerequisites || "${1:-}" == readiness || "${1:-}" == production-resources || "${1:-}" == internal-staffing || "${1:-}" == production-cues || "${1:-}" == production-dependencies || "${1:-}" == production-timetable || "${1:-}" == task-access || "${1:-}" == event-checklist || "${1:-}" == manual-allocation || "${1:-}" == event-plan || "${1:-}" == venue-capacity || "${1:-}" == venue-layout || "${1:-}" == operational-roles || "${1:-}" == event-portfolio || "${1:-}" == event-draft-copy || "${1:-}" == event-local-time || "${1:-}" == event-draft-recovery || "${1:-}" == booking-amendment || "${1:-}" == organization-access || "${1:-}" == staff-invitation || "${1:-}" == registry-matching-contacts ]]; then
+if [[ "${1:-}" == email-studio || "${1:-}" == event-series || "${1:-}" == checklist-templates || "${1:-}" == event-handover || "${1:-}" == conditional-production-approvals || "${1:-}" == staged-production-approvals || "${1:-}" == operational-issues || "${1:-}" == production-approvals || "${1:-}" == external-prerequisites || "${1:-}" == readiness || "${1:-}" == production-resources || "${1:-}" == internal-staffing || "${1:-}" == production-cues || "${1:-}" == production-dependencies || "${1:-}" == production-timetable || "${1:-}" == task-access || "${1:-}" == event-checklist || "${1:-}" == manual-allocation || "${1:-}" == event-plan || "${1:-}" == venue-capacity || "${1:-}" == venue-layout || "${1:-}" == operational-roles || "${1:-}" == event-portfolio || "${1:-}" == event-draft-copy || "${1:-}" == event-local-time || "${1:-}" == event-draft-recovery || "${1:-}" == booking-amendment || "${1:-}" == organization-access || "${1:-}" == staff-invitation || "${1:-}" == registry-matching-contacts ]]; then
   if [[ -n "${EVENTOR_REVIEW_CAPTURE_DIR:-}" ]]; then
     capture_dir="$(realpath "$EVENTOR_REVIEW_CAPTURE_DIR")"
     [[ "$capture_dir" == "$repo/.eventor-dev/captures/"* && -d "$capture_dir" ]] || {
@@ -423,6 +438,11 @@ if [[ "${1:-}" == current-label-restoration ]]; then
 fi
 if [[ -v "$base_url_env" ]]; then
   browser_env+=(--env "$base_url_env=${!base_url_env}")
+fi
+
+if [[ "${1:-}" == email-studio && "${EVENTOR_EMAIL_STUDIO_BROWSER_NATIVE:-0}" == 1 ]]; then
+  # Explicit socket-only native acceptance after the same fixture/capture validation.
+  exec node "$repo/apps/api/scripts/$script"
 fi
 
 docker run --rm --init --network host --shm-size=256m \
