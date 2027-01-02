@@ -1,6 +1,6 @@
 # ADR0103 — Reviewed finite event series
 
-Status: accepted bounded engineering direction under the owner's authorization to choose recommended approaches; complete local workflow acceptance passed; exact-head and actual post-merge integration pending. Date:2027-01-01.
+Status: accepted bounded engineering direction under the owner's authorization to choose recommended approaches; complete local and exact-head/actual post-merge integration passed in PR363. Date:2027-01-01.
 
 ## First complete EPW-12/M5 journey
 
@@ -25,4 +25,4 @@ An initial subset may be created, and later explicit review may create remaining
 Require full populated285 preservation, calendar/DST/date-line/partial-selection tests, exact bounds and strict normalization, actual-session/authority expiry, observed contention, nested canonical changes and initial/deferred/cache rollback, real-cookie HTTP and complete EN/BS Chromium/Firefox review→creation→independent event/history journeys. Preserve all existing CI commands and gates, actual exact/post identity, expected-head/full-tree/empty-diff/schema/frozen checks and fresh durable receipt before advancement. Published1–285 is frozen; candidate286 is unpublished. Preview, PAC, deployment and real SMTP remain off.
 
 
-[Observed verification and retained corrections](../development/EVENT_SERIES_VERIFICATION_2027-01-01.md) distinguish complete local acceptance from pending remote integration.
+[Observed verification and retained corrections](../development/EVENT_SERIES_VERIFICATION_2027-01-01.md) record complete local and remote integration. Published286 is frozen.

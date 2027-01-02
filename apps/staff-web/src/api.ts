@@ -1,3 +1,4 @@
+import {createEmailStudioApi} from './email-studio-api.ts';
 import {createOperationalIssuesApi} from './operational-issues-api.ts';
 import {createEventHandoverApi} from './event-handover-api.ts';
 import {createChecklistTemplateApi} from './checklist-template-api.ts';
@@ -1967,6 +1968,7 @@ export const api = {
   ...createEventHandoverApi(request),
   ...createChecklistTemplateApi(request),
   ...createEventSeriesApi(request),
+  ...createEmailStudioApi(request),
   ...createInternalStaffingApi(request),
   ...createOnlineAdmissionApi(request,apiBase),
   getVenueCapacity:(organizationId:string,revisionId:string,confirmationId?:string,offset=0)=>request<Envelope<VenueCapacityWorkspace>>(`/organizations/${encodeURIComponent(organizationId)}/layouts/${encodeURIComponent(revisionId)}/capacity?offset=${offset}${confirmationId?'&confirmationId='+encodeURIComponent(confirmationId):''}`),

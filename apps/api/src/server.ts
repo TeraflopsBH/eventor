@@ -1,3 +1,4 @@
+import {registerEmailStudioRoutes} from './email-studio-routes.js';
 import {registerOperationalIssueRoutes} from './operational-issue-routes.js';
 import {registerReadinessRoutes} from './readiness-routes.js';
 import {registerExternalPrerequisiteRoutes} from './external-prerequisite-routes.js';
@@ -9629,6 +9630,7 @@ export function buildApi(dependencies: ApiDependencies): FastifyInstance {
   registerEventHandoverRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
   registerChecklistTemplateRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
   registerEventSeriesRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
+  registerEmailStudioRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError);
   registerOperationalIssueRoutes(server,dependencies,(status,code,title)=>new ApiError(status,code,title),withCommand,databaseError,{
     configured:()=>dependencies.privateFieldEncryptionKey?.length===32,
     encrypt:value=>encryptPrivateText(value,dependencies.privateFieldEncryptionKey),
