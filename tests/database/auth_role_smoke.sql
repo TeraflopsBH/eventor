@@ -233,6 +233,7 @@ BEGIN
        'collaboration_partner_introduction_lookup',
        'staff_invitation_token_lookup',
        'staff_enrollment_email_tenant_queue',
+       'email_studio_test_tenants',
        'booking_offer_email_delivery_tenant_queue',
        'booking_disruption_email_tenant_queue',
        'booking_offer_expiry_tenant_queue',
@@ -271,6 +272,33 @@ BEGIN
     RAISE EXCEPTION 'staff enrollment control-plane index contains unexpected fields';
   END IF;
 
+  -- ADR0104 adds a closed worker discovery index, not tenant source data.
+  -- Its exact two fields and absent direct grants remain a separate contract.
+  IF to_regclass('eogp.email_studio_test_tenants') IS NOT NULL THEN
+    IF (SELECT array_agg(attname::text ORDER BY attname) FROM pg_attribute
+         WHERE attrelid='eogp.email_studio_test_tenants'::regclass AND attnum>0 AND NOT attisdropped)
+         IS DISTINCT FROM ARRAY['available_at','organization_id']::text[] THEN
+      RAISE EXCEPTION 'Studio worker discovery index contains unexpected fields';
+    END IF;
+    FOREACH v_role IN ARRAY ARRAY['eventor_runtime','eventor_auth','eventor_worker'] LOOP
+      IF has_table_privilege(v_role,'eogp.email_studio_test_tenants','SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER')
+         OR EXISTS(SELECT 1 FROM pg_attribute a
+           WHERE a.attrelid='eogp.email_studio_test_tenants'::regclass AND a.attnum>0 AND NOT a.attisdropped
+             AND has_column_privilege(v_role,a.attrelid,a.attnum,'SELECT,INSERT,UPDATE,REFERENCES')) THEN
+        RAISE EXCEPTION 'Studio discovery index grants direct table/column access to %',v_role;
+      END IF;
+      IF has_function_privilege(v_role,'eogp.discover_pending_email_studio_test_tenants()','EXECUTE')
+         IS DISTINCT FROM (v_role='eventor_worker') THEN
+        RAISE EXCEPTION 'Studio tenant discovery is not exclusively worker callable';
+      END IF;
+    END LOOP;
+    IF EXISTS(SELECT 1 FROM pg_proc p,LATERAL aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a
+       WHERE p.oid='eogp.discover_pending_email_studio_test_tenants()'::regprocedure
+         AND a.grantee=0 AND a.privilege_type='EXECUTE') THEN
+      RAISE EXCEPTION 'Studio tenant discovery grants PUBLIC execution';
+    END IF;
+  END IF;
+
   -- Global routing, platform control-plane and worker-queue indexes intentionally bypass tenant RLS,
   -- so they must remain inaccessible except for the worker's tenant-key-only
   -- SELECT on the four queue directories.
@@ -289,6 +317,7 @@ BEGIN
          'staff_invitation_token_lookup',
          'staff_invitation_attempt_windows',
          'staff_enrollment_email_tenant_queue',
+         'email_studio_test_tenants',
          'staff_enrollment_attempt_windows',
          'booking_offer_email_delivery_tenant_queue',
        'booking_disruption_email_tenant_queue',
