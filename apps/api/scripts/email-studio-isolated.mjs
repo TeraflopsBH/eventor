@@ -62,8 +62,8 @@ try{
  for(const file of files.filter(file=>file.slice(0,6)>'000287'))await symlink(process.cwd()+'/database/migrations/'+file,folder+'/'+file);
  await migrate();
  const {verifyEmailStudioDomain}=await import('./email-studio-domain-smoke.mjs');await verifyEmailStudioDomain(owner);
- await run('psql',[env.AUTH_URL,'-X','-v','ON_ERROR_STOP=1','-f','tests/database/auth_role_smoke.sql']);
  const {verifyStudioAuthInventory}=await import('./email-studio-auth-smoke.mjs');await verifyStudioAuthInventory(owner);
+ await run('psql',[env.AUTH_URL,'-X','-v','ON_ERROR_STOP=1','-f','tests/database/auth_role_smoke.sql']);
  const {verifyEmailStudioDelivery}=await import('./email-studio-delivery-smoke.mjs');await verifyEmailStudioDelivery(owner,env);
  const {verifyEmailStudioContention}=await import('./email-studio-contention-smoke.mjs');await verifyEmailStudioContention(owner,env);
  const {verifyEmailStudioHttp}=await import('./email-studio-http-smoke.mjs');await verifyEmailStudioHttp({owner,env});
